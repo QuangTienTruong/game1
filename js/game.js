@@ -8,7 +8,7 @@ import { People } from './people.js';
 import { trams, places } from './city.js';
 import { seats, planCity, initCity, stream, boatGeo, spots, labels, lampSpots, lampHeads, depot, shaded, around, flocks } from './city.js';
 import { Traffic, flow } from './traffic.js';
-import { JOBS, ACCS, MODELS, BikeView, WalkView, CarView, carGeo, randomRig, playerLook } from './actors.js';
+import { JOBS, ACCS, MODELS, DOI, OTO, artCar, BikeView, WalkView, CarView, carGeo, randomRig, playerLook } from './actors.js';
 import * as snd from './audio.js';
 import { fixGear, SHOPS, cap, used, offersOf, walkSpeed, tipRate, convict, cleanJob, level } from './gear.js';
 import { Panels, icon } from './ui.js';
@@ -28,11 +28,11 @@ const vnd = n => Math.round(n).toLocaleString('vi-VN') + 'đ';
 let save = { money: 0, done: 0, job: 'taixe', color: '', sex: 'nu', skin: 0, acc: null, model: '', paint: '' };
 try { save = { ...save, ...JSON.parse(localStorage.getItem('mytho') || '{}') }; } catch { }
 const J = () => JOBS.find(j => j.id === save.job) || JOBS[0], paints = () => MODELS.find(m => m.id === save.model).paints;
-function fixSave() { save.job = J().id; if (!J().colors.includes(save.color)) save.color = J().colors[0]; if (!Array.isArray(save.acc)) save.acc = [...J().acc]; if (!MODELS.some(m => m.id === save.model)) save.model = J().model; if (!paints().includes(save.paint)) save.paint = paints()[0]; fixGear(save); } fixSave();
+function fixSave() { save.job = J().id; if (!J().colors.includes(save.color)) save.color = J().colors[0]; if (!Array.isArray(save.acc)) save.acc = [...J().acc]; save.model = DOI[save.model] || save.model; if (!MODELS.some(m => m.id === save.model)) save.model = J().model; if (!paints().includes(save.paint)) save.paint = paints()[0]; fixGear(save); } fixSave();
 let rev = 1; const store = () => { rev++; try { localStorage.setItem('mytho', JSON.stringify(save)); } catch { } };
 
 let bus, folk, busNear = null, soc, part, life, view, traffic, crowd, room, P, bulbs, dyn, playing = false, clock = 9, last = 0, T = 0, zooms = [1, 1.5, 1, .62], zi = 2, wide = 0, flow_, camT = new THREE.Vector3();
-const rowsOf = () => isNar() ? 275 * innerHeight / innerWidth : wideP() ? 300 : 380; // số hàng điểm ảnh ở mức phóng thường
+const rowsOf = () => isNar() ? 400 * innerHeight / innerWidth : wideP() ? 430 : 560; // số hàng điểm ảnh ở mức phóng thường
 const isNar = () => innerWidth < 560 || (innerWidth <= 760 && innerHeight > innerWidth), wideP = () => innerHeight <= 500 && innerWidth >= 560; // điện thoại dọc, điện thoại ngang
 const boats = [], keys = {}, joy = { x: 0, y: 0 }, mouse = { on: false, x: 0, y: 0 };
 
@@ -57,7 +57,7 @@ async function init() {
   // ghe tàu trên kênh Bảo Định và sông Tiền
   const riv = [[8, '#a8432c', false], [7, '#2f7d8c', true], [11, '#3f6f9c', true], [6, '#5f8a3a', false], [9, '#b9782c', false], [6, '#a8432c', false], [6, '#2f7d8c', true], [7, '#b9782c', false]], bm = makeMat();
   riv.forEach(([l, c, k], i) => { const m = new THREE.Mesh(boatGeo(l, c, k), bm); m.castShadow = true; sc.add(m); boats.push({ m, canal: i > 4, p: rnd(0, 240), sp: rnd(1.1, 2.4), d: i % 2 ? 1 : -1, lane: i > 4 ? (i - 6) * 3 : 112 + i * 8, bank: i < 5 }); }); for (const [l, c, k, z, d] of [[14, '#3f6f9c', true, 350, 1], [12, '#a8432c', false, 378, -1], [16, '#2f7d8c', true, 405, 1], [10, '#5f8a3a', false, 430, -1], [14, '#b9782c', true, 455, 1], [9, '#a8432c', false, 515, -1]]) { const m = new THREE.Mesh(boatGeo(l, c, k), bm); m.castShadow = true; sc.add(m); boats.push({ m, canal: false, p: rnd(0, 240), sp: rnd(1.6, 2.8), d, lane: z }); }
-  crowd = new Crowd(sc, dyn, (u, t) => float(u, t, '', 5)); room = new Room({ crowd, me: () => ({ P, save, rev, clock, time: traffic.time, paused: ui.open || big.on }), chat: heard, act: (u, a) => soc?.hear(u, a), people, sync: (h, t) => { const d = ((h - clock + 36) % 24) - 12; if (Math.abs(d) > .03) clock = h; if (Math.abs(t - traffic.time) > .4) traffic.time = t; } }); traffic = new Traffic(sc, dyn); traffic.events = onEvent; flow_ = new BR.Flow(k => { const a = {}; if (k === 'car') { const o = carGeo(pick(['sedan', 'suv', 'mpv', 'hatch']), pick(['#f0f0ec', '#b01f2a', '#2a2d36', '#8d949c', '#3f7fc0'])); a.l = o.len + .1; a.w = o.w + .02; a.view = new CarView(sc, dyn, o); } else a.view = new BikeView(sc, dyn, randomRig()); return a; }, 14); if (matchMedia('(pointer:coarse)').matches) traffic.max = 70;
+  crowd = new Crowd(sc, dyn, (u, t) => float(u, t, '', 5)); room = new Room({ crowd, me: () => ({ P, save, rev, clock, time: traffic.time, paused: ui.open || big.on }), chat: heard, act: (u, a) => soc?.hear(u, a), people, sync: (h, t) => { const d = ((h - clock + 36) % 24) - 12; if (Math.abs(d) > .03) clock = h; if (Math.abs(t - traffic.time) > .4) traffic.time = t; } }); traffic = new Traffic(sc, dyn); traffic.events = onEvent; flow_ = new BR.Flow(k => { const a = {}; if (k === 'car') { const o = Math.random() < .5 ? artCar(pick(OTO).id) : carGeo(pick(['sedan', 'suv', 'mpv', 'hatch']), pick(['#f0f0ec', '#b01f2a', '#2a2d36', '#8d949c', '#3f7fc0'])); a.l = o.len + .1; a.w = o.w + .02; a.view = new CarView(sc, dyn, o); } else a.view = new BikeView(sc, dyn, randomRig()); return a; }, 14); if (matchMedia('(pointer:coarse)').matches) traffic.max = 70;
   // người chơi
   P = { up: false, isPlayer: true, id: 0, x: 0, z: 0, y: 0, yaw: 0, v: 0, steer: 0, lean: 0, w: .37, l: 1.02, dx: 1, dz: 0, foot: false, kerb: 0, wrong: 0, busted: null, hp: 100, bumpT: 0 };
   P.view = new BikeView(sc, dyn, rig()); P.view.pk = .1; P.walk = new WalkView(sc, dyn, walkO()); 
@@ -404,7 +404,7 @@ function motes(dt) { // lá rơi, hơi nước xe đồ ăn, khói xe, nước b
   fxT -= dt; const r = U.uRain.value, wet = U.uWet.value; if (fxT < 0) { fxT = .4; const c = view.target, L = around(c.x, c.z, 24, ['tree', 'cart']), t = L.length && pick(L); if (t && t.k === 'tree' && t.t !== 'palm' && t.t !== 'nipa') { const h = t.t === 'tall' ? 12 : 3.6; part.leaf(t.x + rnd(-1.6, 1.6), h * (t.s || 1), t.z + rnd(-1.6, 1.6)); } for (const k of L) if (k.k === 'cart' && Math.random() < .6) part.steam(k.x, 1.5, k.z); }
   if (!playing || P.foot || P.up || P.z > 600) return; const v = Math.abs(P.v), bx = P.x - P.dx * .75, bz = P.z - P.dz * .75, on = onRoad(P.x, P.z) && pudAt(P.x, P.z); if (on && !wasPud && v > 2) snd.splash(Math.min(.14, .04 + v * .008)); wasPud = on;
   splT -= dt; if (splT > 0) return; splT = .05; const wetGo = (a, x, z, V) => { if (pudAt(x, z)) part.splash(x, z, a.dx, a.dz, V > 6 ? 8 : 5, clamp(V / 7, .4, 1.3)); else if (wet > .45 && V > 4 && Math.random() < .5) part.splash(x, z, a.dx, a.dz, 1, .45); };
-  if (v > 2 && onRoad(P.x, P.z)) { wetGo(P, bx, bz, v); if (on) wetGo(P, P.x + P.dx * .6, P.z + P.dz * .6, v); } if (P.thr > .5 && v < 5 && Math.random() < .5 && save.model !== 'dien') part.smoke(P.x - P.dx * 1.05 + P.dz * .16, .35, P.z - P.dz * 1.05 - P.dx * .16);
+  if (v > 2 && onRoad(P.x, P.z)) { wetGo(P, bx, bz, v); if (on) wetGo(P, P.x + P.dx * .6, P.z + P.dz * .6, v); } if (P.thr > .5 && v < 5 && Math.random() < .5) part.smoke(P.x - P.dx * 1.05 + P.dz * .16, .35, P.z - P.dz * 1.05 - P.dx * .16);
   for (const a of traffic.list) { if (a.v < 2.5 || Math.abs(a.x - P.x) + Math.abs(a.z - P.z) > 34 || Math.random() < .5) continue; const l = a.l * .7; wetGo(a, a.x - a.dx * l, a.z - a.dz * l, a.v); }
 }
 let folk0 = true;
@@ -426,9 +426,9 @@ function hud(dt) {
   const H = $('hint'); let t = ''; if (bus.busy) t = ''; else if (P.foot) t = Math.hypot(P.x - P.bk.x, P.z - P.bk.z) < 2.6 ? matchMedia('(pointer:coarse)').matches ? 'Bấm LÊN XE để chạy tiếp' : 'F: đội nón, lên xe' : ''; else { const l = locate(P.x, P.z, P.dx, P.dz); if (l && l.g.b.lit && l.d < l.g.half + 2) { const r = l.g.L - l.g.boxB - l.s; if (r > 1 && r < 26 && signal(l.g.b, l.g.grp, traffic.time) === 'r') t = traffic.policed(l.g) ? 'Đèn đỏ, có CSGT' : 'Đèn đỏ'; } if (!t && P.wrong > .5) t = 'Bạn đang chạy ngược chiều'; } H.textContent = t; H.hidden = !t;
 }
 function frame(dt) {
-  if (ui.open) { T += dt; view.ppm = PX; view.fit(PX / (isNar() ? .105 : .2) / (lens.close ? 1.9 : 1)); mirror(dt, $('shp'), P.x, P.z, !P.foot); } let r = big.on || ui.open || !$('busp').hidden ? 0 : dt; while (r > 0) { const s = Math.min(r, 1 / 30); tick(s); r -= s; }
-  if (!ui.open) { view.ppm = playing && !zi ? 5 : PX; view.fit(playing ? rowsOf() * zooms[zi] : PX / (isNar() ? .108 : .185)); } U.uMenu.value = playing && !ui.open ? 0 : 1; U.uCut.value = playing && !ui.open ? 85 : view.ppm * 1.9; stream(P.x, P.z, false, traffic.max < 100 ? 80 : 104); view.setTime(clock); bulbs.heads.forEach((h, i) => { const s = signal(h.s.b, h.s.grp, traffic.time); bulbs.setColorAt(i * 3, s === 'r' ? RED : OFF); bulbs.setColorAt(i * 3 + 1, s === 'y' ? YEL : OFF); bulbs.setColorAt(i * 3 + 2, s === 'g' ? GRN : OFF); }); bulbs.instanceColor.needsUpdate = true;
-  if (playing) room.tick(dt); crowd.update(dt || .001, T, BR.ground); if (playing && !ui.open) soc.pose(dt); view.render(T); if (!ui.open) hud(dt); if (playing) { snd.engine(Math.abs(P.v), P.thr || 0, !P.foot && !ui.open && !big.on, !bus.riding && save.model === 'dien'); ambience(dt); }
+  if (ui.open) { T += dt; view.ppm = PX * 2; view.fit(PX * 2 / (isNar() ? .105 : .2) / (lens.close ? 1.9 : 1)); mirror(dt, $('shp'), P.x, P.z, !P.foot); } let r = big.on || ui.open || !$('busp').hidden ? 0 : dt; while (r > 0) { const s = Math.min(r, 1 / 30); tick(s); r -= s; }
+  if (!ui.open) { view.ppm = playing ? !zi ? 5 : PX : PX * 2; view.fit(playing ? rowsOf() * zooms[zi] : PX * 2 / (isNar() ? .108 : .185)); } U.uMenu.value = playing && !ui.open ? 0 : 1; U.uCut.value = playing && !ui.open ? 85 : view.ppm * 1.9; stream(P.x, P.z, false, traffic.max < 100 ? 80 : 104); view.setTime(clock); bulbs.heads.forEach((h, i) => { const s = signal(h.s.b, h.s.grp, traffic.time); bulbs.setColorAt(i * 3, s === 'r' ? RED : OFF); bulbs.setColorAt(i * 3 + 1, s === 'y' ? YEL : OFF); bulbs.setColorAt(i * 3 + 2, s === 'g' ? GRN : OFF); }); bulbs.instanceColor.needsUpdate = true;
+  if (playing) room.tick(dt); crowd.update(dt || .001, T, BR.ground); if (playing && !ui.open) soc.pose(dt); view.render(T); if (!ui.open) hud(dt); if (playing) { snd.engine(Math.abs(P.v), P.thr || 0, !P.foot && !ui.open && !big.on, !bus.riding && false); ambience(dt); }
 }
 function loop(now) { const dt = Math.min(.1, (now - last) / 1000); last = now; if (!window.__manual) { frame(dt); easy(dt); } requestAnimationFrame(loop); }
 // máy yếu thì tự giảm độ nét từng nấc, đổi nấc nào giữ nấc đó tới khi mở lại

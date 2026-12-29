@@ -1,6 +1,6 @@
 // Nền cho nhiều người chơi. Tệp này lo gói trạng thái gửi đi và dựng người chơi khác từ gói nhận về.
 // Đường truyền (máy chủ WebSocket, phòng chung...) chỉ cần gọi snapshot() để gửi và Crowd.receive() khi có tin.
-import { BikeView, WalkView, CarView, playerLook, JOBS, MODELS } from './actors.js';
+import { BikeView, WalkView, CarView, playerLook, JOBS, MODELS, DOI } from './actors.js';
 import { busGeo } from './bus.js';
 import { lookPacket, readPacket } from './gear.js';
 
@@ -14,7 +14,7 @@ export class Crowd {
   // m: { id, state?, profile?, say? }. Dữ liệu lạ được lọc trước khi dùng
   receive(m, now) {
     if (!m || typeof m.id !== 'string') return; let u = this.all.get(m.id); if (!u) { if (this.all.size >= 40) return; u = { id: m.id, nick: '', t: now, x: 0, z: 0, yaw: 0, v: 0, view: null }; this.all.set(m.id, u); } u.t = now;
-    if (m.profile) { u.nick = String(m.profile.nick || '').slice(0, 16); const p = readPacket(m.profile.look, JOBS, MODELS); u.p = p; const ride = { model: p.model, paint: p.paint, rider: playerLook(p, true) }; if (!u.view) { u.view = new BikeView(this.scene, this.mat, ride); u.walk = new WalkView(this.scene, this.mat, playerLook(p, false)); } else u.walk.set(playerLook(p, false)); u.ride = ride; u.foot = null; }
+    if (m.profile) { u.nick = String(m.profile.nick || '').slice(0, 16); const p = readPacket({ ...m.profile.look, model: DOI[m.profile.look?.model] || m.profile.look?.model }, JOBS, MODELS); u.p = p; const ride = { model: p.model, paint: p.paint, rider: playerLook(p, true) }; if (!u.view) { u.view = new BikeView(this.scene, this.mat, ride); u.walk = new WalkView(this.scene, this.mat, playerLook(p, false)); } else u.walk.set(playerLook(p, false)); u.ride = ride; u.foot = null; }
     if (m.state) { const s = m.state, n = { x: num(s.x, -2000, 2000), z: num(s.z, -2000, 2000), yaw: num(s.y, -1e4, 1e4), v: num(s.v, -5, 30), s: num(s.s, -1, 1), l: num(s.l, -1, 1), f: !!s.f, u: !!s.u, r: !!s.r, w: [1, 2, 3, 4].includes(s.w) ? s.w : 0, b: Array.isArray(s.b) ? s.b.map(v => num(v, -1e4, 1e4)) : null }; if (!u.to || Math.hypot(n.x - u.x, n.z - u.z) > 15) { u.x = n.x; u.z = n.z; u.yaw = n.yaw; } n.t = 0; u.to = n; }
     if (typeof m.say === 'string' && m.say.trim()) this.onSay?.(u, m.say.trim().slice(0, 120));
   }

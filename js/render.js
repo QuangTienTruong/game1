@@ -8,7 +8,7 @@ const PN = 256, PM = .34, pudA = new Uint8Array(PN * PN);
 const pudT = new THREE.DataTexture(pudA, PN, PN, THREE.RedFormat, THREE.UnsignedByteType); pudT.wrapS = pudT.wrapT = THREE.RepeatWrapping; pudT.minFilter = pudT.magFilter = THREE.LinearFilter; pudT.unpackAlignment = 1; pudT.needsUpdate = true;
 export function pudAt(x, z) { const u = x / PM - .5, v = z / PM - .5, a = Math.floor(u), b = Math.floor(v), U_ = u - a, V = v - b, G = (i, j) => pudA[((j % PN) + PN) % PN * PN + ((i % PN) + PN) % PN]; return ((G(a, b) * (1 - U_) + G(a + 1, b) * U_) * (1 - V) + (G(a, b + 1) * (1 - U_) + G(a + 1, b + 1) * U_) * V) / 255 > U.uPT.value; }
 
-export const PX = 34; // số điểm ảnh cho mỗi đơn vị: cố định, để người và xe luôn đúng một cỡ pixel. Muốn to hơn thì phóng nguyên lần.
+export const PX = 54; // số điểm ảnh cho mỗi đơn vị: cố định, để người và xe luôn đúng một cỡ pixel. Muốn to hơn thì phóng nguyên lần.
 const EL = Math.PI / 6; // camera isometric 2:1
 export const TOCAM = new THREE.Vector3(Math.cos(EL) / Math.SQRT2, Math.sin(EL), Math.cos(EL) / Math.SQRT2);
 export const RIGHT = new THREE.Vector3(1, 0, -1).normalize();
@@ -188,20 +188,20 @@ export class View {
           vec4 c=texture2D(tC,u); float d=D(vec2(0.)); float edge=0.,soft=0.,inner=0.,part=0.;
           for(int i=0;i<4;i++){ vec2 o=i==0?vec2(1,0):i==1?vec2(-1,0):i==2?vec2(0,1):vec2(0,-1);
             float a=texture2D(tC,u+o*px).a, k=d-D(o);
-            if(a>.5&&c.a<.5&&k>.02) edge=1.; if(a>.5&&c.a>.5){ if(k>.085) inner=1.; else if(abs(a-c.a)>.004&&k>.002&&a<.993&&c.a<.993) part=1.; } if(a<.5&&c.a<.5&&k>.5&&(a<.03||a>.07)&&!(a<.13&&c.a>.08&&c.a<.13)) soft=max(soft,a>.15?2.:k>.9?1.:0.); if(a>.15&&a<.35&&c.a>.15&&c.a<.35&&abs(a-c.a)>.004&&k>.012) soft=max(soft,1.); }
+            if(a>.55&&c.a<.5&&k>.02) edge=1.; if(a>.55&&c.a>.55){ if(k>.085) inner=1.; else if(abs(a-c.a)>.004&&k>.002&&a<.993&&c.a<.993) part=1.; } if(a<.5&&c.a<.5&&k>.5&&(a<.03||a>.07)&&!(a<.13&&c.a>.08&&c.a<.13)) soft=max(soft,a>.15?2.:k>.9?1.:0.); if(a>.15&&a<.35&&c.a>.15&&c.a<.35&&abs(a-c.a)>.004&&k>.012) soft=max(soft,1.); }
           if(c.a>.43&&c.a<.47){ // vũng nước: dò tia phản chiếu ngược lên ảnh vừa vẽ
             vec2 sp=floor(gl_FragCoord.xy); vec3 rf=uSky*(sin(sp.y*.23+sin(sp.x*.045+uTime*.4)*2.2+uTime*.5)>.93?.8:.6); float wob=floor(sin(gl_FragCoord.y*.85+uTime*3.)*(.55+uRain)+.5), got=0.;
-            for(int i=1;i<=34;i++){ float s=float(i)*.085*(1.+float(i)*.055), k=floor(s*.866*ppm+.5); vec2 q=u+vec2(wob,k)*px; if(q.y>1.) break; vec4 h=texture2D(tC,q); float z=texture2D(tD,q).r*419., rz=d+.5*s; if(z<rz-.04&&z>rz-1.1-s*.3&&!(h.a>.43&&h.a<.47)&&h.a>.04){ rf=h.rgb; got=1.; break; } }
+            for(int i=1;i<=34;i++){ float s=float(i)*.085*(1.+float(i)*.055), k=floor(s*.866*ppm+.5); vec2 q=u+vec2(wob,k)*px; if(q.y>1.) break; vec4 h=texture2D(tC,q); float z=texture2D(tD,q).r*419., rz=d+.5*s; if(z<rz-.04&&z>rz-1.1-s*.3&&h.a<.5&&!(h.a>.43&&h.a<.47)&&h.a>.04){ rf=h.rgb; got=1.; break; } }
             c.rgb=mix(c.rgb,rf,got>.5?.7:.46); }
           vec3 o=c.rgb*tint; if(inner>.5) o=o*.1+vec3(.004,.003,.008); else if(part>.5) o*=.3; if(soft>1.5) o*=.2; else if(soft>.5) o*=.5; if(edge>.5) o=vec3(.012,.010,.02);
-          o=o/(1.+max(max(o.r,o.g),o.b)*.22)*1.27;
+          bool art=c.a>.505&&c.a<.53; if(!art) o=o/(1.+max(max(o.r,o.g),o.b)*.22)*1.27;
           o=mix(o*12.92,1.055*pow(max(o,0.),vec3(1./2.4))-.055,step(.0031,o));
-          float l=dot(o,vec3(.3,.59,.11)); o=mix(vec3(l),o,c.a>.5?1.24:c.a>.35?1.25:c.a>.15?.92:.74); if(c.a<.15) o*=vec3(.98,.965,.95); if(c.a<.5) o=mix(o,o*o*(3.-2.*o),.4);
+          float l=dot(o,vec3(.3,.59,.11)); o=mix(vec3(l),o,art?1.04:c.a>.5?1.24:c.a>.35?1.25:c.a>.15?.92:.74); if(c.a<.15) o*=vec3(.98,.965,.95); if(c.a<.5) o=mix(o,o*o*(3.-2.*o),.4);
           if(uRain>.01){ // vệt mưa xiên
             for(int i=0;i<2;i++){ float f=float(i); vec2 p=gl_FragCoord.xy+vec2(gl_FragCoord.y*.22,0.); float co=floor(p.x/(1.+0.*f)), sp=430.+hh(vec2(co,f))*160., L=70.+f*40., y=p.y+uTime*sp+hh(vec2(co,f+7.))*300., n=floor(y/L); if(hh(vec2(co,n+f*31.))<uRain*.10&&mod(y,L)<9.+f*6.) o=mix(o,vec3(.72,.80,.90),f>.5?.38:.24); }
             o=mix(o,vec3(.42,.47,.55)*(1.-uNight*.6),uRain*.13); }
           vec2 q=u-.5; o*=1.02-dot(q,q)*.62;
-          o=c.a>.5?floor(o*13.+.5)/13.:floor(o*24.+bay(gl_FragCoord.xy)*.22+.4)/24.;
+          o=art?floor(o*30.+.5)/30.:c.a>.5?floor(o*13.+.5)/13.:floor(o*24.+bay(gl_FragCoord.xy)*.22+.4)/24.;
           gl_FragColor=vec4(o,1.); }`,
     });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.post); this.quad.frustumCulled = false;
@@ -256,7 +256,7 @@ export class View {
     const [px, py] = this.project(U.uPP.value.x, U.uPP.value.y + .8, U.uPP.value.z);
     U.uPS.value.set(px / this.scale, this.h - py / this.scale);
     // người và xe luôn đứng đúng ô điểm ảnh, nên hình không rung hay đổi nét khi di chuyển
-    for (const g of this.scene.children) if (g.userData.spr && g.visible) { const p = g.position, u = p.dot(RIGHT) / s, v = p.dot(UPV) / s; p.addScaledVector(RIGHT, (Math.round(u) - u) * s).addScaledVector(UPV, (Math.round(v) - v) * s); g.updateMatrixWorld(); }
+    for (const g of this.scene.children) if (g.userData.spr && g.visible) { const p = g.position, u = p.dot(RIGHT) / s, v = p.dot(UPV) / s; p.addScaledVector(RIGHT, (Math.round(u) - u) * s).addScaledVector(UPV, (Math.round(v) - v) * s); g.updateMatrixWorld(); g.userData.draw?.(); }
     this.r.setRenderTarget(this.rt); this.r.render(this.scene, cam); this.r.setRenderTarget(null); this.r.render(this.pscene, this.pcam);
   }
 }
