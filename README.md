@@ -98,9 +98,9 @@ Giữ chuột để chạy về phía con trỏ. Trên điện thoại có cần
 ## Công trình dựng theo ngoài đời
 
 - **Cầu Rạch Miễu** (`js/bridge.js`): nhịp 117 + 270 + 117 m, trụ chữ A cao 65,9 m trên mặt cầu, hai mặt phẳng dây cách nhau 9 m theo [hồ sơ của TEDI](https://tedi.vn/project/cau-rach-mieu-tien-giang/). Hướng và vị trí trụ theo bản đồ, nhịp và bề đứng thu còn 0,6. Chạy xe qua được, bên kia là cồn Thới Sơn.
-- **Bờ kè Mỹ Tho City** (`js/landmarks.js`): đường bờ kè Hoàng Sa chạy liền từ trung tâm tới chân cầu Rạch Miễu, đúng tuyến trên OpenStreetMap, có lan can và đèn màu. Hàng chữ đứng phía trong đường, cách cầu khoảng 200 m; chữ sáng dần, chớp chậm rồi đổi màu, chu kỳ 16 giây (chất liệu `SIGN` trong `js/render.js`). Chưa có ảnh chụp đúng bảng chữ này nên kiểu chữ và chỗ đặt là phỏng theo thiết kế chiếu sáng của thành phố.
+- **Chữ THÀNH PHỐ MỸ THO** (`js/landmarks.js`): dựng theo ảnh chụp thật, chữ cam đục lỗ gắn đèn, thành bạc, bệ đá có ống đỏ và dải sóng cam, quay ra sông trên bờ kè đường Hoàng Sa. Đường này chạy liền từ trung tâm tới chân cầu Rạch Miễu đúng tuyến trên OpenStreetMap. Chỗ đặt chữ, cách cầu chừng 800 m, là ước theo góc nhìn hai tháp cầu trong ảnh. Ban đêm chữ sáng dần, chớp chậm rồi đổi màu, chu kỳ 16 giây (chất liệu `SIGN` trong `js/render.js`).
 - **Cây ven đường**: cây me, hoa sữa, sao dầu, kèn hồng. Dừa chỉ mọc trong vườn xa đường và trên cồn (hàm `tree` trong `js/city.js`).
-- Nhà thờ Chánh Tòa, chùa Vĩnh Tràng, tượng Di Lặc, cảng du thuyền, khách sạn Mekong, biểu tượng vòng xoay và quảng trường dựng theo ảnh báo chí, chỉ dùng để tham khảo, không chép ảnh vào game.
+- Nhà thờ Chánh Tòa, chùa Vĩnh Tràng, cảng du thuyền và trường THPT Nguyễn Đình Chiểu dựng theo ảnh người chơi gửi. Tượng Di Lặc, khách sạn Mekong, biểu tượng vòng xoay và quảng trường dựng theo ảnh báo chí, chỉ dùng để tham khảo, không chép ảnh vào game.
 
 ## Âm thanh
 

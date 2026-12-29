@@ -102,9 +102,9 @@ vec3 pat(vec3 c, float m, vec3 wp, vec3 n){
   if(m>25.5){
     if(m<26.5){ float h=dot(wp.xz,vec2(.045,.03))-uTime*.09; vec3 k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.); float d=step(.3,fract((wp.x+wp.z)*1.6)); glow+=k*k*(.35+1.25*d)*uNight; return mix(c*.8,k*.25,uNight); } // dải đèn đổi màu chạy dọc bờ kè
     if(m<27.5){ // chữ MỸ THO CITY: sáng dần từng chữ, chớp cả hàng, rồi chạy màu
-      float i=floor(c.r*9.), f=step(.6,c.g), q=mod(uTime,16.), on=1.; vec3 k=vec3(1.,.72,.12);
-      if(q<4.5) on=step(i*.45,q); else if(q<8.) on=step(.45,fract((q-4.5)*1.4)); else { float h=i*.11-uTime*.22; k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.); k=mix(vec3(1.),k,.85); k*=k; on=.8+.2*sin(uTime*3.+i); }
-      float d=.72+.5*step(length(fract(vec2(wp.x,wp.y)*3.4)-.5),.3); glow+=k*uNight*(.06+on*(f>.5?1.35*d:.3)); vec3 b=f>.5?vec3(.93,.60,.06):vec3(.42,.20,.03); return b*mix(1.,.35,uNight)*(.95+.08*r); }
+      float i=floor(c.r*13.), f=step(.6,c.g), q=mod(uTime,16.), on=1.; vec3 k=vec3(1.,.72,.12);
+      if(q<4.5) on=step(i*.33,q); else if(q<8.) on=step(.45,fract((q-4.5)*1.4)); else { float h=i*.077-uTime*.22; k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.); k=mix(vec3(1.),k,.85); k*=k; on=.8+.2*sin(uTime*3.+i); }
+      float d=.72+.5*step(length(fract(vec2(wp.x,wp.y)*3.4)-.5),.3); glow+=k*uNight*(.06+on*(f>.5?1.35*d:.07)); float dt=step(length(fract(vec2(wp.x,wp.y)*3.4)-.5),.24); vec3 b=f>.5?vec3(.80,.33,.03)*(1.-.35*dt):vec3(.60,.62,.66); return b*mix(1.,f>.5?.35:.8,uNight)*(.95+.08*r); }
     if(m<28.5){ glow+=c*vec3(1.,.78,.5)*uNight*(.34+.1*vn(wp.xz*.3+wp.y*.2)); return c*(.95+.08*r); }
     glow+=c*uNight*(1.15+.45*sin(uTime*1.7+wp.y*1.2+wp.x*.4)); return c; }
   if(m>23.5) return c*(.96+.08*r);
@@ -130,7 +130,7 @@ export function makeMat({ dyn = false, map = null, transparent = false } = {}) {
         varying float vMat; varying vec3 vWP; varying vec3 vWN;
         uniform float uTime,uNight,uCut,uMenu; uniform vec2 uPS; uniform vec3 uPP,uTo,uSun; uniform float uMax,uRain,uWet,uPT; uniform sampler2D uPud; float pud=0.;${PATTERN}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        ${dyn ? '' : `if(uCut>0. && vWP.y>uPP.y+.8 && dot(vWP-uPP,uTo)>1.){ vec2 d=(gl_FragCoord.xy-uPS)*vec2(1.,.9); float q=length(d)/uCut;
+        ${dyn ? '' : `if(uCut>0. && vWP.y>uPP.y+.8 && abs(vMat-27.)>.5 && dot(vWP-uPP,uTo)>1.){ vec2 d=(gl_FragCoord.xy-uPS)*vec2(1.,.9); float q=length(d)/uCut;
           if(q<1. && bay(gl_FragCoord.xy)<mix(1.05,.35,q*q)) discard; }
           ${map ? 'if(uMenu>.5 && vWP.y>.4 && vWN.y<.5 && dot(vWP-uPP,uTo)>1. && dot(vWP-uPP,uTo)<40. && vWP.y<3. && abs(vWN.x-vWN.z)<.01) discard;' : `if(uMenu>.5&&vMat>2.5&&vMat<4.5&&vWP.y>.155&&dot(vWP-uPP,uTo)>-.6) discard; if(vMat>2.5&&vMat<3.5){ float fr=dot(normalize(vWN),uTo); if(fr<.62){ vec2 lf=floor(vec2((vWP.x-vWP.z)*.707,vWP.y*.866-(vWP.x+vWP.z)*.354)*17.); if(h21(floor(lf/2.)+3.)*.6+h21(lf)*.4>fr*1.25+.2) discard; } }`}`}
         ${dyn ? `if(vMat>7.5&&vMat<8.5) glow+=diffuseColor.rgb*(.2+uNight*1.6); else if(vMat>8.5&&vMat<9.5) glow+=diffuseColor.rgb*.7;`

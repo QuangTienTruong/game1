@@ -139,7 +139,9 @@ for f in load('water'):
 water = unary_union(wat).intersection(far).buffer(1.2).buffer(-1.2).simplify(.4)
 land = far.difference(water).difference(road)
 bridge = road.intersection(water)
-strip = road.buffer(5.6).difference(road)
+# sân vươn ra sông cho hàng chữ THÀNH PHỐ MỸ THO, bên bờ kè đường Hoàng Sa
+SAN = Polygon([(-420 + .942 * u + .3355 * v, 180.3 - .3355 * u + .942 * v) for u, v in ((-24, 5), (24, 5), (24, 20.5), (-24, 20.5))])
+strip = road.buffer(5.6).union(SAN).difference(road)
 deck = strip.intersection(water).buffer(.05) # vỉa hè vươn ra mặt nước: hành lang ven sông, hồ và hai bên cầu
 water = water.difference(strip).buffer(-.8).buffer(.8)
 walk = strip.buffer(-.05)
