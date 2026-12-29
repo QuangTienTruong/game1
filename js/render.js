@@ -57,36 +57,26 @@ vec3 pat(vec3 c, float m, vec3 wp, vec3 n){
     float o=a>.62?1.2:a>.42?.96:.76; if(c1<.05) o*=.42; else if(c1<.09) o*=1.14; if(c2<.035) o*=.62; vec3 q=c*o*(.8+.4*d)*(.92+.16*r);
     float ms=smoothstep(2.6,.1,wp.y)*.75+.12; if(vn(g*3.1+90.)*.7+r*.3<ms*.55) q=mix(q,vec3(.13,.17,.07)*(.7+.6*a),.62); if(vn(g*2.2+70.)>.83) q=mix(q,vec3(.42,.42,.36),.35); return q; }
   if(m<5.5){ return c*(fract(uv.x*4.)<.3?.74:1.)*(.94+.12*r); }
-  if(m<6.5){ // tường vôi: vệt nước mưa chảy, chân tường ẩm, chỗ bong lộ gạch
-    float a=vn(uv*1.3), st=vn(vec2(t.x*4.5,t.y*.38)), st2=vn(vec2(t.x*9.,t.y*.7)+20.), base=smoothstep(1.5,.0,wp.y);
-    vec3 o=c*(.93+.1*a)*(.97+.05*r); if(st>.66) o*=.86; if(st2>.74) o*=.9; if(base*.8>vn(t*vec2(3.,2.))+r*.2) o=mix(o*.72,vec3(.20,.21,.14),.22);
-    float pe=vn(t*.62+77.)+(vn(t*3.4+7.)-.5)*.13; if(pe>.875){ vec2 k=t*vec2(4.,8.); float row=floor(k.y); k.x+=.5*mod(row,2.); float j=step(.14,fract(k.x))*step(.2,fract(k.y)); o=pe<.89?o*.55:(j>.5?vec3(.40,.17,.10)*(.8+.4*h21(vec2(floor(k.x),row))):vec3(.33,.29,.25)); }
-    float ck=abs(vn(t*.9+140.)-.5+.12*(vn(t*4.)-.5)); if(ck<.008&&a>.55) o*=.6; return o; }
+  if(m<6.5){ // tường sơn mới: phẳng, chân tường hơi sậm
+    float a=vn(uv*.9); return c*(.955+.06*a)*(.985+.03*r)*mix(.9,1.,smoothstep(.0,.7,wp.y)); }
   if(m<7.5){ vec2 k=floor(wp.xz*.45)+floor(wp.y*.4); float on=step(.42,h21(k+7.));
     glow+=vec3(1.,.68,.3)*uNight*on*1.1; return c*(fract((uv.x+uv.y)*.9)<.16?1.5:1.); }
   if(m>9.5&&m<10.5&&wp.y>.6&&uNight>.01){ vec2 d=wp.xz-vec2(-769.,43.); float k=dot(d,vec2(.2099,.9777)), o=dot(d,vec2(.9777,-.2099)), q=(k-14.)/21., i=floor(q+.5); vec2 e=vec2((q-i)*21.,o-(mod(i,2.)<.5?3.:-3.)); glow+=vec3(1.,.62,.28)*uNight*.34*exp(-dot(e,e)*vec2(.05).x); } // vệt đèn vàng trên mặt cầu Rạch Miễu
   if(m<8.5){ glow+=vec3(1.,.8,.48)*uNight*2.2; return c; }
   if(m<9.5){ glow+=c*.8; return c; }
   if(m<10.5){ // nhựa đường: hạt đá li ti, mảng vá cũ mới, đường nứt, vết dầu
-    float a=vn(t*.22), b=vn(t*vec2(.42,.5)+9.), e=vn(t*.75+70.), cr=abs(vn(t*.42+40.)+.18*vn(t*2.1)-.59), cr2=abs(vn(t*.8+80.)+.16*vn(t*3.)-.58);
-    vec3 o=c*(.95+.12*a); o*=b>.68?.84:b<.27?1.13:1.; if(e>.77) o*=.9;
-    vec2 pg=floor(t/7.); float ph=h21(pg*1.7+3.); if(ph>.72){ vec2 pc=(pg+.5+(vec2(h21(pg+5.),h21(pg+9.))-.5)*.4)*7., pd=abs(t-pc)-vec2(.7+h21(pg+2.)*1.5,.6+h21(pg+4.)*.9); float pm=max(pd.x,pd.y); if(pm<0.) o=c*(ph>.86?.80:1.16)*(.96+.08*b); if(abs(pm)<.035) o*=.6; }
-    if((cr<.0075&&a>.36)||(cr2<.0085&&b<.46)) o*=.46; else if(cr<.013&&a>.36) o*=1.1;
-    float oil=vn(t*.55+150.); if(oil>.84) o*=.78; o*=.955+.09*r; if(r>.988) o*=1.34; if(r<.012) o*=.7;
-    return o*(.86+.2*smoothstep(.42,.6,vn(wp.xz*.16+3.))); }
+    float a=vn(t*.22), b=vn(t*vec2(.42,.5)+9.), cr=abs(vn(t*.42+40.)+.18*vn(t*2.1)-.59); vec3 o=c*(.97+.07*a)*(b>.72?.94:1.);
+    vec2 pg=floor(t/11.); float ph=h21(pg*1.7+3.); if(ph>.9){ vec2 pd=abs(t-(pg+.5)*11.)-vec2(1.6+h21(pg+2.)*1.5,1.2); float pm=max(pd.x,pd.y); if(pm<0.) o*=.9; if(abs(pm)<.03) o*=.8; }
+    if(cr<.005&&a>.6) o*=.72; float oil=vn(t*.55+150.); if(oil>.88) o*=.88; o*=.965+.07*r; if(r>.99) o*=1.22;
+    return o*(.92+.12*smoothstep(.42,.6,vn(wp.xz*.16+3.))); }
   if(m<11.5){ // vỉa hè: ô gạch đồng tâm xếp như rẻ quạt, có viên vỡ, viên lún, vết ố
-    vec2 g=floor(wp.xz/vec2(58.,46.)); float red=step(.84,h21(g*3.7+1.)), S=2.7; vec2 kc=t/S, ci=floor(kc), f=(fract(kc)-.5)*S; float dd=length(f), ln=0., id=0.;
-    if(dd<1.26){ float q=dd/.21, fl=floor(q), nn=max(1.,floor((fl+.5)*3.1)), an=(atan(f.x,f.y)/6.2832+.5)*nn+mod(fl,2.)*.5; ln=max(step(fract(q),.24),step(fract(an)*(dd+.02)*6.2832/nn,.052)*.8); id=h21(vec2(floor(an)+fl*17.,ci.x*7.+ci.y*13.)); }
-    else { vec2 k=f/vec2(.42,.21); float rw=floor(k.y); k.x+=.5*mod(rw,2.); ln=max(step(fract(k.y),.24),step(fract(k.x),.13)*.8); id=h21(vec2(floor(k.x)+rw*5.,ci.x*3.+ci.y*11.+4.)); if(dd<1.31) ln=1.; }
-    float a=vn(t*.45+3.), w=vn(t*.16+50.), sq=max(step(fract(kc.x)*S,.055),step(fract(kc.y)*S,.055)), ch=h21(ci*1.3+8.);
-    vec3 bs=red>.5?c*vec3(1.0,.66,.58):c*mix(vec3(.93,.90,.88),vec3(1.02,.95,.87),smoothstep(.4,.62,w)); bs*=ch>.9?1.1:ch<.12?.86:1.;
-    vec3 o=bs*(.80+.30*id)*(.86+.24*a); if(id>.955) o=c*vec3(.50,.42,.36)*(.8+.4*r); o*=1.-.5*ln; if(sq>.5) o*=.4;
-    float br=vn(t*1.1+200.); if(br>.86){ o=br<.875?o*.45:vec3(.17,.13,.095)*(.75+.5*r); if(r>.86) o=c*.8; }
-    float sn=vn(t*.7+60.); if(sn>.77) o*=.8; else if(sn<.16) o*=1.1; float dr=vn(t*vec2(1.7,1.7)+110.); if(dr>.88) o*=.72; if(r>.975) o*=1.2; if(ln>.5&&a>.62&&id>.4) o=mix(o,vec3(.09,.13,.04),.45);
-    float da=smoothstep(.46,.6,vn(wp.xz*.3+17.)*.7+vn(wp.xz*.95)*.3); return o*mix(vec3(.80,.81,.88),vec3(1.12,1.07,.96),da); }
+    vec2 kc=t/2.7, ci=floor(kc), f=(fract(kc)-.5)*2.7; float dd=length(f), a=vn(t*.45+3.), ln=0., id=0.; vec3 lt=vec3(1.27,1.33,1.42), dk=vec3(1.08,1.13,1.22);
+    if(dd<1.26){ float q=dd/.42, fl=floor(q), nn=max(1.,floor((fl+.5)*6.2)), an=(atan(f.x,f.y)/6.2832+.5)*nn; ln=max(step(fract(q),.12),step(fract(an)*(dd+.02)*6.2832/nn,.05)); id=h21(vec2(floor(an)+fl*17.,ci.x*7.+ci.y*13.)); lt=mod(fl,2.)<.5?dk:lt; }
+    else { vec2 k=t/.54; ln=max(step(fract(k.x),.1),step(fract(k.y),.1)); id=h21(floor(k)); }
+    vec3 o=c*lt*(.93+.12*id)*(.95+.09*a); o*=1.-.24*ln; if(vn(t*.7+60.)>.84) o*=.93; return o*(.98+.04*r)*mix(.95,1.05,smoothstep(.46,.6,vn(wp.xz*.3+17.))); }
   if(m<12.5){ // cỏ: ngọn cỏ dựng theo chiều màn hình, chỗ rậm chỗ trụi đất
     vec2 s=vec2((wp.x-wp.z)*14.,(wp.x+wp.z)*6.); float cl=vn(wp.xz*.8+5.), c2=vn(wp.xz*2.6+15.), co=floor(s.x), b=h21(vec2(co,floor(s.y+h21(vec2(co,1.))*3.))), d=h21(vec2(co,floor(s.y*.5+h21(vec2(co,9.))*7.)));
-    float k=cl*.5+c2*.34+b*.4; float q=k<.36?.28:k<.52?.44:k<.7?.64:k<.86?.86:1.08; if(d>.93) q=1.34; if(cl<.24&&b>.45) return vec3(.14,.095,.06)*(.75+.6*r); vec3 o=c*q; o.b*=.8; if(d>.985) o=vec3(.62,.52,.16); return o*(.82+.3*smoothstep(.4,.62,vn(wp.xz*.3+17.))); }
+    float k=cl*.5+c2*.34+b*.4; float q=k<.36?.28:k<.52?.44:k<.7?.64:k<.86?.86:1.08; if(d>.93) q=1.34; if(cl<.07&&b>.6) return vec3(.14,.12,.06)*(.75+.6*r); vec3 o=c*q; o.b*=.8; if(d>.985) o=vec3(.62,.52,.16); return o*(.82+.3*smoothstep(.4,.62,vn(wp.xz*.3+17.))); }
   if(m<13.5){ vec2 k=t*2.; vec2 f=fract(k); float g=step(.13,f.x)*step(.13,f.y); return c*(g>.5?.84+.26*h21(floor(k)):.6)*(.95+.1*r); }
   if(m<14.5){ // nước sông
     vec2 w=vec2(wp.x-wp.z,wp.x+wp.z); vec2 k=floor(w*vec2(3.,8.)+vec2(floor(uTime*2.)*.5,0.));
@@ -96,9 +86,17 @@ vec3 pat(vec3 c, float m, vec3 wp, vec3 n){
   if(m<16.5){ float a=h21(vec2(floor(uv.y*5.),3.)); return c*(fract(uv.y*5.)<.18?.6:.84+.25*a)*(.94+.12*r); }
   if(m<17.5) return c;
   if(m>19.5&&m<20.5){ // rãnh sát bó vỉa: đất cát, cặn
-    float a=vn(t*2.3), b=h21(floor(wp.xz*20.)); return b<.2+a*.38?c*.48:b>.93?c*1.5:c*(.82+.35*a); }
+    float a=vn(t*2.3), b=h21(floor(wp.xz*20.)); return b<.06+a*.16?c*.7:b>.95?c*1.3:c*(.92+.18*a); }
   if(m>20.5&&m<21.5){ // bó vỉa: c.x là vị trí dọc, c.y là bề ngang
     float s=c.x, j=step(fract(s/1.25),.035), e=h21(vec2(floor(s/1.25),4.)), a=vn(vec2(s*2.2,c.y*6.)); float k=c.y<.22?.6:c.y<.46?1.18:c.y<.86?.94:.7; k*=(.88+.2*e)*(.9+.2*a); if(j>.5) k*=.45; if(a>.8) k*=.82; return vec3(.5,.49,.45)*k*(.96+.08*r); }
+  if(m>29.5){
+    if(m<30.5){ // kính phản chiếu trời mây, tối lại thì từng ô sáng đèn
+      vec2 q=floor(vec2(uv.x,wp.y)*14.)/14.; float sk=clamp(wp.y/17.,0.,1.), cl=vn(vec2(q.x*.2+q.y*.12,q.y*.3)+n.xz*9.), bd=fract((q.x+q.y*.8)*.13);
+      vec3 o=c*mix(.62,1.22,sk); if(cl>.56) o=mix(o,vec3(.62,.72,.78),.34); if(bd<.1||(bd>.14&&bd<.17)) o=mix(o,vec3(.75,.86,.92),.42); vec2 k=floor(vec2(uv.x/2.1,wp.y/3.05)); float on=step(.34,h21(k+11.)), wm=h21(k+4.);
+      o=mix(o,o*.42,uNight); glow+=mix(vec3(1.,.72,.36),vec3(.78,.88,1.),step(.72,wm))*uNight*on*(.55+.3*wm)*(.8+.2*step(.5,fract(uv.x*1.4))); return o; }
+    if(m<31.5){ // tấm ốp phẳng, mạch rất mảnh
+      vec2 f=fract(vec2(uv.x/1.5,wp.y/1.55)); float e=abs(n.y)>.6?1.:step(.022,f.x)*step(.022,f.y); return c*mix(.84,1.,e)*(.97+.05*h21(floor(vec2(uv.x/1.5,wp.y/1.55))))*(.99+.02*r)*mix(.92,1.,smoothstep(0.,.6,wp.y)); }
+    float a=vn(uv*1.7+vn(uv*3.)*1.5), v=abs(vn(uv*vec2(.9,1.6)+vn(uv*2.2))-.5); return c*(.9+.14*a)*(v<.018?1.22:1.)*(.98+.04*r); }
   if(m>25.5){
     if(m<26.5){ float h=dot(wp.xz,vec2(.045,.03))-uTime*.09; vec3 k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.); float d=step(.3,fract((wp.x+wp.z)*1.6)); glow+=k*k*(.35+1.25*d)*uNight; return mix(c*.8,k*.25,uNight); } // dải đèn đổi màu chạy dọc bờ kè
     if(m<27.5){ // chữ MỸ THO CITY: sáng dần từng chữ, chớp cả hàng, rồi chạy màu
@@ -142,7 +140,7 @@ export function makeMat({ dyn = false, map = null, transparent = false } = {}) {
           else if(onR>.5&&pn>th-.012) diffuseColor.rgb*=.66;
           if(uRain>.05){ vec2 dc=floor(vWP.xz*8.); if(h21(dc+floor(uTime*9.)*1.7)<uRain*.014) glow+=vec3(.17,.19,.22)*(1.-uNight*.5); }
         }`}`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance+=glow${map ? '+diffuseColor.rgb*(.08+uNight*.32)' : ''};`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance+=glow${map ? '+diffuseColor.rgb*(.08+uNight*.62)' : ''};`)
       .replace('#include <opaque_fragment>', `${dyn ? `{ vec3 bc=max(diffuseColor.rgb,vec3(.004)); float lm=dot(outgoingLight-totalEmissiveRadiance,vec3(.3,.59,.11))/dot(bc,vec3(.3,.59,.11)); float q=lm/uMax; float k=q<.3?.3:q<.5?.46:q<.7?.74:q<.88?1.:1.22; outgoingLight=(outgoingLight-totalEmissiveRadiance)*(k*uMax/max(lm,.02))+totalEmissiveRadiance; if(vMat>18.5&&vMat<19.5&&q>.3){ float sp=dot(normalize(vWN),normalize(uSun+uTo)); if(sp>.975) outgoingLight+=vec3(.42)*uMax; else if(sp>.9) outgoingLight*=1.22; } }` : ''}\n#include <opaque_fragment>\n gl_FragColor.a=${dyn ? '.6+.39*fract(dot(floor(diffuseColor.rgb*90.),vec3(.113,.317,.571)))' : map ? '.4' : '(pud>.5||vMat>22.5&&vMat<23.5)?.45:(vMat>9.5&&vMat<15.5||vMat>19.5&&vMat<21.5)?0.:(vMat>2.5&&vMat<3.5||vMat>17.5&&vMat<18.5)?.1:(vMat>16.5&&vMat<17.5)?.05:.2+.1*fract(dot(floor(vColor.rgb*40.),vec3(.37,.61,.83)))'};`);
   };
   mat.userData.dyn = dyn; mat.customProgramCacheKey = () => `mytho${dyn}${!!map}`;
