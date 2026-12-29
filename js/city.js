@@ -105,6 +105,17 @@ const WALLS = ['#e9d9a8', '#d9e0d0', '#e7c3a5', '#bcd0d6', '#efe6d2', '#d9b98a',
 const SHOPS = [['PHỞ KHÔ', '#b93226', '#ffe9b0'], ['CÀ PHÊ VÕNG', '#5a3825', '#ffdf9a'], ['TIỆM VÀNG', '#c4231c', '#ffd23c'], ['NHÀ THUỐC', '#1f8a4c', '#ffffff'], ['SỬA XE', '#1d4e9e', '#ffffff'], ['TẠP HÓA', '#e0a21c', '#7a1712'], ['BÁNH MÌ', '#d8512a', '#fff3c4'],
   ['TRÀ SỮA', '#e58fb0', '#5a1d38'], ['CƠM TẤM', '#2f7d4a', '#fff0b8'], ['ĐIỆN THOẠI', '#174a8c', '#ffffff'], ['TIỆM TÓC', '#7a3f8c', '#ffffff'], ['CHÈ BƯỞI', '#7ba83a', '#ffffff'], ['VẢI SỢI', '#8c2f4a', '#ffe9c4'], ['QUÁN NHẬU', '#17607a', '#ffe27a'], ['NHÀ SÁCH', '#23608c', '#ffffff'], ['BÁNH BÈO', '#b85c2a', '#fff0d0'], ['XE ĐẠP', '#3a6b3a', '#ffffff'], ['GIÀY DÉP', '#a13a2a', '#ffffff']];
 
+// mặt tiền cửa hàng: tủ kính sáng đèn, ma nơ canh, kệ phụ kiện, ghế cắt tóc
+function front(b, k, w) {
+  b.box(0, .1, .06, w - .2, 2.3, .04, k === 'lamdep' ? '#e9cfe0' : '#f2e3c0'); b.box(0, 2.15, .3, w - .3, .1, .3, '#fff0c4', M.LAMP); b.box(0, .02, .45, w - .2, .22, .8, '#8a6a52', M.WOOD); const col = ['#c4282f', '#22222a', '#2b7fd0', '#f0b323', '#1f7f5a', '#e79ab4'], n = Math.floor((w - 1.7) / .85), x0 = -w / 2 + .65;
+  for (let i = 0; i < n; i++) { const x = x0 + i * .85, c = col[(i * 2 + n) % 6], S = '#e8dcc8';
+    if (k === 'quanao') { b.limb(x - .09, .3, .5, x - .09, 1, .5, .07, .085, col[(i + 1) % 6]); b.limb(x + .09, .3, .5, x + .09, 1, .5, .07, .085, col[(i + 1) % 6]); b.lathe(x, .98, .5, [[.02, 0], [.17, .02], [.14, .25], [.19, .5], [.12, .6], [.03, .64]], 1.1, .8, c); for (const s of [-1, 1]) { b.limb(x + s * .19, 1.5, .5, x + s * .25, 1.05, .55, .06, .05, c); b.limb(x + s * .25, 1.48, .5, x + s * .3, 1.08, .56, .012, .012, '#f7f5ee'); } b.blob(x, 1.8, .5, .11, .14, .12, S, 0, true); }
+    else if (k === 'phukien') { for (let r = 0; r < 3; r++) { b.box(x, .3 + r * .62, .3, .8, .05, .5, '#cbb89a', M.WOOD); const h = .35 + r * .62; if ((i + r) % 3 === 0) b.rbox(x, h, .35, .34, .42, .2, .07, c); else if ((i + r) % 3 === 1) for (const s of [-1, 1]) b.dome(x + s * .19, h, .35, .15, .16, .17, col[(i + r + (s > 0 ? 1 : 0)) % 6], M.GLOSS); else for (let q = -1; q < 2; q++) { b.rbox(x + q * .2, h, .35, .12, .24, .02, .01, '#22222a'); b.rbox(x + q * .2, h + .02, .365, .1, .2, .01, .004, '#8fd0f0', M.GLOW); } } }
+    else { b.rbox(x, 1.05, .1, .6, .85, .05, .03, '#c9982a'); b.rbox(x, 1.1, .13, .5, .75, .03, .02, '#a9cfe0', M.GLASS); if (i % 2 === 0) { b.cyl(x, .24, .62, .2, .05, '#cdd2da', M.METAL, 1, 12); b.cyl(x, .28, .62, .05, .3, '#cdd2da', 0, 1, 8); b.rbox(x, .56, .62, .44, .13, .42, .05, '#8c2f4a'); b.rbox(x, .68, .82, .42, .5, .1, .04, '#8c2f4a', 0, .12); } } }
+  b.box(w / 2 - .62, .05, .1, .95, 2.05, .05, '#7fb4c8', M.GLASS); b.box(w / 2 - .3, .95, .16, .05, .4, .05, '#cdd2da');
+  if (k === 'lamdep') for (let i = 0; i < 9; i++) b.cyl(-w / 2 - .02, 1.1 + i * .11, .3, .12, .11, ['#d8322a', '#f7f5ee', '#2b6fd0'][i % 3], M.GLOSS, 1, 10);
+}
+
 // nhà mặt tiền: gốc ở giữa chân mặt tiền, quay về +z sau khi xoay ry
 function house(x, z, w, d, ry, o = {}) {
   const b = at(x, z), wall = o.wall || pick(WALLS), fl = o.floors || (R() < .3 ? 1 : R() < .75 ? 2 : 3), h0 = 3.3, h = h0 + (fl - 1) * 3, s = o.sign || pick(SHOPS);
@@ -116,7 +127,7 @@ function house(x, z, w, d, ry, o = {}) {
   }
   // tầng trệt
   const iw = w - .7; b.box(0, .02, .02, iw, 2.45, .1, '#33272a'); 
-  if (R() < .22 && !o.sign) for (let i = 0; i < 8; i++) b.box(0, .1 + i * .29, .07, iw - .1, .25, .06, '#8b97a0', 0);
+  if (o.shop) front(b, o.shop, iw); else if (R() < .22 && !o.sign) for (let i = 0; i < 8; i++) b.box(0, .1 + i * .29, .07, iw - .1, .25, .06, '#8b97a0', 0);
   else {
     b.box(0, 2.1, .08, iw - .3, .1, .05, '#ffe3a0', M.LAMP);
     for (let r = 0; r < 3; r++) for (let k = 0; k * .42 < iw - .5; k++) if (R() < .8) b.box(-iw / 2 + .35 + k * .42, .25 + r * .6, .1, .3, .22 + R() * .24, .1, pick(['#d9512f', '#e8b13a', '#4b8fc4', '#6fae3f', '#efe6d2', '#b25a8c', '#8c5a34']));
@@ -234,6 +245,10 @@ export const LANDMARKS = [
   L_('garden', 'Vườn hoa Lạc Hồng', 775, 185, 38, 10, { tag: 'sight', statue: true, low: true }), L_('pier', 'Bến tàu du lịch', 475, 190, 22, 11, { tag: 'hotel', low: true }), L_('garden', 'Công viên Giếng Nước', 150, -300, 26, 5, { tag: 'sight', low: true }), L_('garden', 'Công viên Vĩnh Tràng', 1440, -850, 30, 14, { tag: 'sight' }), L_('garden', 'Công viên Tết Mậu Thân', -10, -500, 24, 5, { tag: 'sight', low: true }),
   ...[[236, -900], [214, -587], [458, -1561], [-527, -1443], [717, -139], [1643, -158]].map(([x, z], i) => L_('house', ['Hủ tiếu Mỹ Tho', 'Hủ tiếu sa tế', 'Hủ tiếu Dì Tư', 'Hủ tiếu Ấp Bắc', 'Hủ tiếu Lê Lợi', 'Hủ tiếu Tư Lùn'][i], x, z, 7, 9, { tag: 'food', sg: ['#b9281e', '#ffe27a'] })), ...[[300, -300, 'Bánh giá chợ Giồng'], [470, -40, 'Bánh mì Hùng Vương'], [1200, -140, 'Chè bưởi Cầu Quay'], [-880, -1050, 'Cơm tấm Lý Thường Kiệt'], [560, -1900, 'Bánh bèo Hùng Vương']].map(([x, z, n]) => L_('house', n, x, z, 6.5, 9, { tag: 'food', sg: ['#d08a2a', '#fff3c4'] })), ...[[-1300, -2060, 'Vú sữa Lò Rèn'], [1480, -700, 'Trái cây Chợ Gạo']].map(([x, z, n]) => L_('house', n, x, z, 7, 9, { tag: 'market', sg: ['#5f3f7a', '#fff'] })), ...[[-900, -760, 'Điện nước Út Hiền'], [720, -900, 'Điện nước Ba Tâm'], [-2100, -1200, 'Điện nước Phú Thịnh']].map(([x, z, n]) => L_('house', n, x, z, 7, 9, { tag: 'repair', sg: ['#1d4e9e', '#fff'] })), L_('house', 'Bưu cục Đạo Thạnh', 540, -2000, 8, 9, { tag: 'post', sg: ['#e0a21c', '#7a1712'] }), L_('house', 'Bưu cục Nguyễn Trung Trực', 1090, -1700, 8, 9, { tag: 'post', sg: ['#e0a21c', '#7a1712'] }),
   ...[['cô Út', -1700, 330], ['chú Tư', -1900, -900], ['má Sáu', 1300, -620], ['anh Ba', -600, 200], ['dì Bảy', 1080, -2000], ['cô Năm', 250, -1600], ['ông Hai', -1100, -1750], ['chị Tám', 1950, -400], ['thím Chín', -400, -600], ['cậu Mười', 850, -1000]].map(([n, x, z]) => L_('house', 'Nhà ' + n, x, z, 6.5, 9, { tag: 'home', sg: ['#2f7d4a', '#fff0b8'] })),
+  // cửa hàng hư cấu, rải gần các khu đông người
+  ...[['Hai Sọc Mỹ Tho', 480, -700, 'quanao', '#22222a', '#fff'], ['Sóng Sport', 640, -470, 'quanao', '#e2452b', '#fff'], ['Thời trang Cô Ba', 820, -420, 'quanao', '#c76a9c', '#fff'], ['Hai Sọc Số 2', -1150, -1500, 'quanao', '#22222a', '#fff'], ['Sóng Sport 2', 1600, -260, 'quanao', '#e2452b', '#fff'], ['Thời trang Út Lan', 580, -2300, 'quanao', '#c76a9c', '#fff'],
+    ['Balo Miệt Vườn', 540, -600, 'phukien', '#5a7a3a', '#ffe27a'], ['Di động Cửu Long', 700, -330, 'phukien', '#174a8c', '#fff'], ['Nón Út Mười', 300, -760, 'phukien', '#e0a21c', '#4a1712'], ['Phụ kiện Tám Lẹ', -1400, -1950, 'phukien', '#174a8c', '#fff'], ['Balo Miệt Vườn 2', 1500, -420, 'phukien', '#5a7a3a', '#ffe27a'], ['Di động Cửu Long 2', 540, -1750, 'phukien', '#174a8c', '#fff'],
+    ['Salon Kiều Mỹ', 440, -480, 'lamdep', '#7a3f8c', '#ffe9f4'], ['Tóc và xăm Sông Tiền', 760, -250, 'lamdep', '#1f4a3a', '#ffe27a'], ['Salon Anh Bảy', -330, -760, 'lamdep', '#7a3f8c', '#ffe9f4'], ['Salon Lò Rèn', -1700, -900, 'lamdep', '#7a3f8c', '#ffe9f4'], ['Salon Dì Năm', 1300, -500, 'lamdep', '#7a3f8c', '#ffe9f4']].map(([n, x, z, t, a, c]) => L_('house', n, x, z, 7.4, 9, { tag: t, sg: [a, c], shop: t })),
 ];
 
 /* ---------- đặt chỗ ---------- */
@@ -261,13 +276,13 @@ export function planCity() {
       const dd = Math.hypot(m.x - X, m.z - Z); if (dd > 95) continue; const g = m.g; if (m.s < g.cutA + 2 || m.s > g.L - g.cutB - 2) continue;
       pos(g, m.s, 0, q); const side = (X - q.x) * q.rx + (Z - q.z) * q.rz, fx = -q.rx, fz = -q.rz, vis = fx + fz > .2; const fr = g.half + (low ? 5 : 5.9);
       for (const K of it.t === 'house' ? [1] : [1, .87, .75, .65, .57]) { const W = it.w * K, H = it.d * K, cx_ = q.x + q.rx * (fr + H / 2), cz_ = q.z + q.rz * (fr + H / 2);
-      const score = Math.hypot(cx_ - X, cz_ - Z) + (vis || low ? 0 : 30) + (side < 0 ? 6 : 0) + (1 - K) * 55; if (score >= bs) continue; const ry = Math.atan2(fx, fz); if (!free(cx_, cz_, W, H, ry, low)) continue;
+      const score = Math.hypot(cx_ - X, cz_ - Z) + (vis || low ? 0 : it.shop ? 300 : 30) + (side < 0 ? 6 : 0) + (1 - K) * 55; if (score >= bs) continue; const ry = Math.atan2(fx, fz); if (!free(cx_, cz_, W, H, ry, low)) continue;
       bs = score; best = { g, s: m.s, x: q.x + q.rx * fr, z: q.z + q.rz * fr, cx: cx_, cz: cz_, ry, vis, K }; }
     }
     if (!best) { console.warn('Không đủ chỗ:', it.name); continue; }
     const flip = !best.vis && !['house'].includes(it.t), c = Math.sin(best.ry), e = Math.cos(best.ry), ry = flip ? best.ry + Math.PI : best.ry, K = best.K, x = flip ? best.x - c * it.d * K : best.x, z = flip ? best.z - e * it.d * K : best.z;
-    put({ k: 'lm', t: it.t, name: it.name, w: it.w, d: it.d, fl: it.fl || (it.t === 'house' ? 2 : 0), wall: it.wall, roof: it.roof, c: it.c, h: it.h, statue: it.statue, K, flip: flip && !low_(it), x, z, ry, o: it.sg ? { sign: [it.name.toUpperCase(), ...it.sg], floors: 2 } : null }); take(best.cx, best.cz, it.w * K, it.d * K, best.ry, 1); colliders(it, x, z, ry, K);
-    pos(best.g, best.s, best.g.half - .4, q); it.spot = { name: it.name, x: q.x, z: q.z, tag: it.tag, g: best.g, s: best.s, t: it.t }; it.far = Math.round(bs); it.x = best.cx; it.z = best.cz; spots.push(it.spot); if (it.t !== 'house') labels.push({ name: it.name, x: best.cx, z: best.cz, t: it.t });
+    put({ k: 'lm', t: it.t, name: it.name, w: it.w, d: it.d, fl: it.fl || (it.t === 'house' ? 2 : 0), wall: it.wall, roof: it.roof, c: it.c, h: it.h, statue: it.statue, K, flip: flip && !low_(it), x, z, ry, o: it.sg ? { sign: [it.name.toUpperCase(), ...it.sg], floors: 2, shop: it.shop, ...(it.shop ? { awn: it.sg[0], wall: '#efe6d2' } : {}) } : null }); take(best.cx, best.cz, it.w * K, it.d * K, best.ry, 1); colliders(it, x, z, ry, K);
+    pos(best.g, best.s, best.g.half - .4, q); it.spot = { name: it.name, x: q.x, z: q.z, tag: it.tag, g: best.g, s: best.s, t: it.t }; it.far = Math.round(bs); it.x = best.cx; it.z = best.cz; spots.push(it.spot); if (it.t !== 'house' || it.shop) labels.push({ name: it.name, x: best.cx, z: best.cz, t: it.shop || it.t });
     if (it.t === 'pier') piers.push([x, z, ry]);
   }
   // 2. nhà mặt tiền hai bên đường

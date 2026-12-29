@@ -6,6 +6,9 @@ import { planCity, initCity, stream, boatGeo, spots, labels, lampSpots, depot } 
 import { Traffic, flow } from './traffic.js';
 import { JOBS, ACCS, MODELS, BikeView, WalkView, playerLook } from './actors.js';
 import * as snd from './audio.js';
+import { fixGear, SHOPS, cap, used, offersOf, walkSpeed, tipRate, convict, cleanJob, level } from './gear.js';
+import { Panels, icon } from './ui.js';
+import { Crowd, snapshot, profile } from './multi.js';
 
 const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const angd = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -13,10 +16,10 @@ const vnd = n => Math.round(n).toLocaleString('vi-VN') + 'đ';
 let save = { money: 0, done: 0, job: 'taixe', color: '', sex: 'nu', skin: 0, acc: null, model: '', paint: '' };
 try { save = { ...save, ...JSON.parse(localStorage.getItem('mytho') || '{}') }; } catch { }
 const J = () => JOBS.find(j => j.id === save.job) || JOBS[0], paints = () => MODELS.find(m => m.id === save.model).paints;
-function fixSave() { save.job = J().id; if (!J().colors.includes(save.color)) save.color = J().colors[0]; if (!Array.isArray(save.acc)) save.acc = [...J().acc]; if (!MODELS.some(m => m.id === save.model)) save.model = J().model; if (!paints().includes(save.paint)) save.paint = paints()[0]; } fixSave();
-const store = () => { try { localStorage.setItem('mytho', JSON.stringify(save)); } catch { } };
+function fixSave() { save.job = J().id; if (!J().colors.includes(save.color)) save.color = J().colors[0]; if (!Array.isArray(save.acc)) save.acc = [...J().acc]; if (!MODELS.some(m => m.id === save.model)) save.model = J().model; if (!paints().includes(save.paint)) save.paint = paints()[0]; fixGear(save); } fixSave();
+let rev = 1; const store = () => { rev++; try { localStorage.setItem('mytho', JSON.stringify(save)); } catch { } };
 
-let view, traffic, P, bulbs, dyn, playing = false, clock = 9, last = 0, T = 0, zooms = [20, 28, 40], zi = 1, camT = new THREE.Vector3();
+let view, traffic, crowd, P, bulbs, dyn, playing = false, clock = 9, last = 0, T = 0, zooms = [20, 28, 40], zi = 1, camT = new THREE.Vector3();
 const boats = [], keys = {}, joy = { x: 0, y: 0 }, mouse = { on: false, x: 0, y: 0 };
 
 /* ---------- khởi tạo ---------- */
@@ -37,7 +40,7 @@ async function init() {
   // ghe tàu trên kênh Bảo Định và sông Tiền
   const riv = [[8, '#a8432c', false], [7, '#2f7d8c', true], [11, '#3f6f9c', true], [6, '#5f8a3a', false], [9, '#b9782c', false], [6, '#a8432c', false], [6, '#2f7d8c', true], [7, '#b9782c', false]], bm = makeMat();
   riv.forEach(([l, c, k], i) => { const m = new THREE.Mesh(boatGeo(l, c, k), bm); m.castShadow = true; sc.add(m); boats.push({ m, canal: i > 4, p: rnd(0, 240), sp: rnd(1.1, 2.4), d: i % 2 ? 1 : -1, lane: i > 4 ? (i - 6) * 3 : 112 + i * 8 }); });
-  traffic = new Traffic(sc, dyn); traffic.events = onEvent; if (matchMedia('(pointer:coarse)').matches) traffic.max = 70;
+  crowd = new Crowd(sc, dyn, (u, t) => float(u, t, '', 5)); traffic = new Traffic(sc, dyn); traffic.events = onEvent; if (matchMedia('(pointer:coarse)').matches) traffic.max = 70;
   // người chơi
   P = { isPlayer: true, id: 0, x: 0, z: 0, y: 0, yaw: 0, v: 0, steer: 0, lean: 0, w: .37, l: 1.02, dx: 1, dz: 0, foot: false, kerb: 0, wrong: 0, busted: null, hp: 100, bumpT: 0 };
   P.view = new BikeView(sc, dyn, rig()); P.walk = new WalkView(sc, dyn, walkO()); 
@@ -48,6 +51,7 @@ async function init() {
 }
 const rig = pass => ({ model: save.model, paint: save.paint, rider: playerLook(save, true, pass) });
 const walkO = () => playerLook(save, false);
+const jobRig = () => rig(job && job.ride && job.st === 'carry' ? PASS[save.job] || PASS.taixe : undefined);
 
 /* ---------- chọn nghề, trang phục ---------- */
 const HOME = { taixe: 'food', yte: 'Bệnh viện Đa khoa', giaovien: 'Trường THPT Nguyễn Đình Chiểu', traicay: 'Chợ Mỹ Tho', thodien: 'repair', buuta: 'Bưu điện', huongdan: 'Nhà thờ Chánh Tòa', daubep: 'food' };
@@ -70,7 +74,7 @@ function buildMenu() {
 $('nx').onclick = () => { step = 2; buildMenu(); $('panel').scrollTop = 0; }; $('bk').onclick = () => { step = 1; buildMenu(); $('panel').scrollTop = 0; };
 $('go').onclick = () => {
   snd.start(); playing = true; $('start').hidden = true; $('ui').hidden = false; $('touch').classList.add('on'); $('go').blur(); const q = pos(base.g, base.s, base.g.half - .9, {}); Object.assign(P, { x: q.x, z: q.z, dx: q.dx, dz: q.dz, yaw: Math.atan2(q.dx, q.dz), y: 0, v: 0 }); P.view.set(rig()); P.walk.g.visible = false;
-  for (const a of traffic.list) if (!a.slot && Math.hypot(a.x - P.x, a.z - P.z) < 5) traffic.kill(a); traffic.list = traffic.list.filter(a => !a.dead); newOffers(); if (innerWidth > 760) say('Chọn một đơn để bắt đầu ca làm', '', 4);
+  for (const a of traffic.list) if (!a.slot && Math.hypot(a.x - P.x, a.z - P.z) < 5) traffic.kill(a); traffic.list = traffic.list.filter(a => !a.dead); newOffers(); say(innerWidth > 760 ? 'Bấm Nhiệm vụ (Q) để nhận đơn' : 'Bấm Nhiệm vụ để nhận đơn', '', 5); setTimeout(() => $('keys').classList.add('off'), 25000);
 };
 
 /* ---------- đơn hàng theo nghề ---------- */
@@ -89,16 +93,39 @@ const DISH = [[/Hủ tiếu/, '2 tô hủ tiếu'], [/Bánh bèo/, 'Bánh bèo n
 const PASS = { taixe: { shirt: '#fbfbf6', pants: '#3b4a68', helmet: '#e7a0b8', long: true, fem: true, skin: 0 }, giaovien: { shirt: '#fbfbf6', pants: '#27304f', scarf: '#d8261c', bag: '#2f6fc4', helmet: '#4a7fc4', skin: 0 }, huongdan: { shirt: '#e07a4a', pants: '#c9b98a', hair: '#c99a4a', camera: true, helmet: '#f0f0ea', skin: 0 } };
 const low = t => t[0].toLowerCase() + t.slice(1), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 function newOffers() {
-  offers = [];
-  for (const k of WORK[save.job]) {
+  offers = []; offerKey = save.job + offersOf(save);
+  const W = WORK[save.job]; for (const k of [...W, pick(W), pick(W)].slice(0, offersOf(save))) {
     const src = spots.filter(s => (!k.f || k.f.includes(s.tag)) && (save.job !== 'daubep' || s.tag !== 'food' || /Hủ tiếu/.test(s.name))), A = [...src].sort((a, b) => dist(a, P) - dist(b, P)).filter((s, i, l) => i < Math.max(3, Math.min(10, l.length * .25)) && !offers.some(o => o.a === s)); const a = pick(A.length ? A : src);
     let B = spots.filter(s => s !== a && (!k.t || k.t.includes(s.tag)) && !offers.some(o => o.b === s)); const near = B.filter(s => { const d = dist(a, s); return d > 80 && d < 420; }); if (near.length) B = near; else B = B.sort((p, q) => dist(a, p) - dist(a, q)).slice(0, 3); const b = pick(B), r = route(a, b), d = r.len;
     offers.push({ ...k, a, b, d, pay: Math.round((10 + d * .07) * (k.pay || (k.ride ? 1.2 : 1))) * 1000, title: (save.job === 'taixe' && k.f && DISH.find(d => d[0].test(a.name)) || [0, pick(k.w)])[1], time: (30 + d / 4.4) * (k.fast || 1), hp: 100 });
   }
   $('ol').replaceChildren(...offers.map((o, i) => { const b = document.createElement('button'); b.className = 'o'; b.innerHTML = '<kbd></kbd><span><b></b><small></small></span><em></em>'; b.querySelector('kbd').textContent = i + 1; b.querySelector('b').textContent = o.title; b.querySelector('small').textContent = o.b.name + ', ' + Math.round(o.d) + ' m, ' + (o.ride ? 'đón tại ' : 'lấy tại ') + o.a.name; b.querySelector('em').textContent = o.pay / 1000 + 'k'; b.onclick = () => { b.blur(); take(i); }; return b; }));
-  $('list').hidden = false; $('job').style.display = 'none';
+  $('list').hidden = false; $('job').style.display = 'none'; $('oh').textContent = 'Đơn đang chờ'; dockText();
 }
-function take(i) { const o = offers[i]; if (!o || job) return; job = { ...o, st: 'go', left: 0 }; wayT = 0; $('list').hidden = true; $('job').style.display = 'block'; snd.good(); say(o.ride ? 'Tới đón khách nào' : 'Tới ' + o.a.name + (o.fix ? ' lấy đồ nghề' : ' lấy hàng'), '', 3); }
+function take(i) { const o = offers[i]; if (!o || job) return; job = { ...o, st: 'go', left: 0 }; wayT = 0; pin = null; $('list').hidden = true; $('job').style.display = 'block'; $('oh').textContent = 'Đang làm'; quest(false); snd.good(); say(o.ride ? 'Tới đón khách nào' : 'Tới ' + o.a.name + (o.fix ? ' lấy đồ nghề' : ' lấy hàng'), '', 3); }
+
+/* ---------- nút nhiệm vụ thu nhỏ, mở rộng ---------- */
+let offerKey = '', pin = null; // tiệm đang được chỉ đường tới
+const goal = () => job ? (job.st === 'go' ? job.a : job.b) : pin, freeRoom = () => Math.max(0, cap(save) - used(save) - (job?.extra || 0));
+function quest(on = $('orders').hidden) { if (on) $('msg').classList.remove('on'); $('orders').hidden = !on; $('dq').setAttribute('aria-expanded', on); }
+function dockText() {
+  const n = $('dn'); n.hidden = !!job || !offers.length; n.textContent = offers.length; const d = goal() && Math.round(way ? way.len : dist(P, goal())); $('dqs').textContent = job ? d + ' m' + (job.st === 'carry' ? ', còn ' + Math.max(0, Math.ceil(job.left)) + ' giây' : ', đi lấy') : pin ? 'Tới tiệm, ' + d + ' m' : '';
+  const f = cap(save) - used(save) - (job?.extra || 0), b = $('dbn'); b.hidden = f > 0; b.textContent = 'Đầy';
+}
+function nearest(t) { const L = spots.filter(s => s.tag === t).map(s => ({ s, d: route({ x: P.x, z: P.z, dx: P.dx, dz: P.dz }, s).len })).sort((a, b) => a.d - b.d); return L[0]; }
+function pinShop(t) { const n = nearest(t); if (!n) return; openMap(false); if (job) { say('Xong đơn đã rồi hãy ghé tiệm', 'bad'); return; } pin = n.s; wayT = 0; way = null; say(n.s.name + ' cách ' + Math.round(n.d) + ' m', '', 3.5); }
+
+/* ---------- bảng balo, nhân vật, cửa hàng: thế giới dừng, nhân vật đứng soi gương ---------- */
+let ui, shopNear = null, hid = [], lens = {}, spin = 0, spinX = null;
+const openUI = (k, a) => { if (!playing || P.busted || big.on) return; if (Math.abs(P.v) > 1.5) { say('Dừng xe lại rồi mở', 'bad', 1.6); return; } if (ui.open && ui.k === k && k !== 'shop') return ui.close(); if (ui.open) ui.close(); ui.show(k, a); };
+const enterShop = () => { if (shopNear) openUI('shop', { shop: shopNear }); };
+function mirrorOn() { spin = 0; lens = {}; for (const k in keys) keys[k] = false; joy.x = joy.y = 0; P.tb = false; P.v = 0; $('ui').hidden = true; $('fx').hidden = true; $('arrow').setAttribute('hidden', ''); $('msg').classList.remove('on'); P.way.visible = P.ring.visible = P.pin.visible = false; hid = []; for (const a of [...traffic.list, ...traffic.peds, ...traffic.cops]) { const g = a.view?.g; if (g && g.visible && Math.hypot(a.x - P.x, a.z - P.z) < 5) { g.visible = false; hid.push(g); } } P.walk.g.visible = true; if (!P.foot) P.view.set({ ...rig(), rider: null }); }
+function mirrorOff() { for (const g of hid) g.visible = true; hid = []; $('ui').hidden = false; $('fx').hidden = false; P.way.visible = true; P.walk.set(walkO()); P.walk.g.visible = P.foot; P.view.set(P.foot ? { ...rig(), rider: null } : jobRig()); if (!job && offerKey !== save.job + offersOf(save)) newOffers(); hudT = 0; view.target.set(P.x, 0, P.z); }
+function mirror(dt, panel, x, z, bike) { // góc quay cận nhân vật, chừa chỗ cho bảng bên trái hoặc phía dưới
+  const o0 = bike ? .75 : 0, nar = innerWidth <= 760, k = view.ppm, a = Math.SQRT1_2, gy = (u, v) => onRoad(u, v) ? 0 : .15; const cl = ui.open && lens.close; if (cl) view.target.set(x + a * o0, 1.35, z - a * o0); else view.target.set(x - a * .15, .9, z + a * .15);
+  if (nar) { const d = innerHeight * .31 / view.scale / k * 2 * a; view.target.x += d; view.target.z += d; } else { const d = panel.offsetWidth / 2 / view.scale / k; view.target.x -= a * d; view.target.z += a * d; }
+  const o = bike ? .75 : 0, wx = x + a * o, wz = z - a * o, bx = x - a * o, bz = z + a * o; P.walk.pose(wx, gy(wx, wz), wz, Math.PI / 4 + (ui.open ? spin + (lens.back ? Math.PI : 0) : 0) + Math.sin(T * .55) * (spin ? 0 : lens.close ? .4 : .85), 0, dt); if (bike) P.view.pose(bx, gy(bx, bz), bz, Math.PI / 4 + .75, .35, .07); U.uPP.value.set(x, .3, z);
+}
 
 /* ---------- chỉ đường ngắn nhất ---------- */
 let way = null, wayT = 0;
@@ -113,11 +140,11 @@ function route(a, b) {
 }
 const M4 = new THREE.Matrix4(), WQ = new THREE.Quaternion(), WP = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), YUP = new THREE.Vector3(0, 1, 0);
 function guide(dt) { // vệt mũi tên trên mặt đường, tính lại mỗi nửa giây
-  if (!job) { way = null; P.way.count = 0; return; } wayT -= dt; if (wayT > 0 && way) return; wayT = .5; way = route({ x: P.x, z: P.z, dx: P.dx, dz: P.dz }, job.st === 'go' ? job.a : job.b);
+  if (!goal()) { way = null; P.way.count = 0; return; } wayT -= dt; if (wayT > 0 && way) return; wayT = .5; way = route({ x: P.x, z: P.z, dx: P.dx, dz: P.dz }, goal());
   let d = 0, next = 7, n = 0; way.next = null; for (let i = 1; i < way.p.length && n < 16; i++) { const [x0, z0] = way.p[i - 1], [x1, z1] = way.p[i], l = Math.hypot(x1 - x0, z1 - z0); while (l && next <= d + l && n < 16) { const t = (next - d) / l, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t; WQ.setFromAxisAngle(YUP, Math.atan2(x1 - x0, z1 - z0)); if (!hitAt(x, z, .3)) P.way.setMatrixAt(n++, M4.compose(WP.set(x, .05, z), WQ, ONE)); next += 5; } d += l; if (d < 34) way.next = way.p[i]; } P.way.count = n; P.way.instanceMatrix.needsUpdate = true;
 }
 function updateJob(dt) {
-  guide(dt); P.ring.visible = P.pin.visible = !!job; if (!job) { $('arrow').setAttribute('hidden', ''); return; }
+  guide(dt); if (pin && dist(P, pin) < 5) { pin = null; way = null; P.way.count = 0; } const G = goal(); P.ring.visible = P.pin.visible = !!G; if (!G) { $('arrow').setAttribute('hidden', ''); return; } if (!job) { P.ring.position.set(G.x, .24, G.z); P.pin.position.set(G.x, 3 + Math.sin(T * 4) * .25, G.z); P.pin.rotation.y = T * 2; turnArrow(G, dist(P, G)); return; }
   const t = job.st === 'go' ? job.a : job.b, d = Math.hypot(P.x - t.x, P.z - t.z), need = job.fix && job.st === 'carry' ? 3 : .8; P.ring.position.set(t.x, .24, t.z); P.pin.position.set(t.x, 3 + Math.sin(T * 4) * .25, t.z); P.pin.rotation.y = T * 2;
   if (job.st === 'carry') job.left -= dt; const inZ = d < 3.9;
   if (inZ && Math.abs(P.v) < .5 && !P.busted) stay += dt; else stay = 0; const fixing = need > 1 && stay > 0;
@@ -126,9 +153,12 @@ function updateJob(dt) {
   $('jb').style.width = (job.st === 'carry' && !fixing ? clamp(job.left / job.time * 100, 0, 100) : clamp(stay / need * 100, 0, 100)) + '%'; $('jb').style.background = job.st === 'carry' && !fixing && job.left < job.time * .25 ? '#e2452b' : '#5bb24a';
   if (stay > need) {
     stay = 0; if (P.foot && job.ride) { say('Lên xe rồi mới chở khách được', 'bad'); return; }
-    if (job.st === 'go') { job.st = 'carry'; job.left = job.time; wayT = 0; snd.good(); if (job.ride) P.view.set(rig(PASS[save.job] || PASS.taixe)); say(job.ride ? 'Khách đội nón, lên xe. Chạy êm nha!' : job.fix ? 'Đủ đồ nghề, tới nhà khách thôi!' : 'Lấy hàng xong, đi thôi!', 'good'); }
-    else { const late = job.left < 0, tip = late ? 0 : Math.round(job.left / job.time * 8) * 1000, got = Math.max(5000, Math.round(job.pay * (late ? .6 : 1) * (.5 + job.hp / 200) / 1000) * 1000) + tip; save.money += got; save.done++; store(); snd.good(); float(P, '+' + vnd(got), 'm', 2.4); say((late ? 'Trễ hẹn, nhận ' : job.fix ? 'Sửa xong! Nhận ' : 'Xong việc! Nhận ') + vnd(got) + (tip ? ', có tiền boa' : ''), late ? '' : 'good'); if (!P.foot) P.view.set(rig()); job = null; setTimeout(newOffers, 900); return; }
+    if (job.st === 'go') { job.st = 'carry'; job.left = job.time; wayT = 0; snd.good(); if (job.ride) P.view.set(rig(PASS[save.job] || PASS.taixe)); const ex = job.ride ? 0 : Math.min(10, freeRoom()); job.extra = ex; job.pay += ex * 2000; say(job.ride ? 'Khách đội nón, lên xe. Chạy êm nha!' : ex ? `Lấy hàng, nhét thêm ${ex} món vào balo: +${vnd(ex * 2000)}` : job.fix ? 'Đủ đồ nghề, tới nhà khách thôi!' : 'Lấy hàng xong. Balo đầy nên không chở thêm được', 'good', 3.4); }
+    else { const late = job.left < 0, tip = late ? 0 : Math.round(job.left / job.time * 8 * tipRate(save)) * 1000, lv = level(save).l, got = Math.max(5000, Math.round(job.pay * (late ? .6 : 1) * (.5 + job.hp / 200) / 1000) * 1000) + tip; save.money += got; save.earned += got; save.done++; save.late += late ? 1 : 0; save.xp += late ? 6 : 12 + Math.round(job.d / 100); const back = cleanJob(save), up = level(save); store(); snd.good(); if (up.l > lv) setTimeout(() => say('Lên cấp ' + up.l + ': ' + up.rank, 'good', 3.5), 2400); else if (back) setTimeout(() => say('Chạy đúng luật, được cộng 1 điểm bằng lái', 'good', 3), 2400); float(P, '+' + vnd(got), 'm', 2.4); say((late ? 'Trễ hẹn, nhận ' : job.fix ? 'Sửa xong! Nhận ' : 'Xong việc! Nhận ') + vnd(got) + (tip ? ', có tiền boa' : ''), late ? '' : 'good'); if (!P.foot) P.view.set(rig()); job = null; setTimeout(newOffers, 900); return; }
   }
+  turnArrow(t, d);
+}
+function turnArrow(t, d) {
   // mũi tên chỉ hướng rẽ kế tiếp
   { const g = d < 40 || !way || !way.next ? [t.x, t.z] : way.next, [tx, ty] = view.project(t.x, 1, t.z), W = innerWidth, H = innerHeight, mx = 70, el = $('arrow'); if (tx < mx || tx > W - mx || ty < mx || ty > H - mx) { const [sx, sy] = view.project(g[0], 1, g[1]), [px, py] = view.project(P.x, 1, P.z), a = Math.atan2(sy - py, sx - px), r = Math.min(150, H * .26); el.removeAttribute('hidden'); el.style.transform = `translate(${px + Math.cos(a) * r}px,${py + Math.sin(a) * r}px) rotate(${a * 57.3 + 90}deg)`; } else el.setAttribute('hidden', ''); }
 }
@@ -158,12 +188,12 @@ function drive(dt) {
     if (rel > 3 && P.bumpT <= 0) { hit(rel); P.v *= .4; a.v *= .4; float(a, pick(['Ê, chạy kiểu gì vậy!', 'Trời đất ơi!', 'Từ từ thôi con!', 'Đi đứng kỳ cục!', 'Coi chừng xe tui!']), '', 1.6); } else if (P.v > a.v) P.v = Math.max(a.v, P.v - 12 * dt);
   }
   P.bumpT -= dt; if (kerb !== P.wasKerb) { P.wasKerb = kerb; if (Math.abs(P.v) > 3) { P.v *= .8; snd.bump(); if (job && job.st === 'carry') job.hp = Math.max(0, job.hp - 2); } }
-  P.y += ((kerb ? .15 : 0) - P.y) * Math.min(1, dt * 14); P.view.pose(P.x, P.y, P.z, P.yaw, P.steer, P.lean + (Math.abs(P.v) < .1 ? .05 : 0), clamp((pv - P.v) / dt * .008, -.05, .08)); law(dt, kerb);
+  P.y += ((kerb ? .15 : 0) - P.y) * Math.min(1, dt * 14); save.km += Math.abs(P.v) * dt; P.view.pose(P.x, P.y, P.z, P.yaw, P.steer, P.lean + (Math.abs(P.v) < .1 ? .05 : 0), clamp((pv - P.v) / dt * .008, -.05, .08)); law(dt, kerb);
 }
 function hit(n) { if (P.bumpT > 0) return; P.bumpT = .9; snd.bump(); if (job && job.st === 'carry') { const o = job.hp; job.hp = Math.max(0, o - n); if (o >= 45 && job.hp < 45) say(job.ride ? 'Khách đang la đó, chạy êm lại!' : job.fix ? 'Đồ nghề văng tùm lum rồi!' : 'Đồ của khách sắp hư hết rồi!', 'bad'); } }
 function walk(dt, I) {
   let gx = 0, gz = 0; const d = I.dir || (I.x || I.y ? [I.x / Math.hypot(I.x, I.y), I.y / Math.hypot(I.x, I.y)] : null); P.v = 0;
-  if (d) { const m = Math.min(1, Math.hypot(...d));[gx, gz] = view.ground(...d); const l = Math.hypot(gx, gz) || 1; gx *= m / l; gz *= m / l; const v = 3.1; P.yaw = Math.atan2(gx, gz); P.dx = Math.sin(P.yaw); P.dz = Math.cos(P.yaw); move(gx * v * dt, gz * v * dt, .28); }
+  if (d) { const m = Math.min(1, Math.hypot(...d));[gx, gz] = view.ground(...d); const l = Math.hypot(gx, gz) || 1; gx *= m / l; gz *= m / l; const v = 3.1 * walkSpeed(save); P.yaw = Math.atan2(gx, gz); P.dx = Math.sin(P.yaw); P.dz = Math.cos(P.yaw); move(gx * v * dt, gz * v * dt, .28); }
   P.y = onRoad(P.x, P.z) ? 0 : .15; P.walk.pose(P.x, P.y, P.z, P.yaw, d ? 2.2 : 0, dt); P.steer = 0;
 }
 function mount() {
@@ -186,7 +216,7 @@ function law(dt, kerb) {
     B.t += dt; const d = Math.hypot(B.c.x - P.x, B.c.z - P.z); let done = 0;
     if (B.st === 'call') { if (Math.abs(P.v) < .4 && B.t > .6) { B.still = (B.still || 0) + dt; if (d < 2.2 || B.still > 9) { B.st = 'talk'; B.t = 0; float(B.c, 'Cho xem giấy tờ', 'p', 2.4); } } else if (d > 46 || B.t > 16) done = 60000; }
     else if (B.t > 2.6) done = 30000;
-    if (done) { const flee = done > 30000; save.money = Math.max(0, save.money - done); store(); snd.bad(); float(P, '-' + vnd(done), 'm', 2.2); say(flee ? 'Bỏ chạy, bị phạt nguội ' + vnd(done) : 'Nộp phạt ' + vnd(done) + ': ' + B.why.toLowerCase(), 'bad', 4); B.c.st = 'idle'; B.c.cool = 12; P.busted = null; P.fineCd = 7; P.kerb = P.wrong = 0; }
+    if (done) { const flee = done > 30000; save.money = Math.max(0, save.money - done); const pt = convict(save, B.why, done, streetAt(P.x, P.z), clock, flee); store(); snd.bad(); float(P, '-' + vnd(done), 'm', 2.2); say(flee ? 'Bỏ chạy, bị phạt nguội ' + vnd(done) : 'Nộp phạt ' + vnd(done) + ', trừ ' + pt + ' điểm bằng lái: ' + B.why.toLowerCase(), 'bad', 4); B.c.st = 'idle'; B.c.cool = 12; P.busted = null; P.fineCd = 7; P.kerb = P.wrong = 0; }
   }
 }
 function onEvent(t, o) { const d = Math.hypot(o.x - view.target.x, o.z - view.target.z); if (d > 22) return; if (t === 'whistle') { if (playing) snd.whistle(); float(o, 'Tấp vô lề!', 'p', 2); } else if (t === 'fineAI') float(o, o.a.view.rig.noHelmet ? 'Không đội nón bảo hiểm' : 'Kiểm tra giấy tờ', 'p', 2.6); else if (t === 'scare') float(o, pick(['Ui da!', 'Lề của người ta mà!', 'Hết hồn!']), '', 1.4); }
@@ -194,7 +224,7 @@ function onEvent(t, o) { const d = Math.hypot(o.x - view.target.x, o.z - view.ta
 /* ---------- giao diện ---------- */
 let msgT = 0; function say(t, c = '', s = 2.6) { const e = $('msg'); e.textContent = t; e.className = 'hud px on ' + c; msgT = s; }
 const fl = []; function float(o, t, c, s) { if (fl.length > 8) return; const e = document.createElement('div'); e.className = 'b ' + c; e.textContent = t; $('fx').append(e); fl.push({ o, e, t: s, up: c === 'm' ? 1 : 0 }); }
-const ICON = { school: ['#2b6fd0', 'T'], hospital: ['#d8322a', '+'], church: ['#8a5a2a', '†'], temple: ['#c98a1c', '✿'], pagoda: ['#c98a1c', '✿'], market: ['#2f8a4a', 'C'], mall: ['#8a3fa0', 'S'], plaza: ['#2f8a4a', '★'], garden: ['#3f9a3a', '♣'], round: ['#33506f', '↺'], bridge: ['#5a6a7a', '='], pier: ['#1f6fa0', '⚓'], bus: ['#1f6fa0', 'X'], office: ['#6a5a50', '•'] };
+const ICON = { school: ['#2b6fd0', 'T'], hospital: ['#d8322a', '+'], church: ['#8a5a2a', '†'], temple: ['#c98a1c', '✿'], pagoda: ['#c98a1c', '✿'], market: ['#2f8a4a', 'C'], mall: ['#8a3fa0', 'S'], plaza: ['#2f8a4a', '★'], garden: ['#3f9a3a', '♣'], round: ['#33506f', '↺'], bridge: ['#5a6a7a', '='], pier: ['#1f6fa0', '⚓'], bus: ['#1f6fa0', 'X'], office: ['#6a5a50', '•'], quanao: ['#22222a', 'Q'], phukien: ['#17609a', 'P'], lamdep: ['#c0407a', 'L'] };
 const mb = document.createElement('canvas'), MB = 1.25; // ảnh nền toàn thành phố
 function drawMapBase() {
   mb.width = (BOUNDS[2] - BOUNDS[0]) * MB; mb.height = (BOUNDS[3] - BOUNDS[1]) * MB; const c = mb.getContext('2d'); c.fillStyle = '#8fae6a'; c.fillRect(0, 0, mb.width, mb.height); c.scale(MB, MB); c.translate(-BOUNDS[0], -BOUNDS[1]); c.fillStyle = '#6fa3b8'; drawPolys(c, D.water); c.fillStyle = '#cdbb95'; drawPolys(c, D.walk); c.fillStyle = '#fff6df'; drawPolys(c, D.road); c.fillStyle = '#e0a83c'; c.strokeStyle = '#f0c25a'; c.lineCap = 'round';
@@ -206,13 +236,13 @@ function drawMap() { // bản đồ nhỏ xoay cùng hướng màn hình
   const e = $('map'), c = e.getContext('2d'), W = e.width, H = e.height, k = 1.15, r = Math.SQRT1_2 * k; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#8fae6a'; c.fillRect(0, 0, W, H);
   c.setTransform(r, r, -r, r, W / 2 - (P.x - P.z) * r, H / 2 - (P.x + P.z) * r); c.drawImage(mb, BOUNDS[0], BOUNDS[1], BOUNDS[2] - BOUNDS[0], BOUNDS[3] - BOUNDS[1]); if (way) { c.lineCap = c.lineJoin = 'round'; c.strokeStyle = '#c8321f'; c.lineWidth = 7; trace(c, way.p); } c.setTransform(1, 0, 0, 1, 0, 0);
   const at = (x, z) => [W / 2 + (x - P.x - z + P.z) * r, H / 2 + (x - P.x + z - P.z) * r]; for (const l of labels) { const [x, y] = at(l.x, l.z); if (x > -9 && y > -9 && x < W + 9 && y < H + 9) mark(c, x, y, l.t, 8.5); }
-  const dot = (o, f, s) => { let [x, y] = at(o.x, o.z); x = clamp(x, s, W - s); y = clamp(y, s, H - s); c.fillStyle = '#211a26'; c.fillRect(x - s / 2 - 2, y - s / 2 - 2, s + 4, s + 4); c.fillStyle = f; c.fillRect(x - s / 2, y - s / 2, s, s); }; for (const q of traffic.cops) if (dist(q, P) < 130) dot(q, '#2b7fd0', 8); if (job) { if (T % .8 < .55) dot(job.st === 'go' ? job.a : job.b, '#ffd24a', 14); } else for (const o of offers) dot(o.a, '#ffd24a', 10);
+  const dot = (o, f, s) => { let [x, y] = at(o.x, o.z); x = clamp(x, s, W - s); y = clamp(y, s, H - s); c.fillStyle = '#211a26'; c.fillRect(x - s / 2 - 2, y - s / 2 - 2, s + 4, s + 4); c.fillStyle = f; c.fillRect(x - s / 2, y - s / 2, s, s); }; for (const q of traffic.cops) if (dist(q, P) < 130) dot(q, '#2b7fd0', 8); if (goal()) { if (T % .8 < .55) dot(goal(), '#ffd24a', 14); } else for (const o of offers) dot(o.a, '#ffd24a', 10);
   { const [gx, gz] = [P.dx, P.dz], a = Math.atan2(gx + gz, gx - gz); c.save(); c.translate(W / 2, H / 2); c.rotate(a); c.fillStyle = '#e2452b'; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.moveTo(13, 0); c.lineTo(-9, 9); c.lineTo(-4, 0); c.lineTo(-9, -9); c.closePath(); c.fill(); c.stroke(); c.restore(); }
 }
 // bản đồ toàn thành phố: kéo để xem, lăn chuột để phóng
 const big = { on: false, x: 0, z: 0, k: 1, drag: null };
 function openMap(on = !big.on) { big.on = on; $('bigm').hidden = !on; for (const k in keys) keys[k] = false; if (on) { const e = $('bmap'), r = e.getBoundingClientRect(); big.dpr = Math.min(2, devicePixelRatio || 1); e.width = r.width * big.dpr; e.height = r.height * big.dpr; big.fit = Math.min(e.width / (BOUNDS[2] - BOUNDS[0]), e.height / (BOUNDS[3] - BOUNDS[1])); big.k = Math.max(big.fit * 1.9, .9 * big.dpr); big.x = P.x; big.z = P.z; drawBig(); } }
-const RANK = ['plaza', 'round', 'church', 'temple', 'hospital', 'mall', 'market', 'school', 'bus', 'pier', 'bridge', 'garden', 'pagoda', 'office'];
+const RANK = ['quanao', 'phukien', 'lamdep', 'plaza', 'round', 'church', 'temple', 'hospital', 'mall', 'market', 'school', 'bus', 'pier', 'bridge', 'garden', 'pagoda', 'office'];
 function drawBig() {
   const e = $('bmap'), c = e.getContext('2d'), W = e.width, H = e.height, k = big.k, u = big.dpr; const hw = Math.min(W / 2 / k, (BOUNDS[2] - BOUNDS[0]) / 2), hh = Math.min(H / 2 / k, (BOUNDS[3] - BOUNDS[1]) / 2); big.x = clamp(big.x, BOUNDS[0] + hw, BOUNDS[2] - hw); big.z = clamp(big.z, BOUNDS[1] + hh, BOUNDS[3] - hh);
   c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#6d8a50'; c.fillRect(0, 0, W, H); c.setTransform(k, 0, 0, k, W / 2 - big.x * k, H / 2 - big.z * k); c.drawImage(mb, BOUNDS[0], BOUNDS[1], BOUNDS[2] - BOUNDS[0], BOUNDS[3] - BOUNDS[1]); if (way) { c.lineCap = c.lineJoin = 'round'; c.strokeStyle = '#c8321f'; c.lineWidth = 6 * u / k; trace(c, way.p); } c.setTransform(1, 0, 0, 1, 0, 0);
@@ -221,7 +251,7 @@ function drawBig() {
   const seen = {}; for (const g of [...segs].filter(g => g.id % 2 === 0).sort((a, b) => b.k - a.k || b.L - a.L)) { // tên đường theo hướng đường
     const q = pos(g, g.L / 2, 0, {}), [x, y] = at(q.x, q.z); if (x < 0 || y < 0 || x > W || y > H || (seen[g.name] || []).some(p => Math.hypot(p[0] - x, p[1] - y) < 330 * u)) continue; c.font = `700 ${11.5 * u}px "Be Vietnam Pro",sans-serif`; const w = c.measureText(g.name).width; if (g.L * k < w * .9) continue; let a = Math.atan2(q.dz, q.dx); if (Math.abs(a) > Math.PI / 2) a += Math.PI; const bw = Math.abs(Math.cos(a)) * w + 14 * u, bh = Math.abs(Math.sin(a)) * w + 14 * u; if (!fits(x, y, bw, bh)) continue; (seen[g.name] ||= []).push([x, y]); c.save(); c.translate(x, y); c.rotate(a); c.textAlign = 'center'; c.textBaseline = 'middle'; text(g.name, 0, 0, '#5a4630', '#fff6df'); c.restore(); }
   for (const o of L) if (o.ok) mark(c, ...o.p, o.l.t, 7.5 * u); c.font = `700 ${12 * u}px "Be Vietnam Pro",sans-serif`; for (const o of L) if (o.ok) { const w = c.measureText(o.l.name).width, [x, y] = o.p; c.font = `700 ${12 * u}px "Be Vietnam Pro",sans-serif`; c.textBaseline = 'middle'; c.textAlign = 'left'; if (x + 14 * u + w < W && fits(x + 11 * u + w / 2, y, w, 14 * u)) text(o.l.name, x + 11 * u, y, '#231a20', '#fffaf0'); else if (x - 14 * u - w > 0 && fits(x - 11 * u - w / 2, y, w, 14 * u)) { c.textAlign = 'right'; text(o.l.name, x - 11 * u, y, '#231a20', '#fffaf0'); } }
-  const dot = (o, f, s) => { const [x, y] = at(o.x, o.z); s *= u; c.fillStyle = '#211a26'; c.beginPath(); c.arc(x, y, s + 3 * u, 0, 7); c.fill(); c.fillStyle = f; c.beginPath(); c.arc(x, y, s, 0, 7); c.fill(); }; if (job) dot(job.st === 'go' ? job.a : job.b, '#ffd24a', 8); else for (const o of offers) dot(o.a, '#ffd24a', 6); dot(P, '#e2452b', 7);
+  const dot = (o, f, s) => { const [x, y] = at(o.x, o.z); s *= u; c.fillStyle = '#211a26'; c.beginPath(); c.arc(x, y, s + 3 * u, 0, 7); c.fill(); c.fillStyle = f; c.beginPath(); c.arc(x, y, s, 0, 7); c.fill(); }; if (goal()) dot(goal(), '#ffd24a', 8); else for (const o of offers) dot(o.a, '#ffd24a', 6); dot(P, '#e2452b', 7);
 }
 { const e = $('bmap'); e.onpointerdown = ev => { e.setPointerCapture(ev.pointerId); big.drag = [ev.clientX, ev.clientY]; }; e.onpointermove = ev => { if (!big.drag) return; big.x -= (ev.clientX - big.drag[0]) * big.dpr / big.k; big.z -= (ev.clientY - big.drag[1]) * big.dpr / big.k; big.drag = [ev.clientX, ev.clientY]; drawBig(); }; e.onpointerup = e.onpointercancel = () => { big.drag = null; }; const zoom = f => { big.k = clamp(big.k * f, big.fit, 4 * big.dpr); drawBig(); }; e.addEventListener('wheel', ev => zoom(ev.deltaY < 0 ? 1.2 : 1 / 1.2), { passive: true }); $('mi').onclick = () => zoom(1.4); $('mo').onclick = () => zoom(1 / 1.4); $('mx').onclick = () => openMap(false); $('map').onclick = () => openMap(true); }
 
@@ -236,11 +266,9 @@ function setClock(h, m) {
 }
 let hudT = 0; const CL = { near: null, s: 0, len: D.canal.length * 8, find() { this.near = { x: P.x, z: P.z }; let bd = 1e9; D.canal.forEach(([x, z], i) => { const d = Math.hypot(x - P.x, z - P.z); if (d < bd) { bd = d; this.s = i / (D.canal.length - 1) * this.len; } }); } };
 function tick(dt) {
-  T += dt; clock = (clock + dt * 24 / 960) % 24; traffic.flow = flow(clock); if (playing) drive(dt);
+  T += dt; clock += dt * 24 / 960; if (clock >= 24) { clock -= 24; save.day++; store(); } traffic.flow = flow(clock); if (playing) drive(dt);
   if (!playing) { // cảnh chọn nghề: nhân vật xoay nhẹ cạnh xe
-    const nar = innerWidth <= 760, q = pos(base.g, base.s, 0, {}), k = view.ppm, [ax, az] = [Math.SQRT1_2, -Math.SQRT1_2]; view.target.set(P.x + ax * -.15, .9, P.z + az * -.15);
-    if (nar) { const d = innerHeight * .31 / view.scale / k * 2 * Math.SQRT1_2; view.target.x += d; view.target.z += d; } else { const d = $('panel').offsetWidth / 2 / view.scale / k; view.target.x -= ax * d; view.target.z -= az * d; }
-    P.walk.pose(P.x + ax * .75, .15, P.z + az * .75, Math.PI / 4 + Math.sin(T * .55) * .85, 0, dt); P.view.pose(P.x - ax * .75, .15, P.z - az * .75, Math.PI / 4 + .75, .35, .07); U.uPP.value.set(P.x, .3, P.z);
+    mirror(dt, $('panel'), P.x, P.z, true);
   } else { const la = P.foot ? 0 : clamp(P.v * .28, 0, 3.4), k = 1 - Math.exp(-dt * 4); camT.set(P.x + P.dx * la, 0, P.z + P.dz * la); if (innerWidth <= 760) { const d = innerHeight * .145 / view.scale / view.ppm * Math.SQRT2; camT.x -= d; camT.z -= d; } if (view.target.distanceTo(camT) > 60) view.target.copy(camT); view.target.lerp(camT, k); U.uPP.value.set(P.x, P.y, P.z); }
   const fx = P.x, fz = P.z; traffic.update(dt, playing ? P : null, fx, fz); if (!playing) for (const p of traffic.peds) p.view.g.visible = !!p.g && dist(p, P) > 3.6;
   const wrap = (p, c) => c - 120 + ((p - c + 120) % 240 + 240) % 240;
@@ -249,24 +277,26 @@ function tick(dt) {
 function hud(dt) {
   if (msgT > 0 && (msgT -= dt) <= 0) $('msg').classList.remove('on');
   for (let i = fl.length - 1; i >= 0; i--) { const f = fl[i]; f.t -= dt; f.up += f.up ? dt * .9 : 0; if (f.t <= 0) { f.e.remove(); fl.splice(i, 1); continue; } const [x, y] = view.project(f.o.x, 2.7 + f.up, f.o.z); f.e.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-100%)`; }
-  if (!playing) return; updateJob(dt); hudT -= dt; if (hudT > 0) return; hudT = .12; drawMap(); $('kmh').textContent = Math.round(Math.abs(P.v) * 3.6); $('street').textContent = streetAt(P.x, P.z); $('money').textContent = vnd(save.money); const h = Math.floor(clock), m = Math.floor((clock - h) * 60); setClock(h, m);
+  if (!playing) return; updateJob(dt); hudT -= dt; if (hudT > 0) return; hudT = .12; drawMap(); $('kmh').textContent = Math.round(Math.abs(P.v) * 3.6); $('street').textContent = streetAt(P.x, P.z); $('money').textContent = vnd(save.money); dockText(); shopNear = P.busted || Math.abs(P.v) > 1.6 ? null : spots.find(s => SHOPS[s.tag] && dist(s, P) < 5) || null; const E = $('ent'); E.hidden = !shopNear; if (shopNear) E.textContent = 'Vào ' + shopNear.name + (matchMedia('(pointer:coarse)').matches ? '' : ' (E)'); const h = Math.floor(clock), m = Math.floor((clock - h) * 60); setClock(h, m);
   const H = $('hint'); let t = ''; if (P.foot) t = Math.hypot(P.x - P.bk.x, P.z - P.bk.z) < 2.6 ? 'F: đội nón, lên xe' : ''; else { const l = locate(P.x, P.z, P.dx, P.dz); if (l && l.g.b.lit && l.d < l.g.half + 2) { const r = l.g.L - l.g.boxB - l.s; if (r > 1 && r < 26 && signal(l.g.b, l.g.grp, traffic.time) === 'r') t = traffic.policed(l.g) ? 'Đèn đỏ, có CSGT' : 'Đèn đỏ'; } if (!t && P.wrong > .5) t = 'Bạn đang chạy ngược chiều'; } H.textContent = t; H.hidden = !t;
 }
 function frame(dt) {
-  let r = big.on ? 0 : dt; while (r > 0) { const s = Math.min(r, 1 / 30); tick(s); r -= s; }
-  view.ppm = playing ? zooms[zi] : view.h * (innerWidth <= 760 ? .092 : .185); U.uCut.value = playing ? 70 : view.ppm * 1.9; stream(P.x, P.z, false, traffic.max < 100 ? 80 : 104); view.setTime(clock); bulbs.heads.forEach((h, i) => { const s = signal(h.s.b, h.s.grp, traffic.time); bulbs.setColorAt(i * 3, s === 'r' ? RED : OFF); bulbs.setColorAt(i * 3 + 1, s === 'y' ? YEL : OFF); bulbs.setColorAt(i * 3 + 2, s === 'g' ? GRN : OFF); }); bulbs.instanceColor.needsUpdate = true;
-  view.render(T); hud(dt); if (playing) snd.engine(Math.abs(P.v), P.thr || 0, !P.foot);
+  if (ui.open) { T += dt; { const w = view.h * (innerWidth <= 760 ? .105 : .2) * (lens.close ? 1.9 : 1); view.ppm = dt ? view.ppm + (w - view.ppm) * Math.min(1, dt * 9) : w; } mirror(dt, $('shp'), P.x, P.z, !P.foot); } let r = big.on || ui.open ? 0 : dt; while (r > 0) { const s = Math.min(r, 1 / 30); tick(s); r -= s; }
+  if (!ui.open) view.ppm = playing ? zooms[zi] : view.h * (innerWidth <= 760 ? .092 : .185); U.uCut.value = playing && !ui.open ? 70 : view.ppm * 1.9; stream(P.x, P.z, false, traffic.max < 100 ? 80 : 104); view.setTime(clock); bulbs.heads.forEach((h, i) => { const s = signal(h.s.b, h.s.grp, traffic.time); bulbs.setColorAt(i * 3, s === 'r' ? RED : OFF); bulbs.setColorAt(i * 3 + 1, s === 'y' ? YEL : OFF); bulbs.setColorAt(i * 3 + 2, s === 'g' ? GRN : OFF); }); bulbs.instanceColor.needsUpdate = true;
+  crowd.update(dt || .001, T, (x, z) => onRoad(x, z) ? 0 : .15); view.render(T); if (!ui.open) hud(dt); if (playing) snd.engine(Math.abs(P.v), P.thr || 0, !P.foot && !ui.open);
 }
 function loop(now) { const dt = Math.min(.1, (now - last) / 1000); last = now; if (!window.__manual) frame(dt); requestAnimationFrame(loop); }
 
 /* ---------- điều khiển ---------- */
-addEventListener('keydown', e => { if (!playing) return; if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === 'KeyB' || (big.on && e.code === 'Escape')) { openMap(e.code === 'KeyB' ? undefined : false); return; } if (big.on) return; keys[e.code] = true; const n = /^(?:Digit|Numpad)([123])$/.exec(e.code); if (n) take(n[1] - 1); if (e.code === 'KeyF' || e.code === 'KeyE') mount(); if (e.code === 'KeyH') honk(); if (e.code === 'KeyZ') zi = (zi + 1) % 3; if (e.code === 'KeyM') mute(); });
+addEventListener('keydown', e => { if (!playing) return; if (ui.open) { if (e.code === 'Escape' || (e.target.tagName !== 'INPUT' && ({ bag: 'KeyI', me: 'KeyC' })[ui.k] === e.code)) ui.close(); return; } if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === 'KeyB' || (big.on && e.code === 'Escape')) { openMap(e.code === 'KeyB' ? undefined : false); return; } if (big.on) return; keys[e.code] = true; const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (n) take(n[1] - 1); if (e.code === 'KeyF') mount(); if (e.code === 'KeyE') shopNear ? enterShop() : mount(); if (e.code === 'KeyQ') quest(); if (e.code === 'KeyI') openUI('bag'); if (e.code === 'KeyC') openUI('me'); if (e.code === 'KeyH') honk(); if (e.code === 'KeyZ') zi = (zi + 1) % 3; if (e.code === 'KeyM') mute(); });
 addEventListener('keyup', e => { keys[e.code] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.on = false; });
 function honk() { snd.horn(); for (const a of traffic.list) if (!a.slot && Math.hypot(a.x - P.x, a.z - P.z) < 9 && (a.x - P.x) * P.dx + (a.z - P.z) * P.dz > 0) { a.pref = Math.min(a.seg.half - .8, a.off + 1.6); a.think = 0; } }
 const mute = () => { $('bm').textContent = snd.toggle() ? 'Tiếng' : 'Im'; };
 $('bz').onclick = e => { zi = (zi + 1) % 3; e.currentTarget.blur(); }; $('bm').onclick = e => { mute(); e.currentTarget.blur(); };
-$('v').addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') { mouse.on = true; mouse.x = e.clientX; mouse.y = e.clientY; } }); addEventListener('pointermove', e => { if (mouse.on) { mouse.x = e.clientX; mouse.y = e.clientY; } }); addEventListener('pointerup', e => { if (e.pointerType === 'mouse') mouse.on = false; });
-addEventListener('wheel', e => { if (playing && !big.on) zi = clamp(zi + (e.deltaY < 0 ? 1 : -1), 0, 2); }, { passive: true }); addEventListener('resize', () => view && view.resize()); addEventListener('contextmenu', e => e.preventDefault());
+$('v').addEventListener('pointerdown', e => { if (ui.open) { spinX = e.clientX; return; } if (e.pointerType === 'mouse') { mouse.on = true; mouse.x = e.clientX; mouse.y = e.clientY; } }); addEventListener('pointermove', e => { if (spinX !== null) { spin += (e.clientX - spinX) * .012; spinX = e.clientX; } if (mouse.on) { mouse.x = e.clientX; mouse.y = e.clientY; } }); addEventListener('pointerup', e => { spinX = null; if (e.pointerType === 'mouse') mouse.on = false; });
+addEventListener('wheel', e => { if (playing && !big.on && !ui.open && !e.target.closest('#orders')) zi = clamp(zi + (e.deltaY < 0 ? 1 : -1), 0, 2); }, { passive: true }); addEventListener('resize', () => view && view.resize()); addEventListener('contextmenu', e => e.preventDefault());
 { const j = $('joy'), k = j.firstElementChild; const mv = e => { const r = j.getBoundingClientRect(); let x = (e.clientX - r.left - 64) / 48, y = (e.clientY - r.top - 64) / 48; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } joy.x = x; joy.y = -y; k.style.transform = `translate(${x * 40}px,${y * 40}px)`; }; j.onpointerdown = e => { j.setPointerCapture(e.pointerId); mv(e); }; j.onpointermove = e => { if (j.hasPointerCapture(e.pointerId)) mv(e); }; j.onpointerup = j.onpointercancel = () => { joy.x = joy.y = 0; k.style.transform = ''; }; $('t1').onpointerdown = () => { P.tb = true; }; $('t1').onpointerup = $('t1').onpointercancel = $('t1').onpointerleave = () => { P.tb = false; }; $('t2').onpointerdown = honk; $('t3').onpointerdown = mount; }
-window.__game = { tick, hud, get P() { return P; }, get traffic() { return traffic; }, get view() { return view; }, get job() { return job; }, frame, keys, setClock: h => { clock = h; }, setZoom: i => { zi = i; }, take, openMap, joy, spots, labels, goto(x, z, dx = 1, dz = 0) { Object.assign(P, { x, z, dx, dz, yaw: Math.atan2(dx, dz), v: 0 }); view.target.set(x, 0, z); stream(x, z, true); traffic.populate(x, z, true); }, setJob(id) { save.job = id; save.color = ''; save.acc = null; save.model = ''; fixSave(); buildMenu(); stage(); }, get offers() { return offers; }, get way() { return way; }, save, dress };
+ui = new Panels({ save, store, snd, job: J, busy: () => !!job, load: () => job?.extra || 0, opened: mirrorOn, closed: mirrorOff, preview: (look, w) => { const o = playerLook(look, false); if (w.back !== lens.back) spin = 0; lens = w; if (w.face) { delete o.mask; delete o.glasses; } if (w.ink) { delete o.sleeve; delete o.coat; delete o.aodai; if (w.ink === 'day') o.shorts = true; } if (w.helmet) { const r = playerLook(look, true); for (const k of ['cap', 'non', 'bucket', 'beanie', 'hard', 'chef', 'band']) delete o[k]; o.helmet = r.helmet; o.stripe = r.stripe; o.visor = r.visor; } P.walk.set(o); }, setJob: id => { save.job = id; save.color = ''; save.acc = null; save.model = ''; save.paint = ''; fixSave(); store(); P.view.set({ ...rig(), rider: null }); } });
+$('dq').prepend(icon('quest')); $('db').prepend(icon('bag', '#2f6fc4')); $('dm').prepend(icon('me', '#2fae4e')); $('dq').onclick = e => { quest(); e.currentTarget.blur(); }; $('ox').onclick = () => quest(false); $('db').onclick = e => { e.currentTarget.blur(); openUI('bag'); }; $('dm').onclick = e => { e.currentTarget.blur(); openUI('me'); }; $('ent').onclick = e => { e.currentTarget.blur(); enterShop(); }; for (const b of $('find').children) b.onclick = () => pinShop(b.dataset.t);
+window.__game = { quest, openUI, pinShop, get ui() { return ui; }, get crowd() { return crowd; }, packet: () => ({ state: snapshot(P, rev), profile: profile(save, rev) }), get pin() { return pin; }, tick, hud, get P() { return P; }, get traffic() { return traffic; }, get view() { return view; }, get job() { return job; }, frame, keys, setClock: h => { clock = h; }, setZoom: i => { zi = i; }, take, openMap, joy, spots, labels, goto(x, z, dx = 1, dz = 0) { Object.assign(P, { x, z, dx, dz, yaw: Math.atan2(dx, dz), v: 0 }); view.target.set(x, 0, z); stream(x, z, true); traffic.populate(x, z, true); }, setJob(id) { save.job = id; save.color = ''; save.acc = null; save.model = ''; fixSave(); buildMenu(); stage(); }, get offers() { return offers; }, get way() { return way; }, save, dress };
 init();

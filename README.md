@@ -18,6 +18,19 @@ Mở thẳng `index.html` bằng `file://` sẽ không chạy vì trình duyệt
 
 Tài xế công nghệ, nhân viên y tế, giáo viên, bán trái cây, thợ điện nước, bưu tá, hướng dẫn viên, đầu bếp hủ tiếu. Mỗi nghề có trang phục, 6 màu, phụ kiện, thùng đồ sau xe và loại đơn riêng.
 
+## Balo, nhân vật, cửa hàng
+
+![Mặc thử áo trong tiệm](docs/cua-hang.png)
+
+- **Balo** chứa 6 chỗ lúc đầu, mua balo to nhất được 36 chỗ. Khi lấy hàng, chỗ trống trong balo chở thêm tối đa 10 món, mỗi món thêm 2.000đ.
+- **Nhân vật** có cấp, uy tín, phong cách, nghề nghiệp và án tích giao thông. Vi phạm bị trừ điểm bằng lái (12 điểm), 3 đơn liền chạy đúng luật được cộng lại 1 điểm. Phong cách và điểm bằng lái ảnh hưởng tiền boa.
+- **17 tiệm** trong thành phố: quần áo, phụ kiện, làm đẹp. Mở bản đồ rồi bấm loại tiệm để được chỉ đường tới tiệm gần nhất.
+- Mọi nhãn hàng, tiệm đều hư cấu. Hai nhãn thể thao là "Hai Sọc" và "Sóng".
+
+## Hướng tới nhiều người chơi
+
+`js/gear.js` giữ toàn bộ phép tính mua bán, balo, án tích và không đụng tới màn hình, nên máy chủ dùng lại được. `js/multi.js` đóng gói trạng thái người chơi và dựng người chơi khác từ gói nhận về, có lọc dữ liệu lạ. Chưa có đường truyền: cần nối `snapshot()`, `profile()` và `Crowd.receive()` vào một máy chủ hoặc phòng chung.
+
 ## Giờ giấc và lượng xe
 
 Đồng hồ góc trái chạy một ngày trong khoảng 16 phút thật. Lượng xe và người đi bộ đổi theo giờ, vạch bên cạnh đồng hồ cho biết đường đông hay vắng.
@@ -38,8 +51,12 @@ Muốn chỉnh thì sửa bảng `FLOW` trong `js/traffic.js`.
 | --- | --- |
 | W A S D hoặc mũi tên | Ga, thắng, bẻ lái |
 | Space | Thắng gấp |
-| 1 2 3 | Nhận đơn |
+| 1 đến 5 | Nhận đơn |
 | B hoặc bấm bản đồ nhỏ | Mở bản đồ thành phố |
+| Q | Mở, thu nhỏ khung nhiệm vụ |
+| I | Balo |
+| C | Nhân vật |
+| E | Vào tiệm khi đứng gần |
 | F | Xuống xe, lên xe |
 | H | Bóp kèn |
 | Z hoặc lăn chuột | Phóng to, thu nhỏ |
@@ -72,5 +89,8 @@ python tools/dung_ban_do.py /tmp/ov js/mapdata.js
 | `js/traffic.js` | Lượng xe theo giờ, dòng xe không theo làn, vòng xoay, CSGT, bãi xe, người đi bộ |
 | `js/game.js` | Người chơi, đơn hàng, chỉ đường, luật phạt, giao diện |
 | `js/render.js` | Vẽ độ phân giải thấp, viền, bóng đổ kiểu hoạt hình, hoa văn pixel, ngày đêm |
+| `js/gear.js` | Danh mục đồ, giá, balo, chỉ số, án tích |
+| `js/ui.js` | Bảng balo, nhân vật, cửa hàng, biểu tượng pixel |
+| `js/multi.js` | Nền cho nhiều người chơi |
 | `js/geo.js`, `js/audio.js` | Dựng khối, âm thanh tổng hợp |
 | `vendor/` | three.js 0.180.0 (giấy phép MIT) |

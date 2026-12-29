@@ -1,6 +1,7 @@
 // Xe máy, tài xế, người đi bộ. Mặt trước luôn hướng về +z.
 import * as THREE from '../vendor/three.module.min.js';
 import { Builder, M } from './geo.js';
+import { gearLook } from './gear.js';
 
 export const BRANDS = [ // hãng xe công nghệ hư cấu
   { id: 'dua', name: 'Dừa', c: '#2fae4e', d: '#1f7f3a', i: '#f4f7e6' },
@@ -58,24 +59,37 @@ function head(b, y, z, o) { // đầu nhỏ lại quanh cổ cho dáng thon
   b.push(0, y - .25, z); b.mat.scale(new THREE.Vector3(.8, .82, .82)); headAt(b, .25, 0, o); b.pop();
 }
 function headAt(b, y, z, o) {
-  const sk = SK[o.skin || 0], hr = o.hair || HAIR[0], hat = o.helmet || o.non || o.cap || o.hard || o.chef || o.bucket;
+  const sk = SK[o.skin || 0], hr = o.hair || HAIR[0], hat = o.helmet || o.non || o.cap || o.hard || o.chef || o.bucket || o.beanie, hs = o.hs || '', open = !hat || o.non || o.cap || o.bucket || o.chef || o.beanie;
   b.limb(0, y - .28, z - .01, 0, y - .12, z, .07, .07, sk);
   b.blob(0, y, z, .2, .205, .19, sk, 0, true); b.blob(0, y - .08, z + .03, .15, .12, .14, sk, 0, true);
-  for (const s of [-1, 1]) { b.blob(s * .075, y - .005, z + .178, .026, .04, .018, E_); b.blob(s * .068, y + .012, z + .192, .009, .012, .008, '#fff'); b.blob(s * .2, y - .02, z, .03, .045, .03, sk); if (!o.mask) b.blob(s * .115, y - .07, z + .15, .034, .022, .02, '#e8907a'); }
-  if (o.mask) b.blob(0, y - .085, z + .055, .155, .085, .145, o.mask, 0, true); else { b.blob(0, y - .035, z + .195, .016, .016, .014, '#d99c74'); b.blob(0, y - .098, z + .17, .034, .01, .014, '#b2523f'); }
+  for (const s of [-1, 1]) { b.blob(s * .075, y - .005, z + .178, .026, .04, .018, E_); b.blob(s * .068, y + .012, z + .192, .009, .012, .008, '#fff'); b.blob(s * .2, y - .02, z, .03, .045, .03, sk); if (!o.mask) b.blob(s * .115, y - .07, z + .15, o.blush ? .042 : .034, o.blush ? .028 : .022, .02, o.blush || '#e8907a'); if (o.eyeC) { b.blob(s * .078, y + .036, z + .178, .038, .016, .018, o.eyeC); b.blob(s * .108, y + .012, z + .176, .014, .008, .012, E_); } }
+  if (o.beard && !o.mask) { const c = hr; if (o.beard !== 'goat') b.blob(0, y - .072, z + .176, .058, .013, .016, c); if (o.beard === 'goat' || o.beard === 'full') b.blob(0, y - .15, z + .135, o.beard === 'full' ? .1 : .04, .045, .05, c); if (o.beard === 'full') for (const s of [-1, 1]) b.blob(s * .13, y - .095, z + .1, .045, .08, .06, c); }
+  if (o.ink === 'sen') { b.blob(.062, y - .2, z + .035, .02, .03, .03, '#e0608a'); b.blob(.066, y - .235, z + .02, .016, .016, .03, '#3f8a5a'); b.blob(-.062, y - .2, z + .035, .02, .03, .03, '#e0608a'); }
+  if (o.mask) b.blob(0, y - .085, z + .055, .155, .085, .145, o.mask, 0, true); else { b.blob(0, y - .035, z + .195, .016, .016, .014, '#d99c74'); b.blob(0, y - .098, z + .17, o.lip ? .04 : .034, o.lip ? .017 : .01, .016, o.lip || '#b2523f'); }
   // tóc
-  if (!hat || o.non || o.cap || o.bucket || o.chef) { b.dome(0, y + .02, z - .015, .218, .205, .215, hr); if (!hat) { b.blob(-.08, y + .13, z + .12, .1, .07, .07, hr); b.blob(.07, y + .14, z + .12, .11, .06, .07, hr); } }
-  b.blob(0, y - .01, z - .075, .205, .17, .15, hr, 0, true);
+  const top = !hat, thin = hs === 'buzz' || hs === 'under' || hs === 'mohawk', back = thin ? mixc(hr, sk, hs === 'buzz' ? .3 : .45) : hr;
+  if (open) { b.dome(0, y + .02, z - .015, thin ? .207 : .218, thin ? .194 : .205, thin ? .2 : .215, back);
+    if (top && hs === 'part') for (const s of [-1, 1]) { b.blob(s * .1, y + .13, z + .11, .1, .08, .09, hr); b.limb(s * .1, y + .13, z + .15, s * .18, y - .01, z + .12, .05, .03, hr); }
+    else if (top && hs === 'under') { b.blob(0, y + .2, z + .02, .15, .075, .19, hr, 0, true); b.blob(.05, y + .19, z + .14, .11, .06, .07, hr); }
+    else if (top && hs === 'mohawk') for (let i = 0; i < 6; i++) { const a = -.35 + i * .42; b.blob(0, y + .02 + Math.cos(a - .5) * .25, z - .015 - Math.sin(a - .5) * .23, .04, .085, .075, hr); }
+    else if (hs === 'curly') { for (let i = 0; i < 11; i++) { const a = i * .571; b.blob(Math.sin(a) * .2, y + .07 + (i % 2) * .03, z - .03 + Math.cos(a) * .18, .085, .08, .08, hr); } if (top) for (let i = 0; i < 6; i++) b.blob(Math.sin(i * 1.05) * .11, y + .2, z - .01 + Math.cos(i * 1.05) * .11, .09, .08, .09, hr); }
+    else if (top && hs !== 'buzz') { b.blob(-.08, y + .13, z + .12, .1, .07, .07, hr); b.blob(.07, y + .14, z + .12, .11, .06, .07, hr); } }
+  b.blob(0, y - .01, z - .075, thin ? .196 : .205, .17, thin ? .14 : .15, back, 0, true);
+  if (hs === 'bob') { b.blob(0, y - .08, z - .1, .215, .17, .14, hr, 0, true); for (const s of [-1, 1]) b.blob(s * .18, y - .08, z + .02, .055, .15, .1, hr, 0, true); }
+  if (hs === 'pony') { const y0 = open && !o.non ? y + .06 : y - .06; b.blob(0, y0, z - .22, .06, .06, .05, '#c4282f'); b.limb(0, y0, z - .24, 0, y - .3, z - .3, .085, .035, hr); }
+  if (hs === 'twin') for (const s of [-1, 1]) { b.blob(s * .2, y - .02, z - .1, .045, .045, .045, '#e76a9c'); b.limb(s * .22, y - .03, z - .1, s * .27, y - .32, z - .08, .075, .03, hr); }
   if (o.long) { b.limb(0, y - .02, z - .13, 0, y - .4, z - .19, .13, .07, hr); b.limb(-.13, y, z - .07, -.15, y - .24, z - .08, .06, .03, hr); b.limb(.13, y, z - .07, .15, y - .24, z - .08, .06, .03, hr); }
   if (o.bun) b.blob(0, y + .06, z - .22, .09, .09, .08, hr, 0, true);
-  if (o.helmet) { b.dome(0, y + .015, z - .015, .25, .27, .27, o.helmet, M.GLOSS); b.blob(-.09, y + .2, z + .11, .05, .035, .03, tint(o.helmet, .75)); for (const s of [-1, 1]) b.limb(s * .19, y + .02, z + .02, s * .08, y - .17, z + .09, .012, .012, '#1b1718'); b.blob(0, y + .035, z + .19, .19, .025, .11, o.helmet); b.tube(0, y + .015, z - .015, 0, y + .035, z - .015, .255, o.trim || '#26262c', 0, 1, 14); if (o.stripe) b.blob(0, y + .16, z - .015, .05, .118, .235, o.stripe); }
+  if (o.helmet) { b.dome(0, y + .015, z - .015, .25, .27, .27, o.helmet, M.GLOSS); b.blob(-.09, y + .2, z + .11, .05, .035, .03, tint(o.helmet, .75)); for (const s of [-1, 1]) b.limb(s * .19, y + .02, z + .02, s * .08, y - .17, z + .09, .012, .012, '#1b1718'); b.blob(0, y + .035, z + .19, .19, .025, .11, o.helmet); b.tube(0, y + .015, z - .015, 0, y + .035, z - .015, .255, o.trim || '#26262c', 0, 1, 14); if (o.visor) b.blob(0, y - .015, z + .1, .2, .1, .13, '#3a4a5c', M.GLOSS, true); if (o.stripe) b.blob(0, y + .16, z - .015, .05, .118, .235, o.stripe); }
   if (o.non) { b.cyl(0, y + .06, z, .44, .3, '#ecd9a0', 0, .04, 18); b.cyl(0, y + .05, z, .445, .02, '#c9ae6c', 0, 1, 18); b.limb(-.15, y + .08, z + .1, -.05, y - .2, z + .1, .014, .014, '#c46a8a'); b.limb(.15, y + .08, z + .1, .05, y - .2, z + .1, .014, .014, '#c46a8a'); }
   if (o.cap) { b.cyl(0, y + .09, z - .01, .215, .09, o.cap, 0, 1.18, 14); b.dome(0, y + .18, z - .01, .255, .07, .25, o.cap); b.blob(0, y + .09, z + .19, .16, .02, .1, o.brim || '#1b1718'); b.blob(0, y + .15, z + .22, .035, .04, .02, '#f0c23c'); if (o.band) b.cyl(0, y + .085, z - .01, .222, .035, o.band, 0, 1.03, 14); }
   if (o.bucket) { b.cyl(0, y + .03, z, .33, .09, o.bucket, 0, .72, 16); b.cyl(0, y + .11, z, .235, .15, o.bucket, 0, .88, 16); b.dome(0, y + .25, z, .205, .03, .205, o.bucket); }
+  if (o.beanie) { b.dome(0, y + .05, z - .015, .235, .25, .235, o.beanie); b.cyl(0, y + .03, z - .015, .238, .07, tint(o.beanie, .2), 0, 1, 16); b.blob(0, y + .31, z - .015, .06, .055, .06, tint(o.beanie, .45)); }
   if (o.hard) { b.dome(0, y + .03, z - .01, .245, .24, .255, o.hard); b.cyl(0, y + .02, z + .02, .3, .025, o.hard, 0, .95, 16); b.blob(0, y + .2, z - .01, .035, .085, .2, o.hard); }
   if (o.chef) { b.cyl(0, y + .1, z - .01, .2, .13, '#f7f5ee', 0, 1.05, 14); for (let i = 0; i < 6; i++) b.blob(Math.cos(i * 1.047) * .13, y + .27, z + Math.sin(i * 1.047) * .13, .12, .1, .12, '#f7f5ee'); }
   if (o.glasses) for (const s of [-1, 1]) { b.blob(s * .08, y - .002, z + .192, .062, .05, .014, o.glasses === 'dark' ? '#17171c' : '#b9d4e4'); b.blob(s * .08, y - .002, z + .186, .072, .06, .012, '#2a2a30'); b.limb(s * .14, y, z + .17, s * .2, y + .01, z, .01, .01, '#2a2a30'); }
 }
+const mixc = (a, b, k) => { const p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16), f = s => Math.round(((p >> s) & 255) * (1 - k) + ((q >> s) & 255) * k).toString(16).padStart(2, '0'); return '#' + f(16) + f(8) + f(0); };
 const TORSO = [[.02, 0], [.155, .02], [.165, .1], [.14, .24], [.165, .4], [.175, .5], [.13, .58], [.05, .62]];
 const TORSOF = [[.02, 0], [.165, .02], [.165, .1], [.122, .25], [.155, .4], [.155, .5], [.11, .58], [.045, .62]];
 const FLARE = [[.24, -.3], [.21, -.1], [.17, .1]];
@@ -88,6 +102,13 @@ function dressAt(b, y, z, o, tilt) {
   const F = (dy, dz = 0) => [y + dy * Math.cos(tilt) - dz * Math.sin(tilt), z + dy * Math.sin(tilt) + dz * Math.cos(tilt)], at = (x, dy, dz, rx, ry, rz, c) => { const [yy, zz] = F(dy, dz); b.blob(x, yy, zz, rx, ry, rz, c); };
   if (o.under) { b.lathe(0, y, z - .012, T.map(([r, h]) => [r * 1.07, h]), 1.14, .82, S, 0, tilt); at(0, .33, .125, .05, .21, .035, o.under); }
   if (o.coat) b.lathe(0, y, z, o.ride ? [[.21, -.06], [.19, .1]] : FLARE, 1.1, .9, S, 0, tilt);
+  if (o.mark) { const c = o.mark[1]; if (o.mark[0] === 'two') for (const s of [-1, 1]) at(.075 + s * .015, .42, .148, .009, .032, .01, c); else for (let i = 0; i < 4; i++) at(.045 + i * .02, .415 + [0, -.012, 0, .02][i], .15, .014, .01, .01, c); }
+  if (o.zip) { const [a, c] = F(.08, .146), [d, e] = F(.52, .125); b.limb(0, a, c, 0, d, e, .008, .008, o.zip); }
+  if (o.side) for (const s of [-1, 1]) at(s * .165, .3, 0, .02, .2, .03, o.side);
+  if (o.dots) for (let i = 0; i < 9; i++) at(-.1 + (i % 3) * .1 + (i % 2) * .02, .12 + Math.floor(i / 3) * .15, .14, .02, .02, .012, o.dots);
+  if (o.hood) { at(0, .57, -.1, .13, .07, .09, o.hood); for (const s of [-1, 1]) { const [a, c] = F(.52, .12), [d, e] = F(.38, .152); b.limb(s * .04, a, c, s * .045, d, e, .008, .008, '#f7f5ee'); } at(0, .17, .13, .1, .055, .03, shade(S, .84)); }
+  if (o.chain) { for (let i = 0; i < 9; i++) { const a = -1.2 + i * .3; at(Math.sin(a) * .1, .56 - Math.cos(a) * .09, .12 + Math.cos(a) * .035, .014, .014, .012, o.chain); } at(0, .44, .16, .025, .028, .014, o.chain); }
+  if (o.skirt) b.lathe(0, y, z, o.ride ? [[.22, -.07], [.19, .06]] : [[.27, -.2], [.23, -.08], [.18, .07]], 1.1, .95, o.skirt, 0, tilt);
   if (o.collar) { at(-.055, .56, .08, .05, .035, .04, o.collar); at(.055, .56, .08, .05, .035, .04, o.collar); }
   if (o.buttons) for (let i = 0; i < 4; i++) at(0, .14 + i * .1, .145, .014, .014, .012, o.buttons);
   if (o.vest) { b.lathe(0, y, z, [[.172, .06], [.152, .24], [.176, .4], [.18, .5], [.14, .56]], 1.14, .88, o.vest, 0, tilt); for (const s of [-1, 1]) { at(s * .09, .35, .145, .022, .18, .02, o.reflect || '#eef0dc'); } at(0, .2, .13, .15, .018, .025, o.reflect || '#eef0dc'); at(0, .2, -.125, .15, .018, .025, o.reflect || '#eef0dc'); }
@@ -99,7 +120,7 @@ function dressAt(b, y, z, o, tilt) {
   if (o.steth) { for (const s of [-1, 1]) { const [a, c] = F(.58, .03), [d, f] = F(.36, .15); b.limb(s * .08, a, c, s * .05, d, f, .014, .014, '#2a2f3a'); } at(.05, .32, .16, .03, .03, .015, '#cdd2da'); }
   if (o.badge) { for (const s of [-1, 1]) { const [a, c] = F(.57, .06), [d, f] = F(.33, .15); b.limb(s * .07, a, c, 0, d, f, .01, .01, '#c8321f'); } at(0, .28, .15, .045, .055, .012, '#fdf8ea'); }
   if (o.satchel) { const [a, c] = F(.56, .06), [d, f] = F(.12, .1); b.limb(-.12, a, c, .17, d, f, .018, .018, o.satchel); const [g, h] = F(-.02, -.04); b.rbox(.23, g - .06, h, .1, .22, .28, .04, o.satchel); }
-  if (o.bag) { const [a, c] = F(.12, -.2); b.rbox(0, a, c, .3, .36, .17, .07, o.bag); b.rbox(0, a + .04, c - .09, .2, .14, .06, .03, o.bag); }
+  if (o.bag) { const k = o.bagS || 1, D = o.ride ? .13 : .17 * k, [a, c] = F(.14 - (k - 1) * .12, -.115 - D / 2); b.rbox(0, a, c, .3 * k, .36 * k, D, .06, o.bag); b.rbox(0, a + .04, c - D / 2, .2 * k, .14 * k, .05, .02, tint(o.bag, .15)); if (o.bagM) for (const s of [-1, 1]) b.rbox(s * .02, a + .24 * k, c - D / 2, .018, .06, .02, .005, o.bagM); for (const s of [-1, 1]) { const [d, e] = F(.58, .02), [f, g] = F(.2, .13); b.limb(s * .11, d, e, s * .125, f, g, .02, .018, shade(o.bag, .7)); } if (o.roll) b.tube(-.2, a + .4 * k, c, .2, a + .4 * k, c, .07, o.roll, 0, 1, 10); }
   if (o.camera) { at(0, .3, .17, .07, .05, .04, '#26262c'); at(0, .3, .21, .03, .03, .02, '#6a8fa8'); }
 }
 const CARGO = {
@@ -112,16 +133,21 @@ const CARGO = {
   books(b, c) { b.rbox(0, .84, -.74, .42, .3, .32, .06, c.c); b.rbox(0, 1.13, -.74, .3, .05, .24, .015, '#fdf8ea'); b.rbox(.02, 1.18, -.74, .28, .05, .23, .015, '#2f7fb8'); },
   luggage(b, c) { b.rbox(0, .84, -.76, .5, .38, .3, .08, c.c); b.limb(-.1, 1.25, -.76, .1, 1.25, -.76, .02, .02, '#33343c'); b.limb(.3, .8, -.95, .3, 1.75, -.95, .015, .015, '#cdd2da'); b.rbox(.3, 1.5, -1.09, .02, .22, .28, .01, '#ffd24a'); },
 };
-const riders = new Map();
+const riders = new Map(), keep = (k, g) => { riders.set(k, g); if (riders.size > 170) riders.delete(riders.keys().next().value); };
 const lb = (b, x1, y1, z1, x2, y2, z2, r1, r2, c, m) => b.limb(x1, y1, z1, x2, y2, z2, r1 * .8, r2 * .8, c, m); // tay chân thon
+// sọc đôi chạy dọc một đoạn tay chân, lệch ra ngoài
+function duo(b, c, x1, y1, z1, x2, y2, z2, off) { for (const d of [-.016, .016]) b.limb(x1 + off, y1, z1 + d, x2 + off * .85, y2, z2 + d, .008, .008, c); }
+const INK = { ca: ['#c8412f', '#2a3a4a'], song: ['#2a5f9c', '#2a3a4a'], rong: ['#1f4a3a', '#26303a', '#8a2f2a'], day: ['#2f5a3a', '#26303a'] };
+function tattoo(b, o, side, x1, y1, z1, x2, y2, z2, r) { const c = INK[o.ink]; if (!c || (o.ink !== 'rong' && o.ink !== 'day' && side < 0)) return; const n = o.ink === 'rong' ? 9 : 6; for (let i = 0; i < n; i++) { const t = (i + .5) / n, a = i * 2.1, u = r * .78; b.blob(x1 + (x2 - x1) * t + Math.cos(a) * u, y1 + (y2 - y1) * t, z1 + (z2 - z1) * t + Math.sin(a) * u, r * .5, r * .42, r * .5, c[i % c.length]); } }
+function shoe(b, x, y, z, o, def) { const c = o.shoes || def; if (o.flip) { b.rbox(x, y, z, .13, .035, .27, .015, c); b.blob(x, y + .05, z + .02, .05, .035, .11, SK[o.skin || 0]); return; } const f = o.fat ? .02 : 0; b.rbox(x, y + (o.sole ? .025 : 0), z, .13 + f, .11 + f, .27 + f, .05, c); if (o.sole) b.rbox(x, y, z + .005, .14 + f, .035 + f, .285 + f, .015, o.sole); if (o.boot) b.rbox(x, y + .08, z - .05, .125, .13, .15, .04, c); if (o.smark) for (const s of [-1, 1]) for (const d of [-.02, .03]) b.rbox(x + s * (.066 + f / 2), y + .05, z + d, .008, .055, .016, .003, o.smark); }
 function sit(b, o, z, front) { // tư thế ngồi: người lái hoặc người ngồi sau
   const S = o.shirt, P = o.pants || '#2c2f3c', sk = SK[o.skin || 0], sl = o.sleeve || o.coat || o.aodai ? S : sk, sh = o.shoes || '#e8e4da';
   dress(b, .78, z, { ...o, ride: true }, front ? .12 : .06);
   for (const s of [-1, 1]) {
     const x = s * (o.fem ? .16 : .18); b.blob(x, 1.27, z + .05, .085, .08, .085, S);
-    if (front) { lb(b, x, 1.27, z + .05, s * .32, 1.05, z + .22, .072, .058, S); lb(b, s * .32, 1.05, z + .22, s * .33, 1.04, .27, .056, .046, sl); b.blob(s * .33, 1.04, .31, .055, .05, .06, o.gloves || sk); }
+    if (front) { lb(b, x, 1.27, z + .05, s * .32, 1.05, z + .22, .072, .058, S); lb(b, s * .32, 1.05, z + .22, s * .33, 1.04, .27, .056, .046, sl); b.blob(s * .33, 1.04, .31, .055, .05, .06, o.gloves || sk); if (o.stripes) { duo(b, o.stripes, x, 1.29, z + .05, s * .32, 1.07, z + .22, s * .05); if (sl === S) duo(b, o.stripes, s * .32, 1.07, z + .22, s * .33, 1.06, .27, s * .042); } if (sl !== S) tattoo(b, o, s, s * .32, 1.05, z + .22, s * .33, 1.04, .27, .05); if (o.watch && s < 0) b.tube(s * .33 - .05, 1.04, .22, s * .33 + .05, 1.04, .22, .05, o.watch, 0, 1, 10); }
     else { lb(b, x, 1.27, z + .05, s * .26, 1.04, z + .16, .066, .052, S); lb(b, s * .26, 1.04, z + .16, s * .17, .98, z + .36, .05, .042, sl); b.blob(s * .16, .98, z + .39, .05, .045, .05, sk); }
-    const kx = front ? .19 : .26, kz = z + (front ? .42 : .36); lb(b, s * .09, .83, z + .02, s * kx, .76, kz, .105, .08, P); lb(b, s * kx, .76, kz, s * (kx - .01), .38, kz - .1, .078, .055, P); b.rbox(s * (kx - .01), .27, kz - .04, .13, .11, .27, .05, sh);
+    const kx = front ? .19 : .26, kz = z + (front ? .42 : .36); lb(b, s * .09, .83, z + .02, s * kx, .76, kz, .105, .08, P); lb(b, s * kx, .76, kz, s * (kx - .01), .38, kz - .1, .078, .055, o.shorts ? sk : P); shoe(b, s * (kx - .01), .27, kz - .04, o, sh); if (o.pst) { duo(b, o.pst, s * .13, .86, z + .02, s * kx, .79, kz, s * .06); if (!o.shorts) duo(b, o.pst, s * kx, .76, kz, s * (kx - .01), .38, kz - .1, s * .056); } if (o.shorts && o.ink === 'day') tattoo(b, o, s, s * kx, .7, kz, s * (kx - .01), .42, kz - .09, .055); if (o.pockets) b.rbox(s * (kx + .05), .7, kz - .16, .04, .11, .13, .02, shade(P, .85));
     if (o.aodai) lb(b, s * .1, .86, z + .1, s * kx * 1.05, .62, kz - .02, .1, .07, S);
   }
   head(b, 1.62, z + .1, o);
@@ -130,7 +156,7 @@ export function riderGeo(o) {
   const key = 'r' + JSON.stringify(o); if (riders.has(key)) return riders.get(key);
   const b = new Builder(); sit(b, o, -.2, true); if (o.cargo && !o.pass) CARGO[o.cargo.k](b, o.cargo); if (o.pass) sit(b, o.pass, -.6, false);
   if (o.load) { b.rbox(0, .8, -.74, .74, .28, .44, .07, '#a9763f', M.WOOD); for (let i = 0; i < 9; i++) b.blob(-.27 + (i % 4) * .18, 1.1 + (i > 5 ? .1 : 0), -.83 + (i % 2) * .18, .1, .1, .1, o.load); }
-  const g = b.build(); riders.set(key, g); return g;
+  const g = b.build(); keep(key, g); return g;
 }
 export function walkerGeo(o) { // thân, tay, đùi, cẳng chân tách rời để cử động mềm
   const key = 'w' + JSON.stringify(o); if (riders.has(key)) return riders.get(key);
@@ -138,9 +164,9 @@ export function walkerGeo(o) { // thân, tay, đùi, cẳng chân tách rời đ
   dress(b, .72, 0, o); if (o.aodai) { b.rbox(0, .16, .1, .34, .66, .045, .02, S, 0, -.05); b.rbox(0, .16, -.1, .34, .66, .045, .02, S, 0, .05); }
   if (o.pole) { lb(b, .16, 1.35, -.95, .16, 1.35, .95, .025, .025, '#a9763f'); for (const s of [-1, 1]) { b.tube(.16, 1.35, s * .88, .16, .55, s * .88, .012, '#8a6a4a'); b.cyl(.16, .35, s * .88, .2, .18, '#c69a63', M.WOOD, 1.3, 14); for (let i = 0; i < 6; i++) b.blob(.16 + Math.cos(i * 1.05) * .13, .58, s * .88 + Math.sin(i * 1.05) * .13, .085, .085, .085, i % 2 ? '#e8b13a' : '#6fae3f'); } }
   head(b, 1.56, .01, o); b.pop();
-  const arm = s => { const a = new Builder(); a.blob(0, 0, 0, .082, .08, .082, S); lb(a, 0, 0, 0, s * .045, -.23, -.01, .07, .056, S); lb(a, s * .045, -.23, -.01, s * .05, -.43, .07, .054, .044, sl); a.blob(s * .05, -.48, .085, .048, .055, .05, o.gloves || sk); if (o.wand && s > 0) a.limb(.05, -.48, .09, .06, -.62, .42, .02, .018, '#f4f4f4'); if (o.carry && s < 0) { a.rbox(-.06, -.78, .08, .12, .24, .32, .05, o.carry); a.limb(-.06, -.53, .0, -.06, -.53, .16, .014, .014, '#33343c'); } return a.build(); };
-  const th = new Builder(), shn = new Builder(); lb(th, 0, 0, 0, 0, -.32, .01, .1, .075, P); lb(shn, 0, 0, 0, 0, -.3, -.01, .074, .055, P); shn.rbox(0, -.41, .045, .13, .11, .27, .05, o.shoes || '#3a2a24');
-  const g = { body: b.build(), armL: arm(-1), armR: arm(1), thigh: th.build(), shin: shn.build(), sh: o.fem ? .16 : .18 }; riders.set(key, g); return g;
+  const arm = s => { const a = new Builder(); a.blob(0, 0, 0, .082, .08, .082, S); lb(a, 0, 0, 0, s * .045, -.23, -.01, .07, .056, S); lb(a, s * .045, -.23, -.01, s * .05, -.43, .07, .054, .044, sl); a.blob(s * .05, -.48, .085, .048, .055, .05, o.gloves || sk); if (o.stripes) { duo(a, o.stripes, 0, .03, 0, s * .045, -.23, -.01, s * .058); if (sl === S) duo(a, o.stripes, s * .045, -.23, -.01, s * .05, -.43, .07, s * .044); } if (sl !== S) tattoo(a, o, s, s * .045, -.23, -.01, s * .05, -.43, .07, .046); if (o.watch && s < 0) a.tube(s * .05, -.4, .055, s * .05, -.435, .07, .05, o.watch, 0, 1, 10); if (o.phone && s < 0) { a.rbox(s * .05, -.56, .14, o.wide ? .12 : .07, .15, .02, .008, o.phone, 0, -.5); a.rbox(s * .05, -.55, .152, o.wide ? .1 : .055, .125, .008, .003, '#8fd0f0', M.GLOW, -.5); } if (o.wand && s > 0) a.limb(.05, -.48, .09, .06, -.62, .42, .02, .018, '#f4f4f4'); if (o.carry && s < 0) { a.rbox(-.06, -.78, .08, .12, .24, .32, .05, o.carry); a.limb(-.06, -.53, .0, -.06, -.53, .16, .014, .014, '#33343c'); } return a.build(); };
+  const th = new Builder(), shn = new Builder(); lb(th, 0, 0, 0, 0, -.32, .01, .1, .075, P); lb(shn, 0, 0, 0, 0, -.3, -.01, .074, .055, o.shorts ? sk : P); shoe(shn, 0, -.41, .045, o, '#3a2a24'); if (o.shorts && o.ink === 'day') tattoo(shn, o, 1, 0, -.06, 0, 0, -.26, -.01, .055); if (o.pst) for (const s of [-1, 1]) { duo(th, o.pst, 0, 0, 0, 0, -.32, .01, s * .078); if (!o.shorts) duo(shn, o.pst, 0, 0, 0, 0, -.3, -.01, s * .056); } if (o.pockets) for (const s of [-1, 1]) th.rbox(s * .075, -.28, 0, .03, .12, .12, .012, shade(P, .85));
+  const g = { body: b.build(), armL: arm(-1), armR: arm(1), thigh: th.build(), shin: shn.build(), sh: o.fem ? .16 : .18 }; keep(key, g); return g;
 }
 
 /* ---------- ngành nghề ---------- */
@@ -161,7 +187,12 @@ function shade(h, k) { const n = parseInt(h.slice(1), 16), f = s => Math.round((
 export function playerLook(p, riding, pass) {
   const J = JOBS.find(j => j.id === p.job), c = p.color, f = p.sex === 'nu', o = { ...J.o(c, f), skin: p.skin || 0 }; if (f) { o.fem = true; o[p.sexHair || 'long'] = true; }
   for (const a of p.acc || []) if (ACCS[a]) Object.assign(o, ACCS[a][1]);
-  if (riding) { o.helmet = p.job === 'taixe' || p.job === 'buuta' ? c : p.job === 'giaovien' && c === '#fbfbf6' ? '#e7a0b8' : p.job === 'thodien' ? '#f0c23c' : p.job === 'yte' ? W_ : c; if (o.helmet === W_) o.stripe = c; } else if (J.hat) Object.assign(o, J.hat.cap ? { cap: c, band: '#1d3f7a' } : J.hat);
+  const E = p.eq || {}, Y = p.body || {}, W = k => { const l = gearLook(p, k); if (l) Object.assign(o, l); };
+  if (E.top) { for (const k of ['vest', 'under', 'coat', 'aodai', 'collar', 'buttons', 'belt', 'apron', 'bib', 'sleeve']) delete o[k]; W('top'); } if (E.pants) { delete o.bib; W('pants'); } if (E.bag) delete o.satchel; if (E.neck) delete o.khan;
+  for (const k of ['shoes', 'eyes', 'face', 'neck', 'hands', 'bag']) W(k);
+  if (Y.hc) o.hair = Y.hc; if (Y.hs) { delete o.long; delete o.bun; if (Y.hs === 'long' || Y.hs === 'bun') o[Y.hs] = true; else if (Y.hs !== 'short') o.hs = Y.hs; } if (Y.ink) o.ink = Y.ink; if (Y.lip) o.lip = Y.lip; if (Y.eye) o.eyeC = Y.eye; if (Y.blush) o.blush = Y.blush; if (Y.beard) o.beard = Y.beard;
+  if (riding) { o.helmet = p.job === 'taixe' || p.job === 'buuta' ? c : p.job === 'giaovien' && c === '#fbfbf6' ? '#e7a0b8' : p.job === 'thodien' ? '#f0c23c' : p.job === 'yte' ? W_ : c; if (o.helmet === W_) o.stripe = c; W('helmet'); } else if (E.hat) W('hat'); else if (J.hat && !E.top) Object.assign(o, J.hat.cap ? { cap: c, band: '#1d3f7a' } : J.hat);
+  if (riding) { if (pass) delete o.bag; } else W('phone');
   if (pass) o.pass = pass; else if (riding) o.cargo = { k: J.cargo, c, b: { c, d: shade(c, .7), i: '#fdf3da' } }; return o;
 }
 
