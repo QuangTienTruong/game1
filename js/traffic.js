@@ -3,13 +3,13 @@ import * as THREE from '../vendor/three.module.min.js';
 import { nodes, samples, signal, pos, kind as gk, hitAt, findNode, postsNear } from './net.js';
 import { lift, grade } from './spans.js';
 import { depot } from './city.js';
-import { BikeView, WalkView, CarView, randomRig, carGeo, baGacGeo, BRANDS, brandRider, MODELS, PEDS, POLICE } from './actors.js';
+import { BikeView, WalkView, CarView, randomRig, carGeo, baGacGeo, BAGAC, artCar, OTO, BRANDS, brandRider, MODELS, PEDS, POLICE } from './actors.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const angd = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
 const CARS = { sedan: [3, '#f0f0ec', '#2a2d36', '#b01f2a', '#8d949c', '#1f3f7a'], hatch: [3, '#e8402c', '#f2c12e', '#3fb0c8', '#f0f0ec', '#6fae3f'], suv: [3, '#2f4a3a', '#c4282f', '#f0f0ec', '#3a4250', '#a86a2c'], dien: [3, '#2f7fd8', '#e9edf0', '#d8362c', '#2fa88a', '#3a3d48'], mpv: [2, '#b9bcc4', '#f0f0ec', '#5a2430', '#2c3a55'], pickup: [1.4, '#e06a1f', '#2456a8', '#26272e', '#f0f0ec'], van: [.9, '#f0f0ec', '#b9bcc4'], tai: [1.2, '#2f7fc4', '#2f9a5f', '#d8412f'], taxi: [2.2, '#2fa35a', '#f0c21c', '#f4f4ee'] };
 const CT = Object.values(CARS).reduce((n, c) => n + c[0], 0);
-function pickCar() { let r = Math.random() * CT; for (const [k, [w, ...cs]] of Object.entries(CARS)) if ((r -= w) <= 0) { const c = cs[Math.floor(Math.random() * cs.length)]; return k === 'taxi' ? carGeo(Math.random() < .5 ? 'mpv' : 'sedan', c, true) : carGeo(k, c); } return carGeo('sedan', '#f0f0ec'); }
+function pickCar() { if (Math.random() < .5) { const m = OTO[Math.random() < .45 ? 0 : 1]; return artCar(m.id, m.paints[Math.random() < .3 ? 0 : Math.floor(Math.random() * m.paints.length)]); } let r = Math.random() * CT; for (const [k, [w, ...cs]] of Object.entries(CARS)) if ((r -= w) <= 0) { const c = cs[Math.floor(Math.random() * cs.length)]; return k === 'taxi' ? carGeo(Math.random() < .5 ? 'mpv' : 'sedan', c, true) : carGeo(k, c); } return carGeo('sedan', '#f0f0ec'); }
 let uid = 1;
 const pt = (g, s, off) => pos(g, s, off, {});
 // đường cong mềm từ (x0,z0,hướng d0) tới (x1,z1,hướng d1)
@@ -42,7 +42,7 @@ export class Traffic {
     const car = kind !== 'bike', a = { id: uid++, kind, seg, s, mode: 'seg', v: 5, w: kind === 'car' ? .92 : car ? .7 : .37, l: kind === 'car' ? 2.05 : car ? 1.7 : 1.02, v0: car ? rnd(5.5, 7.5) : rnd(6, 10.5), climber: !car && Math.random() < .3, creep: Math.random() < .45 ? rnd(.6, 3.4) : 0, off: 0, tOff: 0, think: Math.random() * .3, stuck: 0, lean: 0, steer: 0, yaw: 0, y: 0, ghost: 0 };
     this.route(a); a.off = a.tOff = clamp(a.pref, ...this.range(a)); this.place(a); a.yaw = Math.atan2(a.dx, a.dz);
     if (kind === 'bike') a.view = new BikeView(this.scene, this.mat, rig || randomRig());
-    else { const o = kind === 'car' ? pickCar() : { body: baGacGeo() }; if (o.len) { a.l = o.len + .1; a.w = o.w + .02; } a.view = new CarView(this.scene, this.mat, o); }
+    else { const o = kind === 'car' ? pickCar() : { body: baGacGeo(), driver: BAGAC }; if (o.len) { a.l = o.len + .1; a.w = o.w + .02; } a.view = new CarView(this.scene, this.mat, o); }
     this.list.push(a); return a;
   }
   kill(a) { this.scene.remove(a.view.g); a.dead = true; }
@@ -160,7 +160,7 @@ export class Traffic {
     this.cops = [];
     for (const [a, b, r] of [['Hùng Vương', 'Nguyễn Trãi', 'Hùng Vương'], ['Hùng Vương', 'Ngô Quyền', 'Hùng Vương'], ['Hùng Vương', 'Thủ Khoa Huân', 'Hùng Vương'], ['Hùng Vương', 'Lê Văn Nghề', 'Hùng Vương'], ['Lê Lợi', '30 Tháng 4', 'Lê Lợi'], ['Ấp Bắc', 'Trần Hưng Đạo', 'Ấp Bắc'], ['Lê Lợi', 'Nguyễn Trãi', 'Lê Lợi'], ['Ấp Bắc', 'Nguyễn Thị Thập', 'Ấp Bắc'], ['Ấp Bắc', 'Lý Thường Kiệt', 'Ấp Bắc'], ['Nguyễn Trung Trực', 'Nguyễn Huỳnh Đức', 'Nguyễn Trung Trực'], ['Đinh Bộ Lĩnh', 'Trưng Trắc', 'Đinh Bộ Lĩnh']]) {
       const n = findNode(a, b); if (!n || !n.lit) continue; const g = n.out.filter(s => s.name === r).map(s => s.rev).sort((x, y) => { const f = s => { const q = pt(s, s.L, 0); return q.rx + q.rz; }; return f(x) - f(y); })[0]; if (!g || g.L < 44) continue;
-      const s = g.L - g.boxB - 6.4, h = pt(g, s, g.half + 2.1); if (gk(h.x, h.z) !== 3) continue; const yaw = Math.atan2(-h.rx, -h.rz), v = new BikeView(this.scene, this.mat, { model: 'con', paint: '#e8e8e6', rider: null }), m = pt(g, s - 4, g.half + 3.4); v.pose(m.x, .15, m.z, yaw + .5, .4, .08); n.police = true;
+      const s = g.L - g.boxB - 6.4, h = pt(g, s, g.half + 2.1); if (gk(h.x, h.z) !== 3) continue; const yaw = Math.atan2(-h.rx, -h.rz), v = new BikeView(this.scene, this.mat, { model: 'ex150', paint: '#e4e4e4', rider: null }), m = pt(g, s - 4, g.half + 3.4); v.pose(m.x, .15, m.z, yaw + .5, .4, .08); n.police = true;
       this.cops.push({ node: n, seg: g, s, hx: h.x, hz: h.z, x: h.x, z: h.z, rx: h.rx, rz: h.rz, yaw, st: 'idle', t: 0, cool: 4, view: new WalkView(this.scene, this.mat, POLICE) });
     }
   }

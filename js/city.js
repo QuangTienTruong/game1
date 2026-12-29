@@ -2,7 +2,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { Builder, M, rng } from './geo.js';
 import { swayDepth } from './render.js';
-import { bikeGeo, parkBike, MODELS } from './actors.js';
+import { MODELS, SCALE } from './actors.js';
+import { xeDau } from './anh.js';
 import * as BR from './bridge.js';
 import * as SP from './spans.js';
 import * as CV from './civic.js';
@@ -209,7 +210,7 @@ const MODEL = { ...LM.MODELS_, ...CV.MODELS_,
     for (let f = 1; f < fl; f++) b.box(0, f * 3.3 - .1, -.6, L, .22, 3, W);
     for (let i = 0; i <= n; i++) { const px = -L / 2 + i * L / n; b.box(px, .2, .7, .4, fl * 3.3 - .2, .4, W); if (i < n) { const m = px + L / n / 2; for (let f = 0; f < fl; f++) { b.box(m, f * 3.3 + 2.7, .7, L / n - .4, .5, .3, W); if (f) b.box(m, f * 3.3 + .15, .7, L / n - .4, .7, .1, '#5d8a78'); b.box(m, f * 3.3 + .25, -1.45, 1.1, 2.1, .12, i % 3 ? '#4f8a7a' : '#6b4a34', M.WOOD); } } }
     const H = fl * 3.3; b.box(0, 0, .2, 6.4, H + 2.6, 3.2, Y, M.WALL); b.box(0, H + 2, .2, 7, .3, 3.8, W); b.push(0, H + 2.3, .2, Math.PI / 2); b.prism(0, 0, 0, 3.8, 1.9, 7, it.roof || '#b8442f'); b.pop(); b.box(0, .2, 1.82, 2.6, 2.8, .1, '#4a3230', M.WOOD); sign(b, it.name.toUpperCase(), 0, H - 1.5, 1.86, 6, 1, '#b9281e', '#ffe27a', '#ffe27a'); b.box(0, H + .1, 1.84, 1.6, 1.6, .1, W); b.box(0, H + .9, 1.92, .08, .6, .06, '#222'); b.box(.2, H + .85, 1.92, .45, .08, .06, '#222'); b.pop();
-    flag(b, 3, -5); const s = (it.w / 2 - 4.2), k = Math.max(1, Math.round(s / 6)); for (let i = 0; i < k; i++) { mural(b, -4.2 - s / k * (i + .5), s / k, i * 2 + 1); mural(b, 4.2 + s / k * (i + .5), s / k, i * 2); } mushrooms(b, 5.35, 1.0); if (it.w > 27) { mushrooms(b, -5.6, 1.0, 1); b.push(-8.6, 0, 1.9, .5); const g = bikeGeo('ga', '#8c4a2a'); parkBike(b, g, .3); b.pop(); } gate(b, 8, it.name.replace(/^Trường (THPT|THCS|Tiểu học)/, 'Trường').toUpperCase()); for (const x of [-it.w / 2 + 4, it.w / 2 - 4]) tree(x, -6, 'round', 1.1); if (it.w > 34) tree(-9, -5, 'pink');
+    flag(b, 3, -5); const s = (it.w / 2 - 4.2), k = Math.max(1, Math.round(s / 6)); for (let i = 0; i < k; i++) { mural(b, -4.2 - s / k * (i + .5), s / k, i * 2 + 1); mural(b, 4.2 + s / k * (i + .5), s / k, i * 2); } mushrooms(b, 5.35, 1.0); if (it.w > 27) { mushrooms(b, -5.6, 1.0, 1); b.push(-8.6, 0, 1.9, .5); dauXe(b, 'lead', '#a81f2a'); b.pop(); } gate(b, 8, it.name.replace(/^Trường (THPT|THCS|Tiểu học)/, 'Trường').toUpperCase()); for (const x of [-it.w / 2 + 4, it.w / 2 - 4]) tree(x, -6, 'round', 1.1); if (it.w > 34) tree(-9, -5, 'pink');
   },
   hospital(b, it) { // khối nhà trắng nhiều tầng, sảnh cấp cứu, xe cứu thương
     const W = '#f1f3ee', G = it.c || '#3f9a8c', L = it.w - 6, fl = it.fl || 4, d = it.d - 13; yard(b, it.w, it.d, '#a9a6a4', M.PAVER); b.push(0, 0, -12); b.box(0, 0, -d / 2, L, fl * 3, d, W, M.WALL); for (let f = 0; f < fl; f++) b.box(0, f * 3 + 2.7, .05, L + .2, .3, .3, G); windows(b, -L / 2 + .6, -3.6, 3.75, fl - 1, .02, '#5a8ca4', '#dfe6e4'); windows(b, 3.6, L / 2 - .6, 3.75, fl - 1, .02, '#5a8ca4', '#dfe6e4');
@@ -362,12 +363,13 @@ function colliders(it, x, z, ry, K = 1) { // khối chắn theo từng kiểu c�
 /* ---------- dựng từng ô ---------- */
 const CARTS = [['BÁNH MÌ', '#c8412f'], ['NƯỚC MÍA', '#3f9a4a'], ['CÁ VIÊN', '#d8512a'], ['BÁNH GIÁ', '#d08a2a'], ['KẸO DỪA', '#2f9a5f'], ['XÔI', '#7a3f8c'], ['CHÈ', '#e58fb0'], ['TRÀ ĐÁ', '#2f7fb8']], WL = '#d9d4c6', YL = '#d9a53a';
 const strip = (b, g, s0, s1, off, w, c, y = .024, m = M.PLAIN) => { if (SP.inSpan(g, (s0 + s1) / 2) && y > .1) return; const up = SP.inSpan(g, s0) || SP.inSpan(g, s1), n = Math.max(1, Math.ceil((s1 - s0) / (up ? 2 : 4))); let a = pos(g, s0, off, {}); a.y = up ? SP.liftS(g, s0) + .014 : 0; for (let i = 1; i <= n; i++) { const S1 = s0 + (s1 - s0) * i / n, e = pos(g, S1, off, {}), h = w / 2; e.y = up ? SP.liftS(g, S1) + .014 : 0; b.poly([[a.x - a.rx * h, a.z - a.rz * h, a.y], [e.x - e.rx * h, e.z - e.rz * h, e.y], [e.x + e.rx * h, e.z + e.rz * h, e.y], [a.x + a.rx * h, a.z + a.rz * h, a.y]].reverse(), y, y, c, m); a = e; } };
+const dauXe = (b, id, c) => (b.xe ||= []).push([id, c, b.mat.clone().scale(new THREE.Vector3(SCALE, SCALE, SCALE))]);
 const PROP = {
   cabinet(b) { b.box(0, 0, 0, 1.1, .3, .62, '#3f4046'); b.box(0, .3, 0, 1, 1.55, .55, '#a9aca8', M.WALL); b.box(0, 1.84, 0, 1.12, .1, .66, '#8f928f'); b.box(0, .45, .285, .02, 1.3, .02, '#55575c'); for (let i = 0; i < 5; i++) for (const s of [-1, 1]) b.box(s * .25, 1.35 + i * .07, .28, .3, .025, .02, '#6c6e70'); for (let i = 0; i < 6; i++) b.limb(-.3 + i * .1, .75 + (i % 2) * .3, .285, -.2 + i * .1, .75 + ((i + 1) % 2) * .3, .285, .022, .022, '#a8302a'); },
   barrier(b) { for (const x of [-.95, .95]) { for (let i = 0; i < 4; i++) b.limb(x, .1 + i * .27, 0, x, .37 + i * .27, 0, .035, .035, i % 2 ? '#e8e4da' : '#c23222'); b.limb(x, .05, -.35, x, .05, .35, .035, .035, '#c23222'); } for (const y of [.3, 1.15]) for (let i = 0; i < 6; i++) b.limb(-.95 + i * .317, y, 0, -.633 + i * .317, y, 0, .035, .035, i % 2 ? '#e8e4da' : '#c23222'); for (let i = 1; i < 6; i++) b.limb(-.95 + i * .317, .3, 0, -.95 + i * .317, 1.15, 0, .018, .018, '#d8d2c4'); },
   bin(b) { for (const [x, c] of [[-.32, '#2f8a4a'], [.32, '#d08a2a']]) { b.rbox(x, .12, 0, .52, .82, .55, .06, c); b.rbox(x, .92, .02, .58, .12, .62, .05, '#26282e'); b.box(x, .5, .285, .22, .22, .02, '#f0ece0'); } },
   crates(b) { for (const [x, y, z, c] of [[0, 0, 0, '#a83228'], [0, .34, 0, '#3f56a8'], [.66, 0, .1, '#3f56a8']]) { b.box(x, y, z, .56, .32, .42, c); b.box(x, y + .29, z, .48, .04, .34, '#2a2528'); for (let i = 0; i < 3; i++) for (const h of [.06, .18]) b.box(x - .17 + i * .17, y + h, z + .212, .1, .07, .01, '#26202a'); } for (let i = 0; i < 5; i++) b.cyl(-.15 + (i % 3) * .15, .5, -.08 + (i > 2 ? .15 : 0), .045, .3, '#6a4a2a', 0, .6, 7); },
-  bikes(b) { for (let i = 0; i < 3; i++) { const m = pick(MODELS), g = bikeGeo(m.id, pick(m.paints)); b.push(-1.1 + i * 1.05, 0, .1, .25 + R() * .15); parkBike(b, g); b.pop(); } },
+  bikes(b) { for (let i = 0; i < 3; i++) { const m = pick(MODELS), c = pick(m.paints); b.push(-1.1 + i * 1.05, 0, .1, .25 + R() * .15); dauXe(b, m.id, c); b.pop(); } },
   bollard(b) { for (const x of [-1, 0, 1]) { b.rbox(x, 0, 0, .34, .75, .34, .04, '#c98a2a'); for (let i = 0; i < 3; i++) b.box(x, .1 + i * .22, 0, .35, .09, .35, '#26242a'); b.rbox(x, .74, 0, .42, .18, .42, .06, '#b8573a'); } },
   mushroom(b) { mushrooms(b, 0, 0); },
   pots(b) { for (let i = 0; i < 4; i++) { const x = -1.1 + i * .72, c = pick(['#a8563a', '#d8d2c4', '#3f6a8c', '#8a4a34']); b.cyl(x, 0, 0, .19, .34, c, 0, 1.3, 10); b.cyl(x, .32, 0, .26, .05, tone(c, 1.15), 0, 1, 10); if (i % 2) { b.limb(x, .35, 0, x + .08, .8, 0, .04, .03, TRUNK, M.BARK); for (let k = 0; k < 5; k++) b.blob(x + (R() - .5) * .4, .85 + R() * .3, (R() - .5) * .4, .2, .16, .2, pick(LEAFS), M.LEAF); } else { for (let k = 0; k < 9; k++) { const a = k * .7; b.tube(x, .32, 0, x + Math.cos(a) * .24, .7 + R() * .35, Math.sin(a) * .24, .035, pick(['#4f8a3a', '#6fa043']), 0, .2, 4); } if (i) for (let k = 0; k < 4; k++) b.blob(x + (R() - .5) * .3, .95 + R() * .1, (R() - .5) * .3, .06, .05, .06, pick(['#e0382c', '#f0b323', '#e76a9c'])); } } },
@@ -420,12 +422,13 @@ let group, matS, matM, DEP; const live = new Map(), queue = [];
 function buildChunk(k) {
   const L = chunks.get(k), b = cur = new Builder(), [i, j] = k.split(',').map(Number); let h = 0; for (const it of L) { R = rng((i * 7919 + j * 104729 + h++ * 31) | 0); DRAW[it.k](b, it); }
   const g = new THREE.Group(); if (b.p.length) { const m = new THREE.Mesh(b.build(), matS); m.castShadow = m.receiveShadow = true; m.customDepthMaterial = DEP ||= swayDepth(); g.add(m); }
+  for (const [id, c, m] of b.xe || []) g.add(xeDau(id, c, MODELS.find(k => k.id === id).paints[0] === c, m));
   if (b.sp) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(b.sp, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(b.sn, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(b.su, 2)); const m = new THREE.Mesh(q, matM); m.receiveShadow = true; g.add(m); } group.add(g); live.set(k, g);
 }
 // giữ các ô trong tầm nhìn, dựng tối đa vài ô mỗi khung hình
 export function stream(x, z, all, Rk = 104) {
   const a = Math.floor(x / CH), c = Math.floor(z / CH), n = Math.ceil(Rk / CH) + 1; let best = null, bd = 1e9;
-  for (const [k, g] of live) { const [i, j] = k.split(',').map(Number); if (Math.hypot((i + .5) * CH - x, (j + .5) * CH - z) > Rk + 50) { for (const m of g.children) m.geometry.dispose(); group.remove(g); live.delete(k); } }
+  for (const [k, g] of live) { const [i, j] = k.split(',').map(Number); if (Math.hypot((i + .5) * CH - x, (j + .5) * CH - z) > Rk + 50) { for (const m of g.children) if (m.matrixAutoUpdate) m.geometry.dispose(); group.remove(g); live.delete(k); } }
   for (let i = a - n; i <= a + n; i++) for (let j = c - n; j <= c + n; j++) { const k = i + ',' + j; if (live.has(k) || !chunks.has(k)) continue; const d = Math.hypot((i + .5) * CH - x, (j + .5) * CH - z); if (d > Rk) continue; if (all) buildChunk(k); else if (d < bd) { bd = d; best = k; } }
   if (best) buildChunk(best);
 }

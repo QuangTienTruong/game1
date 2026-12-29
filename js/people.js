@@ -2,7 +2,7 @@
 // Mỗi nơi có một "vở": danh sách vai với chỗ đứng (u ngang, v tính từ cổng ra đường là dương), trang phục, động tác, đồ cầm tay.
 import * as THREE from '../vendor/three.module.min.js';
 import { Builder, M } from './geo.js';
-import { WalkView } from './actors.js';
+import { WalkView, CAO } from './actors.js';
 import { kind, hitAt } from './net.js';
 import { lift } from './spans.js';
 import { places } from './city.js';
@@ -102,11 +102,11 @@ const cast = (p, h) => (CAST[p.t] || small)(p, h);
 
 /* ---------- diễn viên ---------- */
 class Actor {
-  constructor(scene, mat) { this.v = new WalkView(scene, mat, FOLK[0]); const m = () => { const k = new THREE.Mesh(undefined, mat); k.castShadow = k.receiveShadow = true; k.visible = false; return k; }; this.h = m(); this.h.position.set(.005, -.27, .02); this.v.fR.add(this.h); this.gr = m(); scene.add(this.gr); this.g = this.v.g; this.free(); }
+  constructor(scene, mat) { this.v = new WalkView(scene, mat, FOLK[0]); const m = () => { const k = new THREE.Mesh(undefined, mat); k.castShadow = k.receiveShadow = true; k.visible = false; return k; }; this.h = m(); this.h.position.set(.005, -.27, .02); this.v.gR.add(this.h); this.gr = m(); scene.add(this.gr); this.g = this.v.g; this.free(); }
   free() { this.site = this.sitter = null; this.g.visible = this.gr.visible = this.h.visible = false; this.x = this.z = 1e6; if (this.pa) { this.pa.free(); this.pa = null; } this.v.life(null); }
   put(site, ro, x, z, pa) {
-    const [o, , , deg, act, e] = ro; this.site = site; this.v.set(o); this.v.yaw = null; this.x = this.hx = x; this.z = this.hz = z; this.fy = site.p.ry + deg * Math.PI / 180; this.yaw = this.fy; this.act = act; this.e = e; this.f = e.f ?? rnd(0, 6); this.k = e.k || 1; this.g.scale.set(1.1 * this.k, 1.17 * this.k, 1.1 * this.k); this.g.visible = true; this.wait = rnd(0, 2); this.tx = null; this.T = 0; this.talk = rnd(2, 14); this.v.k = 0;
-    this.h.visible = !!e.h; if (e.h) { this.h.geometry = prop(e.h); this.h.position.y = -.27; } const gp = e.wheel ? 'xelan' : e.g; this.gr.visible = !!gp; if (gp) this.gr.geometry = prop(gp); this.gr.scale.setScalar(gp === 'xelan' ? 1.15 : 1.05); this.fl = 0; if (pa) { this.pa = pa; pa.site = site; pa.v.set(e.wheel); pa.g.visible = true; pa.g.scale.set(1.1, 1.17, 1.1); pa.v.yaw = null; pa.h.visible = pa.gr.visible = false; pa.sitter = this; }
+    const [o, , , deg, act, e] = ro; this.site = site; this.v.set(o); this.v.yaw = null; this.x = this.hx = x; this.z = this.hz = z; this.fy = site.p.ry + deg * Math.PI / 180; this.yaw = this.fy; this.act = act; this.e = e; this.f = e.f ?? rnd(0, 6); this.k = e.k || 1; this.g.scale.set(1.1 * this.k, CAO * this.k, 1.1 * this.k); this.g.visible = true; this.wait = rnd(0, 2); this.tx = null; this.T = 0; this.talk = rnd(2, 14); this.v.k = 0;
+    this.h.visible = !!e.h; if (e.h) { this.h.geometry = prop(e.h); this.h.position.y = -.27; } const gp = e.wheel ? 'xelan' : e.g; this.gr.visible = !!gp; if (gp) this.gr.geometry = prop(gp); this.gr.scale.setScalar(gp === 'xelan' ? 1.15 : 1.05); this.fl = 0; if (pa) { this.pa = pa; pa.site = site; pa.v.set(e.wheel); pa.g.visible = true; pa.g.scale.set(1.1, CAO, 1.1); pa.v.yaw = null; pa.h.visible = pa.gr.visible = false; pa.sitter = this; }
   }
   ok(x, z) { const k = kind(x, z); return k !== 1 && k !== 2 && !hitAt(x, z, .3); }
   update(dt, t, pl, say) {

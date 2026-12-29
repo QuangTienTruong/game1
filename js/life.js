@@ -55,7 +55,7 @@ class Pet { // chó hoặc mèo dạo quanh một góc vỉa hè
 export class Life {
   constructor(scene, mat, sites, say, small) {
     this.sites = sites; this.say = say; this.birds = []; this.pets = []; this.site = null; this.t = 0; this.skyT = 14;
-    for (let i = 0; i < (small ? 12 : 22); i++) { const m = new THREE.Mesh(bird(DOVES[0], 'stand', 0), mat); m.castShadow = true; m.visible = false; m.scale.setScalar(1.05); scene.add(m); this.birds.push({ m, c: DOVES[i % 7 > 4 ? 0 : i % 5], st: 'off', t: 0, x: 0, y: 0, z: 0, yaw: 0, ph: Math.random() * 6 }); }
+    for (let i = 0; i < (small ? 12 : 22); i++) { const m = new THREE.Mesh(bird(DOVES[0], 'stand', 0), mat); m.castShadow = true; m.visible = false; m.scale.setScalar(.66); scene.add(m); this.birds.push({ m, c: DOVES[i % 7 > 4 ? 0 : i % 5], st: 'off', t: 0, x: 0, y: 0, z: 0, yaw: 0, ph: Math.random() * 6 }); }
     for (let i = 0; i < (small ? 4 : 7); i++) this.pets.push(new Pet(scene, mat, i % 2 === 1, i >> 1));
     this.sky = Array.from({ length: 6 }, (_, i) => { const m = new THREE.Mesh(bird(EGRET, 'up', 1), mat); m.castShadow = true; m.visible = false; m.scale.setScalar(1.7); scene.add(m); return { m, i }; });
   }

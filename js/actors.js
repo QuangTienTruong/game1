@@ -3,8 +3,8 @@ import * as THREE from '../vendor/three.module.min.js';
 import { U } from './render.js';
 import { Builder, M } from './geo.js';
 import { gearLook } from './gear.js';
-import { head, trunk, upperArm, foreArm, hand, thigh, shin, foot, wear, SKIN } from './body.js';
-import { XE, isXe, xeGeo } from './xe.js';
+import { ArtCar } from './anh.js';
+import { Fig } from './nguoi.js';
 
 export const BRANDS = [ // hãng xe công nghệ hư cấu
   { id: 'dua', name: 'Dừa', c: '#2fae4e', d: '#1f7f3a', i: '#f4f7e6' },
@@ -14,92 +14,21 @@ export const BRANDS = [ // hãng xe công nghệ hư cấu
   { id: 'xoai', name: 'Xoài', c: '#f0b323', d: '#b87f12', i: '#5a3512' },
   { id: 'man', name: 'Mận', c: '#8a4fb0', d: '#633681', i: '#f0dcff', duo: 1 },
 ];
-// thêm mẫu mới thì thêm vào cuối danh sách phụ, xem newBody
+// bảy mẫu xe máy vẽ sẵn. Tên trong game là tên hư cấu; màu đầu tiên là màu của hình gốc. y: mặt yên, s: xe tay ga có sàn để chân
 export const MODELS = [
-  { id: 'so', name: 'Xe số', paints: ['#b3202a', '#1f4f9c', '#2a2a30', '#1f7f5a', '#c9ccd2', '#d8702a'] },
-  { id: 'co', name: 'Xe số cổ', paints: ['#5fae9c', '#e3c25a', '#b9402f', '#3a6fa8', '#d9d2bd', '#4a7f4a'] },
-  { id: 'ga', name: 'Tay ga', paints: ['#2a5fb8', '#c4282f', '#e8e8e6', '#33343c', '#8b8f98', '#d98a2a'] },
-  { id: 'y', name: 'Ga kiểu Ý', paints: ['#7fd0b4', '#e8c43c', '#f0e7d2', '#d4553c', '#e79ab4', '#4a9fc4'] },
-  { id: 'sh', name: 'Ga bánh lớn', paints: ['#f0eee6', '#2a2c34', '#b3202a', '#3a4f6b', '#8f9a94', '#6b4a3a'] },
-  { id: 'gt', name: 'Ga thể thao', paints: ['#d8261c', '#1f5fd0', '#26272e', '#f0f0ea', '#f08a1c', '#3fa85a'] },
-  { id: 'dien', name: 'Xe máy điện', paints: ['#e9edf0', '#35b8a8', '#f0c232', '#e8607a', '#4a6fd8', '#2c2f38'] },
-  { id: 'ex', name: 'Côn tay phố', paints: ['#1f5fd0', '#d8261c', '#26272e', '#f0f0ea', '#2fa35a', '#f0a51c'] },
-  { id: 'pkl', name: 'Phân khối lớn', paints: ['#3fae3a', '#d8261c', '#1f2026', '#2456c8', '#f0f0ea', '#f07a1c'] },
-  { id: 'con', name: 'Tay côn', paints: ['#1f1f26', '#c4282f', '#e06a1f', '#2456a8', '#5a8f2f', '#9aa0a8'] },
-  ...XE,
+  { id: 'vision', name: 'Tầm Nhìn 125', kind: 'Tay ga', y: .8, s: 1, paints: ['#a3262c', '#e9e7e0', '#2a2d35', '#5f83a8', '#d9b9a8', '#3c5a4c'] },
+  { id: 'lead', name: 'Đầu Tàu 125', kind: 'Tay ga', y: .79, s: 1, paints: ['#cdb795', '#e9e7e0', '#a81f2a', '#33353d', '#7d93b0', '#8fae9a'] },
+  { id: 'sh150', name: 'Quý Phái 150', kind: 'Tay ga', y: .84, s: 1, paints: ['#dfe5ea', '#25272e', '#a81f2a', '#5f676f', '#2c4668', '#6a5140'] },
+  { id: 'ab', name: 'Lưỡi Gió 125', kind: 'Tay ga', y: .82, s: 1, paints: ['#b4302f', '#2f3440', '#2a5fc0', '#dcdcd8', '#4f9a52', '#e07a1f'] },
+  { id: 'wave', name: 'Sóng 110', kind: 'Xe số', y: .8, paints: ['#33609c', '#b3202a', '#e0e0da', '#26282f', '#1f7f5a', '#8d9299'] },
+  { id: 'sirius', name: 'Sao Khuya 110', kind: 'Xe số', y: .82, paints: ['#b4302f', '#26262d', '#2459b8', '#dcdcd8', '#e8842a', '#7a7f88'] },
+  { id: 'ex150', name: 'Hứng Khởi 150', kind: 'Côn tay', y: .82, paints: ['#3a48a8', '#c4282f', '#22232a', '#e4e4e4', '#2fa29a', '#e7a21a'] },
 ];
-const DK = '#1d1c22', GR = '#8f949e', SV = '#cdd2da', SK = SKIN;
-
-const bikes = new Map();
-export function bikeGeo(model, paint) {
-  const key = model + paint; if (bikes.has(key)) return bikes.get(key); if (isXe(model)) { const g = xeGeo(model, paint); bikes.set(key, g); return g; }
-  const b = new Builder(true), f = new Builder(true), C = paint, D = shade(paint, .62), H = tint(paint, .45), G = M.GLOSS, sc = /^(ga|y|sh|gt|dien)$/.test(model), old = !/^(sh|gt|dien|ex|pkl)$/.test(model), ev = model === 'dien', r = wheelR(model), fat = model === 'pkl' ? 1.5 : model === 'ex' || model === 'gt' ? 1.15 : 1, BK = '#1b1b21', CR = '#aab0ba';
-  const wheel = new Builder(true); { const g = wheel, n = sc || !old ? 5 : 9; g.tyre(0, 0, 0, r * .86, '#141318'); if (fat > 1) for (const e of [-1, 1]) g.tyre(e * .03 * fat, 0, 0, r * .85, '#1c1b21'); g.ring(0, 0, 0, r * .72, .5, model === 'pkl' ? C : SV); for (let i = 0; i < n; i++) { const a = i * 6.283 / n; g.tube(0, 0, 0, 0, Math.cos(a) * r * .7, Math.sin(a) * r * .7, n === 5 ? .032 : .012, n === 5 ? CR : SV, 0, 1, 4); } g.tube(-.075, 0, 0, .075, 0, 0, ev ? .13 : .07, ev ? '#5a5f68' : GR, 0, 1, 8); g.tube(.05, 0, 0, .065, 0, 0, r * .4, '#7d828c', 0, 1, 12); g.box(0, r * .84, 0, .09 * fat, .03, .07, '#34333a'); }
-  // khung sườn, máy, ống xả, giảm xóc
-  b.limb(-.1, r, -.62, -.1, .4, 0, .034, .034, BK); b.limb(.1, r, -.62, .1, .4, 0, .034, .034, BK); if (!ev) { b.limb(.15, .33, -.88, .15, .27, -.3, .062, .05, '#33343c'); b.limb(.15, .27, -.3, .1, .25, .06, .035, .03, CR); b.rbox(.19, .29, -.72, .03, .07, .3, .012, SV); }
-  for (const s of [-1, 1]) { b.limb(s * .115, r + .02, -.6, s * .12, .7, -.5, .022, .022, SV); for (let i = 0; i < 3; i++) b.ring(s * .117, r + .12 + i * .07, -.575 + i * .02, .034, .5, '#d8412f'); }
-  b.rbox(0, .56, -.86, .1, .05, .36, .02, BK, 0, .35); b.rbox(0, .76, -.93, .2, .09, .08, .03, '#ff2f22', M.LAMP, -.2); for (const s of [-1, 1]) { b.blob(s * .13, .74, -.92, .035, .03, .04, '#ff9a2c', M.LAMP); b.limb(s * .2, .4, -.12, s * .27, .39, -.12, .018, .018, BK); }
-  b.rbox(0, .44, -1.03, .21, .17, .025, .01, '#f4f4ee', 0, .2); for (const [x, y] of [[-.05, .56], [.035, .56], [-.05, .49], [.0, .49], [.05, .49]]) b.box(x, y - .02, -1.048, .03, .045, .012, '#26262c');
-  b.limb(-.14, .26, -.05, -.2, .02, -.12, .014, .014, GR);
-  // biển số có khung, chắn bùn, đèn hậu, gác chân, phanh, tem xe
-  b.rbox(0, .425, -1.022, .24, .2, .02, .01, '#4a4d55', 0, .2); b.limb(0, .62, -.98, 0, .47, -1.02, .02, .02, BK); for (const s of [-1, 1]) { b.rbox(s * .06, .775, -.965, .05, .05, .02, .01, '#ff7a5a', M.LAMP, -.2); b.limb(s * .16, .3, .1, s * .28, .3, .12, .02, .026, '#26262c'); } b.tube(-.075, r, -.62, -.09, r, -.62, r * .5, '#aeb4be', 0, 1, 14); b.tube(-.09, r, -.62, -.095, r, -.62, r * .2, '#5a5f68', 0, 1, 10); if (!ev) b.limb(.17, .345, -.86, .17, .345, -.93, .045, .05, '#c9ced6');
-  if (!sc) { b.rbox(-.13, .27, -.3, .03, .1, .6, .015, '#2c2d34'); b.rbox(-.148, .3, -.3, .01, .03, .5, .004, SV); for (let i = 0; i < 4; i++) b.tube(-.1, .27 + i * .035, .12, .1, .27 + i * .035, .12, .1 - i * .01, i % 2 ? '#5f646e' : '#a4a9b3', 0, 1, 10); }
-  if (!old) newBody(b, model, C, D, H, G, BK, CR);
-  else if (sc) { const y = model === 'y', w = y ? .215 : .165, S = y ? '#7a4a2a' : '#202026';
-    b.blob(0, .57, -.5, w, .19, .44, C, G, true); b.rbox(0, .5, -.42, w * 2.02, .07, .62, .03, H, G); b.blob(0, .43, -.5, w * .94, .12, .36, y ? C : D, 0, true); for (const s of [-1, 1]) { b.rbox(s * w * .985, .56, -.6, .02, .035, .34, .01, y ? SV : '#e8e8e6', 0, .18); b.rbox(s * w * .97, .47, -.34, .025, .05, .2, .01, D, 0, -.1); b.blob(s * w * .99, .6, -.4, .012, .022, .035, y ? '#f4e6c0' : '#d8412f'); b.rbox(s * (y ? .2 : .16), .48, .41, .035, .2, .03, .01, H, G, -.28); } b.rbox(0, .66, .455, .09, .035, .03, .01, SV, 0, -.28); b.limb(-.1, .62, .3, .1, .62, .3, .012, .012, SV);
-    b.rbox(0, .27, .08, .32, .07, .5, .03, y ? '#cbb89a' : '#2c2c34'); b.rbox(0, .2, -.2, .26, .2, .46, .07, '#34343c'); b.rbox(0, .32, .06, .2, .14, .4, .05, y ? C : D, y ? G : 0);
-    b.rbox(0, .34, .4, y ? .47 : .38, .56, .12, .055, C, G, -.28); b.rbox(0, .4, .455, .1, .4, .1, .04, y ? H : D, G, -.28); b.rbox(0, .46, .34, y ? .38 : .3, .36, .05, .02, y ? '#b9a488' : BK, 0, -.28); for (const s of [-1, 1]) b.rbox(s * (y ? .19 : .15), .6, .37, .06, .05, .08, .02, '#ff9a2c', M.LAMP, -.28);
-    b.rbox(0, .73, -.24, .26, .1, .42, .045, S); b.rbox(0, .77, -.6, .25, .1, .42, .045, S); b.limb(-.11, .84, -.82, .11, .84, -.82, .022, .022, y ? SV : BK); for (const s of [-1, 1]) b.limb(s * .11, .84, -.82, s * .11, .76, -.62, .02, .02, y ? SV : BK);
-  } else if (model === 'con') {
-    b.rbox(0, .66, .12, .28, .24, .52, .11, C, G, -.14); b.rbox(0, .82, .1, .1, .06, .34, .03, H, G, -.14); b.rbox(0, .28, .02, .24, .32, .36, .06, '#3c3d46'); for (let i = 0; i < 4; i++) b.rbox(0, .34 + i * .06, .04, .29, .025, .3, .01, SV); b.limb(0, .84, .46, 0, .4, .22, .045, .04, BK); b.limb(0, .4, .22, 0, .28, -.2, .04, .035, BK); b.rbox(0, .72, -.34, .25, .1, .52, .045, DK, 0, .06); b.rbox(0, .77, -.72, .19, .14, .4, .055, C, G, .3); b.rbox(0, .54, -.36, .22, .16, .34, .06, D); for (const s of [-1, 1]) { b.rbox(s * .15, .5, .26, .06, .26, .28, .03, C, G, -.2); b.rbox(s * .183, .58, .24, .012, .05, .22, .005, H, G, -.4); b.rbox(s * .146, .74, .12, .012, .06, .26, .005, '#f4f0e4', 0, -.2); b.limb(s * .1, .55, .2, s * .13, .3, -.2, .02, .02, BK); } b.cyl(0, .88, .14, .035, .02, SV, 0, 1, 10); b.limb(.15, .36, .2, .17, .28, -.1, .032, .032, CR);
-  } else { const co = model === 'co';
-    b.limb(0, .84, .46, 0, .42, .14, .06, .055, C, G); b.limb(0, .42, .14, 0, .6, -.46, .06, .07, C, G); b.rbox(0, .23, .05, .2, .2, .36, .05, '#8a8e98'); b.tube(-.13, .33, .06, .13, .33, .06, .08, SV, 0, 1, 10); b.rbox(0, .46, -.42, .22, .2, .68, .09, C, G); b.rbox(0, .52, -.4, .235, .05, .6, .02, co ? '#efe8d6' : D); b.rbox(0, .66, -.3, .25, .1, .5, .045, co ? '#5a3828' : DK); b.rbox(0, .69, -.64, .24, .1, .3, .045, co ? '#5a3828' : DK);
-    b.rbox(0, .3, .36, co ? .42 : .34, .5, .09, .04, co ? '#efe8d6' : C, G, -.3); if (!co) b.rbox(0, .36, .41, .12, .36, .06, .025, H, G, -.3); for (const s of [-1, 1]) { b.limb(s * .05, .74, .4, s * .055, .47, .16, .012, .012, H); b.rbox(s * .118, .57, -.5, .014, .035, .24, .005, co ? '#c8322a' : '#f4f0e4', 0, .1); b.rbox(s * (co ? .19 : .15), .34, .41, .03, .3, .02, .01, D, 0, -.3); b.rbox(s * .125, .5, -.42, .02, .06, .4, .008, SV); b.limb(s * .12, .78, -.86, s * .12, .74, -.56, .017, .017, SV); } b.limb(-.12, .78, -.86, .12, .78, -.86, .017, .017, SV);
-  }
-  // phần trước xoay theo cổ lái, gốc tại (0,0,.6)
-  for (const s of [-.095, .095]) { f.limb(s, r, 0, s * .9, .84, -.17, .03, .034, SV); f.limb(s, r + .02, .01, s, r + .22, -.05, .042, .04, BK); }
-  f.tube(.07, r, 0, .085, r, 0, r * .52, '#b4bac4', 0, 1, 14); f.tube(.085, r, 0, .09, r, 0, r * .22, '#5a5f68', 0, 1, 10); f.rbox(.1, r + .06, -.07, .04, .1, .07, .015, '#c8322a'); f.rbox(0, 1.0, -.2, .16, .05, .1, .02, BK); f.rbox(0, 1.045, -.21, .12, .012, .07, .004, '#8fd0f0', M.GLOW, .3); f.limb(.24, 1.01, -.28, .1, .8, -.05, .009, .009, BK); f.limb(-.24, 1.01, -.28, -.1, .8, -.05, .009, .009, BK); for (const s of [-1, 1]) f.blob(s * .15, .86, -.06, .035, .03, .035, '#ff9a2c', M.LAMP);
-  f.rbox(0, r * 1.78, -.02, .15, .06, .5, .028, C, G, .08); f.limb(0, .8, -.15, 0, 1.0, -.22, .045, .045, BK);
-  f.limb(-.32, 1.0, -.31, 0, 1.03, -.24, .022, .022, BK); f.limb(.32, 1.0, -.31, 0, 1.03, -.24, .022, .022, BK); for (const s of [-1, 1]) { f.limb(s * .27, 1.005, -.3, s * .36, 1, -.33, .032, .032, '#121216'); f.limb(s * .26, 1.02, -.26, s * .34, .985, -.23, .01, .01, SV); f.limb(s * .22, 1.03, -.27, s * .31, 1.24, -.27, .012, .012, BK); f.rbox(s * .335, 1.21, -.27, .12, .08, .025, .012, BK); f.rbox(s * .335, 1.22, -.284, .1, .06, .012, .005, '#9fb6c6'); }
-  if (model === 'pkl') { f.limb(-.2, .98, -.2, .2, .98, -.2, .025, .025, BK); } else if (!old) newFace(f, model, C, D, H, G, BK, r);
-  else { f.rbox(0, .84, -.13, sc ? .29 : .23, .22, .18, .08, sc || model === 'so' ? C : '#33343c', G); if (model === 'co' || model === 'y') { f.tube(0, .95, -.1, 0, .95, 0, .1, SV, 0, 1, 12); f.tube(0, .95, -.02, 0, .95, .01, .085, '#fff2c8', M.LAMP, 1, 12); } else f.rbox(0, .87, -.04, .17, .1, .03, .02, '#fff2c8', M.LAMP, -.2); }
-  const g = { body: b.build(), front: f.build(), wheel: wheel.build(), r }; bikes.set(key, g); return g;
-}
-const wheelR = m => ({ y: .27, ga: .3, dien: .28, gt: .3, sh: .345, pkl: .34, ex: .325 })[m] || .325;
-// thân các mẫu xe đời mới
-function newBody(b, m, C, D, H, G, BK, CR) {
-  const L = (z) => { for (const s of [-1, 1]) b.rbox(s * .09, .75, z, .1, .04, .05, .01, '#ff2f22', M.LAMP); }, ST = '#202026';
-  if (m === 'sh') { // tay ga bánh lớn, dáng cao, sàn phẳng
-    b.rbox(0, .46, -.52, .34, .3, .74, .07, C, G); b.rbox(0, .42, -.5, .36, .08, .6, .02, D); for (const s of [-1, 1]) { b.box(s * .176, .66, -.52, .012, .03, .5, '#d5dae0'); b.box(s * .176, .54, -.75, .012, .08, .1, D); } b.rbox(0, .28, .06, .34, .08, .52, .02, '#2c2c34'); b.rbox(0, .36, .06, .26, .02, .44, .01, '#8a8f98'); b.rbox(0, .2, -.2, .26, .2, .44, .04, '#34343c');
-    b.rbox(0, .32, .42, .42, .62, .12, .04, C, G, -.24); b.rbox(0, .46, .485, .14, .34, .04, .02, D, 0, -.24); b.box(0, .8, .42, .3, .04, .03, '#d5dae0', 0, -.24); b.rbox(0, .4, .355, .36, .44, .04, .01, BK, 0, -.24); b.rbox(0, .76, -.24, .28, .1, .44, .03, ST); b.rbox(0, .79, -.62, .27, .1, .44, .03, ST); b.box(0, .8, -.42, .275, .012, .06, '#c8a878'); for (const s of [-1, 1]) b.tube(s * .13, .78, -.62, s * .12, .9, -.92, .02, '#c9ced6', 0, 1, 4); b.box(0, .89, -.92, .28, .03, .05, '#c9ced6'); L(-.93);
-  } else if (m === 'gt') { // tay ga thể thao, mảng xếp chéo hai màu
-    b.rbox(0, .5, -.5, .33, .22, .7, .05, C, G, .12); b.rbox(0, .44, -.46, .345, .1, .56, .02, BK, 0, .1); for (const s of [-1, 1]) { b.box(s * .174, .53, -.42, .012, .07, .42, H, G, .32); b.box(s * .176, .47, -.62, .012, .045, .26, '#f4f0e4', 0, .3); b.box(s * .16, .66, -.82, .02, .05, .3, D, 0, .28); } b.rbox(0, .28, .1, .32, .1, .4, .02, BK); b.rbox(0, .37, .04, .2, .1, .34, .02, C, G); b.rbox(0, .2, -.2, .27, .2, .46, .04, '#34343c');
-    b.rbox(0, .36, .42, .4, .5, .1, .03, BK, 0, -.3); for (const s of [-1, 1]) { b.box(s * .13, .46, .5, .17, .4, .05, C, G, -.3, 0, s * .22); b.box(s * .16, .74, .46, .16, .028, .04, '#f4fbff', M.LAMP, -.3, 0, s * .5); b.box(s * .11, .4, .53, .05, .12, .04, '#ff9a2c', M.LAMP, -.3); } b.box(0, .5, .53, .1, .22, .03, D, 0, -.3); b.rbox(0, .74, -.24, .27, .09, .42, .03, ST); b.rbox(0, .8, -.62, .25, .1, .42, .03, ST, 0, .06); b.box(0, .75, -.42, .275, .03, .03, C); L(-.92);
-  } else if (m === 'dien') { // xe điện: thân trơn, dải đèn, không ống xả
-    b.rbox(0, .42, -.5, .32, .34, .7, .06, C, G); b.box(0, .5, -.49, .33, .03, .6, D); for (const s of [-1, 1]) { b.box(s * .163, .6, -.5, .012, .035, .44, H, G); b.box(s * .166, .44, -.3, .012, .1, .14, '#35d8c0', M.LAMP); } b.rbox(0, .24, .02, .32, .14, .62, .03, '#33353e'); b.box(0, .38, .06, .27, .015, .44, '#5a5f6a');
-    b.rbox(0, .3, .42, .36, .64, .1, .04, C, G, -.2); b.box(0, .56, .475, .24, .024, .03, '#f4fbff', M.LAMP, -.2); b.box(0, .42, .48, .18, .1, .03, D, 0, -.2); b.rbox(0, .4, .36, .3, .42, .03, .01, '#3a3d47', 0, -.2); b.rbox(0, .75, -.42, .27, .1, .78, .03, '#4a4038'); b.box(0, .85, -.42, .2, .008, .6, '#6a5c50'); b.box(0, .68, -.865, .24, .03, .03, '#ff2f22', M.LAMP); L(-.88); for (const s of [-1, 1]) b.tube(s * .12, .76, -.7, s * .12, .8, -.92, .018, BK, 0, 1, 4); b.box(0, .79, -.92, .26, .03, .04, BK);
-  } else if (m === 'ex') { // côn tay phố: yếm thể thao, đuôi vểnh
-    b.rbox(0, .28, .04, .24, .28, .38, .04, '#3c3d46'); for (let i = 0; i < 4; i++) b.box(0, .32 + i * .06, .05, .29, .022, .3, '#cdd2da'); b.limb(0, .84, .46, 0, .5, .16, .06, .055, BK); b.limb(0, .5, .16, 0, .62, -.5, .055, .06, BK);
-    b.rbox(0, .5, .16, .22, .2, .46, .04, C, G, -.5); for (const s of [-1, 1]) { b.box(s * .15, .36, .28, .035, .42, .3, C, G, -.45, 0, s * .06); b.box(s * .172, .44, .26, .012, .1, .24, H, G, -.6); b.box(s * .172, .36, .22, .012, .05, .2, '#f4f0e4', 0, -.6); b.box(s * .11, .56, -.45, .05, .14, .5, BK, 0, .2); b.box(s * .115, .68, -.72, .05, .09, .42, C, G, .26); } b.rbox(0, .7, -.26, .25, .1, .44, .03, ST); b.rbox(0, .78, -.66, .22, .09, .4, .03, ST, 0, .12); b.box(0, .78, -.86, .2, .06, .16, C, G, .3); L(-.93);
-  } else { // phân khối lớn: vỏ kín, bình xăng gù, kính chắn gió
-    b.rbox(0, .26, .0, .3, .34, .5, .05, '#3a3b43'); for (const s of [-1, 1]) { b.prof([[-.1, .3], [.02, .62], [.42, .86], [.62, .74], [.5, .46], [.3, .26]], .19, .13, .3, .86, C, G); b.box(s * .185, .44, .22, .015, .12, .26, BK, 0, -.5); b.box(s * .176, .6, .3, .015, .05, .3, '#f4f0e4', 0, -.35); b.box(s * .13, .56, -.35, .05, .1, .6, BK, 0, .16); }
-    b.rbox(0, .62, .08, .3, .26, .46, .07, C, G, -.12); b.box(0, .87, .08, .12, .03, .3, H, G, -.12); b.rbox(0, .7, -.3, .27, .08, .4, .03, ST); b.rbox(0, .78, -.7, .22, .12, .46, .04, C, G, .26); b.rbox(0, .87, -.66, .16, .05, .28, .02, ST, 0, .26); L(-.93); b.rbox(.2, .4, -.66, .12, .13, .42, .03, '#aab0ba', M.GLOSS, .3); b.box(.2, .5, -.86, .08, .08, .04, '#1b1b21');
-    b.rbox(0, .72, .62, .26, .22, .22, .06, C, G, -.3); for (const s of [-1, 1]) b.box(s * .07, .78, .735, .1, .05, .05, '#f4fbff', M.LAMP, -.3, 0, s * .3); b.box(0, .98, .5, .2, .2, .02, '#5f8296', 0, -.7);
-  }
-}
-function newFace(f, m, C, D, H, G, BK, r) { // cụm đèn và đầu xe xoay theo tay lái
-  if (m === 'sh') { f.rbox(0, .86, -.14, .32, .2, .2, .05, C, G); f.rbox(0, .88, -.03, .2, .12, .04, .02, '#fff2c8', M.LAMP); f.box(0, .86, -.02, .24, .02, .03, '#d5dae0'); f.rbox(0, 1.06, -.13, .2, .1, .03, .01, '#5f8296', 0, -.5); }
-  else if (m === 'gt') { f.rbox(0, .86, -.14, .28, .17, .2, .05, BK); f.box(0, .96, -.06, .2, .1, .04, C, G, -.6); for (const s of [-1, 1]) f.box(s * .08, .88, -.03, .11, .035, .03, '#f4fbff', M.LAMP, 0, 0, s * .4); }
-  else if (m === 'dien') { f.rbox(0, .86, -.13, .24, .2, .18, .05, C, G); f.tube(0, .95, -.05, 0, .95, -.02, .085, '#26272e', 0, 1, 12); f.tube(0, .95, -.04, 0, .95, -.005, .06, '#f4fbff', M.LAMP, 1, 12); }
-  else { f.rbox(0, .84, -.12, .26, .2, .2, .05, C, G, -.2); f.box(0, 1.0, -.1, .16, .09, .04, BK, 0, -.6); for (const s of [-1, 1]) f.box(s * .07, .87, .0, .1, .06, .04, '#fff6d8', M.LAMP, -.2, 0, s * .35); f.box(0, .85, .0, .2, .02, .03, '#f4fbff', M.LAMP); }
-}
-// dựng xe đậu đủ bánh vào một Builder khác
-export function parkBike(b, g, steer = .35, k = 1.1) { b.merge(g.body, 0, 0, 0, 0, k); b.merge(g.wheel, 0, g.r * k, -.62 * k, 0, k); b.merge(g.front, 0, 0, .6 * k, steer, k); b.merge(g.wheel, 0, g.r * k, .6 * k, steer, k); }
+// người chơi cũ đang dùng mẫu đã bỏ thì chuyển sang mẫu gần giống
+export const DOI = { so: 'wave', co: 'sirius', ga: 'vision', y: 'lead', sh: 'sh150', gt: 'ab', dien: 'lead', ex: 'ex150', pkl: 'ex150', con: 'ex150' };
+const MD = Object.fromEntries(MODELS.map(m => [m.id, m])), GR = '#8f949e', SV = '#cdd2da', DK = '#1d1c22';
 function tint(h, k) { const n = parseInt(h.slice(1), 16), f = s => Math.round(((n >> s) & 255) + (255 - ((n >> s) & 255)) * k).toString(16).padStart(2, '0'); return '#' + f(16) + f(8) + f(0); }
-
-/* ---------- nhân vật: thân tròn, tay chân thuôn, đầu to kiểu chibi ---------- */
 const HAIR = ['#1c1a24', '#3a2620', '#5a3826'];
-function dress(b, y, z, o, tilt = 0) { trunk(b, y, z, o, tilt); wear(b, y, z, o, tilt); }
 // hình in trên thùng, vẽ từng ô: lá dừa, chiếc ghe, bông sen, con tép, trái xoài, trái mận
 const LOGO = { dua: ['#.#.#', '.###.', '#####', '..#..', '..#..'], ghe: ['..#..', '..##.', '..###', '#####', '.###.'], sen: ['..#..', '#.#.#', '#####', '.###.', '.....'], tep: ['.###.', '#...#', '#.##.', '##...', '.#.#.'], xoai: ['...#.', '.###.', '#####', '####.', '.##..'], man: ['..#..', '.#.#.', '.###.', '#####', '.###.'] };
 const CARGO = {
@@ -112,55 +41,17 @@ const CARGO = {
   books(b, c) { b.rbox(0, .84, -.74, .42, .3, .32, .06, c.c); b.rbox(0, 1.13, -.74, .3, .05, .24, .015, '#fdf8ea'); b.rbox(.02, 1.18, -.74, .28, .05, .23, .015, '#2f7fb8'); },
   luggage(b, c) { b.rbox(0, .84, -.76, .5, .38, .3, .08, c.c); b.limb(-.1, 1.25, -.76, .1, 1.25, -.76, .02, .02, '#33343c'); b.limb(.3, .8, -.95, .3, 1.75, -.95, .015, .015, '#cdd2da'); b.rbox(.3, 1.5, -1.09, .02, .22, .28, .01, '#ffd24a'); },
 };
-const riders = new Map(), keep = (k, g) => { riders.set(k, g); if (riders.size > 280) riders.delete(riders.keys().next().value); };
-// sọc đôi chạy dọc một đoạn tay chân, lệch ra ngoài
-function duo(b, c, x1, y1, z1, x2, y2, z2, off) { for (const d of [-.016, .016]) b.limb(x1 + off, y1, z1 + d, x2 + off * .85, y2, z2 + d, .008, .008, c); }
-const INK = { ca: ['#c8412f', '#2a3a4a'], song: ['#2a5f9c', '#2a3a4a'], rong: ['#1f4a3a', '#26303a', '#8a2f2a'], day: ['#2f5a3a', '#26303a'] };
-function tattoo(b, o, side, x1, y1, z1, x2, y2, z2, r) { const c = INK[o.ink]; if (!c || (o.ink !== 'rong' && o.ink !== 'day' && side < 0)) return; const n = o.ink === 'rong' ? 9 : 6; for (let i = 0; i < n; i++) { const t = (i + .5) / n, a = i * 2.1, u = r * .78; b.blob(x1 + (x2 - x1) * t + Math.cos(a) * u, y1 + (y2 - y1) * t, z1 + (z2 - z1) * t + Math.sin(a) * u, r * .5, r * .42, r * .5, c[i % c.length]); } }
-function sit(b, o, z, front) { // tư thế ngồi: người lái hoặc người ngồi sau
-  const sh = o.shoes || '#e8e4da', sk = SK[o.skin || 0], lg = o.sleeve || o.coat || o.aodai; dress(b, .78, z, { ...o, ride: true }, front ? .12 : .06);
-  for (const s of [-1, 1]) {
-    const x = s * (o.fem ? .155 : .175), A = [x, 1.265, z + .06], E = front ? [s * .315, 1.05, z + .2] : [s * .26, 1.03, z + .15], W = front ? [s * .33, 1.045, z + .43] : [s * .17, .97, z + .37]; upperArm(b, A, E, o, s); foreArm(b, E, W, o, s); hand(b, W, front ? [s * .05, -.1, 1] : [s * -.3, -.25, .9], o, s, true);
-    if (o.stripes) { duo(b, o.stripes, x, 1.29, z + .05, s * .32, 1.07, z + .22, s * .058); if (lg) duo(b, o.stripes, s * .32, 1.07, z + .22, s * .33, 1.06, z + .41, s * .046); } if (!lg && front) tattoo(b, o, s, ...E, ...W, .046); if (o.watch && s < 0) b.seg(E, W, [[.8, .036], [.82, .042], [.92, .042], [.94, .036]], o.watch, M.GLOSS, 9);
-    const kx = front ? .19 : .26, kz = z + (front ? .42 : .36), H = [s * .085, .82, z + .03], K = [s * kx, .765, kz], F = [s * (kx - .01), .39, kz - .1]; thigh(b, H, K, o); shin(b, K, F, o); foot(b, s * (kx - .01), .27, kz - .045, o, sh);
-    if (o.pst) { duo(b, o.pst, s * .145, .85, z + .06, s * (kx + .01), .79, kz - .03, s * .06); if (!o.shorts) duo(b, o.pst, s * kx, .74, kz - .02, s * (kx - .01), .42, kz - .1, s * .068); } if (o.shorts && o.ink === 'day') tattoo(b, o, s, s * kx, .7, kz, s * (kx - .01), .42, kz - .09, .05); if (o.pockets) b.rbox(s * (kx + .055), .7, kz - .16, .04, .11, .13, .02, shade(o.pants, .85));
-    if (o.aodai) b.seg([s * .09, .87, z + .1], [s * kx * 1.05, .6, kz + .02], [[0, .09, .03, 3], [.5, .11, .04, 3], [1, .1, .02, 3]], o.shirt);
-  }
-  head(b, 1.62, z + .1, { ...o, ride: true });
-}
-export function riderGeo(o) {
-  const key = 'r' + JSON.stringify(o); if (riders.has(key)) return riders.get(key);
-  const b = new Builder(2); sit(b, o, -.2, true); if (o.cargo && !o.pass) { const x = o.cargo.k === 'box'; if (x) { b.push(0, .84, -.68); b.mat.scale({ x: .8, y: .84, z: .8 }); b.push(0, -.86, .72); } CARGO[o.cargo.k](b, o.cargo); if (x) { b.pop(); b.pop(); } } if (o.pass) sit(b, o.pass, -.6, false);
-  if (o.load) { b.rbox(0, .8, -.74, .74, .28, .44, .07, '#a9763f', M.WOOD); for (let i = 0; i < 9; i++) b.blob(-.27 + (i % 4) * .18, 1.1 + (i > 5 ? .1 : 0), -.83 + (i % 2) * .18, .1, .1, .1, o.load); }
-  const g = b.build(); keep(key, g); return g;
-}
-const EL = [.045, -.235, -.01], WR = [.004, -.205, .012]; // khuỷu tính từ vai, cổ tay tính từ khuỷu
-export function walkerGeo(o) { // thân, cánh tay, cẳng tay, đùi, cẳng chân tách rời để cử động mềm
-  const key = 'w' + JSON.stringify(o); if (riders.has(key)) return riders.get(key);
-  const lg = o.sleeve || o.coat || o.aodai, b = new Builder(2); b.push(0, -.72, 0); dress(b, .72, 0, o);
-  if (o.aodai) for (const e of [1, -1]) { b.seg([0, .8, e * .1], [0, .15, e * .15], [[0, .15, .03, 3], [.25, .165, .024, 3], [.98, .19, .012, 3], [1, .18, .008, 3]], o.shirt, 0, 12); b.box(0, .152, e * .152, .35, .014, .018, shade(o.shirt, .84), M.SOLID); for (const u of [-.07, .06]) b.limb(u, .7, e * .13, u * 1.5, .22, e * .162, .005, .005, shade(o.shirt, .86), M.SOLID); }
-  if (o.pole) { b.limb(.16, 1.35, -.95, .16, 1.35, .95, .02, .02, '#a9763f'); for (const s of [-1, 1]) { b.tube(.16, 1.35, s * .88, .16, .55, s * .88, .012, '#8a6a4a'); b.cyl(.16, .35, s * .88, .2, .18, '#c69a63', M.WOOD, 1.3, 14); for (let i = 0; i < 6; i++) b.blob(.16 + Math.cos(i * 1.05) * .13, .58, s * .88 + Math.sin(i * 1.05) * .13, .085, .085, .085, i % 2 ? '#e8b13a' : '#6fae3f'); } }
-  head(b, 1.56, .01, o); b.pop();
-  const up = s => { const a = new Builder(2), E = [s * EL[0], EL[1], EL[2]]; upperArm(a, [0, 0, 0], E, o, s); if (o.stripes) duo(a, o.stripes, 0, .03, 0, ...E, s * .068); return a.build(); };
-  const fore = s => { const a = new Builder(2), W = [s * WR[0], WR[1], WR[2]]; foreArm(a, [0, 0, 0], W, o, s); hand(a, W, [0, -1, .06], o, s); if (o.stripes && lg) duo(a, o.stripes, 0, 0, 0, ...W, s * .046); if (!lg) tattoo(a, o, s, 0, 0, 0, ...W, .044); if (o.watch && s < 0) { a.seg([0, 0, 0], W, [[.78, .034], [.8, .04], [.92, .04], [.94, .034]], o.watch, M.GLOSS, 9); a.rbox(-.038, -.19, .01, .014, .034, .034, .004, '#20242c'); }
-    if (o.phone && s < 0) { a.rbox(0, -.35, .035, o.wide ? .12 : .072, .15, .016, .006, o.phone, 0, -.15); a.box(0, -.345, .046, o.wide ? .104 : .06, .132, .006, '#8fd0f0', M.GLOW, -.15); } if (o.wand && s > 0) { a.limb(.0, -.24, .03, .01, -.3, .4, .018, .016, '#f4f4f4'); for (const t of [.35, .7]) a.limb(.005 * t, -.24 - .06 * t, .03 + .37 * t, .005 * t, -.25 - .06 * t, .08 + .37 * t, .02, .02, '#d8261c'); } if (o.carry && s < 0) { a.rbox(-.01, -.56, .02, .1, .24, .32, .03, o.carry); a.rbox(-.01, -.42, .02, .106, .05, .325, .01, shade(o.carry, .8)); for (const e of [-.06, .06]) a.limb(-.01, -.32, e + .02, -.01, -.275, e * .5 + .02, .01, .01, '#33343c'); a.box(-.064, -.43, .02, .01, .03, .04, '#d9b45a', M.SOLID); } return a.build(); };
-  const th = new Builder(2), sn = new Builder(2), P = o.pants || '#2c2f3c', Pd = shade(P, .74); thigh(th, [0, 0, 0], [0, -.33, .012], o); shin(sn, [0, 0, 0], [0, -.31, -.012], o); foot(sn, 0, -.41, .02, o, '#3a2a24');
-  if (!o.shorts) { for (const s of [-1, 1]) { th.limb(s * .088, .0, .02, s * .078, -.28, .012, .006, .005, Pd, M.SOLID); th.limb(s * .07, .03, .07, s * .092, -.06, .035, .007, .006, Pd, M.SOLID); } th.limb(-.03, -.3, .078, .035, -.31, .078, .006, .006, Pd, M.SOLID); th.rbox(0, -.12, -.095, .075, .075, .012, .004, Pd); sn.limb(-.03, -.2, .054, .035, -.215, .052, .006, .006, Pd, M.SOLID); }
-  if (o.shorts && o.ink === 'day') tattoo(sn, o, 1, 0, -.06, 0, 0, -.26, -.01, .05); if (o.pst) for (const s of [-1, 1]) { duo(th, o.pst, 0, -.02, 0, 0, -.3, .01, s * (o.shorts ? .098 : .088)); if (!o.shorts) duo(sn, o.pst, 0, -.02, 0, 0, -.28, -.01, s * .068); } if (o.pockets) for (const s of [-1, 1]) { th.rbox(s * .088, -.28, 0, .03, .12, .12, .012, shade(P, .88)); th.box(s * .104, -.19, 0, .008, .03, .125, Pd, M.SOLID); }
-  const g = { body: b.build(), armL: up(-1), armR: up(1), foreL: fore(-1), foreR: fore(1), thigh: th.build(), shin: sn.build(), sh: o.fem ? .155 : .178 }; keep(key, g); return g;
-}
-
 /* ---------- ngành nghề ---------- */
 const W_ = '#f7f5ee';
 export const JOBS = [
   { id: 'taixe', name: 'Tài xế công nghệ', desc: 'Giao đồ ăn, chở khách khắp phố', colors: ['#2fae4e', '#2b7fd0', '#e76a9c', '#e2452b', '#f0b323', '#8a4fb0'], model: 'ab', acc: ['mask', 'gloves'], o: c => ({ shirt: c, vest: shade(c, .72), pants: '#25262e', sleeve: true }), cargo: 'box' },
   { id: 'yte', name: 'Nhân viên y tế', desc: 'Đưa thuốc gấp giữa các bệnh viện', colors: ['#5fae9c', '#4a90c4', '#8ab4d8', '#e79ab4', '#6a7fb8', '#7bb86a'], model: 'vision', acc: ['steth', 'mask'], o: c => ({ shirt: W_, under: c, coat: true, pants: c, shoes: W_ }), cargo: 'med' },
-  { id: 'giaovien', name: 'Giáo viên', desc: 'Đưa đón học trò, chở bài kiểm tra', colors: ['#fbfbf6', '#c76a9c', '#4a8fc4', '#7a5ab0', '#d8554a', '#3f9a78'], model: 'y', acc: ['glasses', 'satchel'], o: (c, f) => f ? { shirt: c, aodai: true, pants: W_, collar: c } : { shirt: c, sleeve: true, collar: W_, buttons: W_, belt: '#4a2f1c', pants: '#2f3548' }, cargo: 'books' },
+  { id: 'giaovien', name: 'Giáo viên', desc: 'Đưa đón học trò, chở bài kiểm tra', colors: ['#fbfbf6', '#c76a9c', '#4a8fc4', '#7a5ab0', '#d8554a', '#3f9a78'], model: 'lead', acc: ['glasses', 'satchel'], o: (c, f) => f ? { shirt: c, aodai: true, pants: W_, collar: c } : { shirt: c, sleeve: true, collar: W_, buttons: W_, belt: '#4a2f1c', pants: '#2f3548' }, cargo: 'books' },
   { id: 'traicay', name: 'Bán trái cây', desc: 'Lấy trái cây ở chợ, giao tận nhà', colors: ['#6a4a7a', '#8a5a3a', '#3f7a5a', '#b04a5a', '#3a5a8a', '#2a2a30'], model: 'wave', acc: ['khan', 'mask'], hat: { non: true }, o: c => ({ shirt: c, sleeve: true, buttons: '#e8d9a8', pants: '#22222a', shoes: '#8a6a4a' }), cargo: 'fruit' },
   { id: 'thodien', name: 'Thợ điện nước', desc: 'Chạy tới nhà khách sửa chữa', colors: ['#2f5f9c', '#e06a1f', '#4a6a4a', '#5a5a66', '#b9402f', '#c9982a'], model: 'sirius', acc: ['gloves', 'glasses'], hat: { hard: '#f0c23c' }, o: c => ({ shirt: '#d9d4c4', bib: c, pants: c, shoes: '#5a3a24' }), cargo: 'tool' },
   { id: 'buuta', name: 'Bưu tá', desc: 'Phát thư và bưu phẩm', colors: ['#f0b323', '#2b6fb8', '#3f8a5a', '#c8412f', '#e07a2a', '#6a5a9c'], model: 'wave', acc: ['satchel', 'badge'], hat: { cap: 1 }, o: c => ({ shirt: c, collar: '#1d3f7a', buttons: '#1d3f7a', belt: '#33343c', pants: '#1d3f7a' }), cargo: 'mail' },
   { id: 'huongdan', name: 'Hướng dẫn viên', desc: 'Chở du khách tham quan Mỹ Tho', colors: ['#3fa8a0', '#e8703a', '#e0b030', '#4a8fd0', '#d8558a', '#6fae3f'], model: 'sh150', acc: ['badge', 'camera', 'glasses'], hat: { bucket: '#d9c79a' }, o: c => ({ shirt: c, collar: W_, buttons: W_, pants: '#b9a47a', shoes: W_ }), cargo: 'luggage' },
-  { id: 'daubep', name: 'Đầu bếp hủ tiếu', desc: 'Nấu xong là mang đi giao nóng hổi', colors: ['#c8321f', '#2f7d4a', '#2f5f9c', '#e0a21c', '#7a3f8c', '#33343c'], model: 'co', acc: ['khan', 'gloves'], hat: { chef: true }, o: c => ({ shirt: W_, apron: c, buttons: c, sleeve: true, collar: c, pants: '#33343c' }), cargo: 'noodle' },
+  { id: 'daubep', name: 'Đầu bếp hủ tiếu', desc: 'Nấu xong là mang đi giao nóng hổi', colors: ['#c8321f', '#2f7d4a', '#2f5f9c', '#e0a21c', '#7a3f8c', '#33343c'], model: 'sirius', acc: ['khan', 'gloves'], hat: { chef: true }, o: c => ({ shirt: W_, apron: c, buttons: c, sleeve: true, collar: c, pants: '#33343c' }), cargo: 'noodle' },
 ];
 export const ACCS = { mask: ['Khẩu trang', { mask: '#9fc4d8' }], gloves: ['Găng tay', { gloves: '#33343c' }], steth: ['Ống nghe', { steth: true }], glasses: ['Mắt kính', { glasses: true }], satchel: ['Túi đeo chéo', { satchel: '#8a5a34' }], khan: ['Khăn rằn', { khan: true }], badge: ['Thẻ tên', { badge: true }], camera: ['Máy ảnh', { camera: true }] };
 function shade(h, k) { const n = parseInt(h.slice(1), 16), f = s => Math.round(((n >> s) & 255) * k).toString(16).padStart(2, '0'); return '#' + f(16) + f(8) + f(0); }
@@ -171,7 +62,7 @@ export function playerLook(p, riding, pass) {
   const E = p.eq || {}, Y = p.body || {}, W = k => { const l = gearLook(p, k); if (l) Object.assign(o, l); };
   if (E.top) { for (const k of ['vest', 'under', 'coat', 'aodai', 'collar', 'buttons', 'belt', 'apron', 'bib', 'sleeve']) delete o[k]; W('top'); } if (E.pants) { delete o.bib; W('pants'); } if (E.bag) delete o.satchel; if (E.neck) delete o.khan;
   for (const k of ['shoes', 'eyes', 'face', 'neck', 'hands', 'bag']) W(k);
-  if (Y.hc) o.hair = Y.hc; if (Y.hs) { delete o.long; delete o.bun; if (Y.hs === 'long' || Y.hs === 'bun') o[Y.hs] = true; else if (Y.hs !== 'short') o.hs = Y.hs; } if (Y.ink) o.ink = Y.ink; if (Y.lip) o.lip = Y.lip; if (Y.eye) o.eyeC = Y.eye; if (Y.blush) o.blush = Y.blush; if (Y.beard) o.beard = Y.beard;
+  if (Y.hc) o.hair = Y.hc; if (Y.hs) { delete o.long; delete o.bun; o.hs = Y.hs; } if (Y.ink) o.ink = Y.ink; if (Y.lip) o.lip = Y.lip; if (Y.eye) o.eyeC = Y.eye; if (Y.blush) o.blush = Y.blush; if (Y.beard) o.beard = Y.beard;
   if (riding) { o.helmet = p.job === 'taixe' || p.job === 'buuta' ? c : p.job === 'giaovien' && c === '#fbfbf6' ? '#e7a0b8' : p.job === 'thodien' ? '#f0c23c' : p.job === 'yte' ? W_ : c; if (o.helmet === W_) o.stripe = c; W('helmet'); } else if (E.hat) W('hat'); else if (J.hat && !E.top) Object.assign(o, J.hat.cap ? { cap: c, band: '#1d3f7a' } : J.hat);
   if (riding) { if (pass) delete o.bag; } else W('phone');
   if (pass) o.pass = pass; else if (riding) o.cargo = { k: J.cargo, c, b: { c, d: shade(c, .7), i: '#fdf3da' } }; return o;
@@ -186,7 +77,7 @@ POOL.push({ shirt: '#fbfbf6', pants: '#fbfbf6', long: true, fem: true, aodai: tr
 for (const j of JOBS.slice(1)) POOL.push(playerLook({ job: j.id, color: rnd(j.colors), sex: Math.random() < .5 ? 'nu' : 'nam', acc: [rnd(j.acc)] }, true));
 export const brandRider = id => { const b = BRANDS.find(x => x.id === id); return { shirt: b.c, vest: b.d, pants: '#25262e', helmet: b.c, mask: '#25262e', sleeve: true, cargo: { k: 'box', b: { c: b.c, d: b.d, i: b.i, duo: b.duo } }, skin: 0 }; };
 export function randomRig() {
-  const tech = Math.random() < .28, m = rnd(Math.random() < .55 ? XE : MODELS), br = rnd(BRANDS).id, o = tech ? brandRider(br) : rnd(POOL);
+  const tech = Math.random() < .28, m = rnd(MODELS), br = rnd(BRANDS).id, o = tech ? brandRider(br) : rnd(POOL);
   return { model: m.id, paint: rnd(m.paints), rider: o, brand: tech ? br : null, noHelmet: !tech && !o.helmet };
 }
 export const PEDS = [
@@ -198,7 +89,7 @@ export const PEDS = [
 ];
 export const POLICE = { shirt: '#d9b06a', pants: '#cfa45c', cap: '#d9b06a', band: '#b3202a', sleeve: true, belt: '#4a2f1c', collar: '#b3202a', buttons: '#f0d890', wand: true, shoes: '#1d1c22' };
 
-export const SCALE = 1.24;
+export const SCALE = 1.1;
 // bóng mờ sát chân, nhân vào màu nền nên không che mất vân gạch
 const blobM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
   vertexShader: 'varying vec2 u; void main(){u=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u; void main(){float d=dot(u,u); float k=1.-smoothstep(.15,1.,d); gl_FragColor=vec4(vec3(1.-k*.58),1.);}' });
@@ -206,30 +97,59 @@ const blobG = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 export function footShadow(g, w, l, z = 0) { const m = new THREE.Mesh(blobG, blobM); m.scale.set(w, 1, l); m.position.set(0, .035, z); m.renderOrder = 2; g.add(m); return m; }
 const STEP = Math.PI / 24; // 48 hướng xoay
 const snap = a => Math.round(a / STEP) * STEP;
-// áo mưa cánh dơi: trùm cả người lái, tay lái và người ngồi sau
-const PONCHO = ['#2f6fc4', '#e8c22e', '#2f9a5f', '#d8483a', '#8a5fc0', '#4fb0c8', '#e07aa6'], ponchos = new Map();
-function ponchoGeo(c, pass) { const k = c + pass; if (ponchos.has(k)) return ponchos.get(k); const b = new Builder(true), d = shade(c, .72), l = tint(c, .18); b.trap(0, .7, -.24, .66, .72, .5, .3, .28, .05, c); b.box(0, 1.2, -.12, .5, .1, .3, l, 0, .2); b.box(0, 1.08, .14, .8, .04, .56, l, 0, .16); b.box(0, .7, .4, .78, .4, .035, c, 0, -.06); for (const s of [-1, 1]) { b.box(s * .385, .84, .14, .03, .27, .5, d); b.box(s * .2, .7, .422, .02, .38, .02, d); } b.box(0, .66, -.24, .68, .05, .52, d); if (pass) { b.trap(0, .7, -.66, .64, .66, .42, .34, .3, .04, c); b.box(0, .66, -.66, .66, .05, .44, d); } else b.box(0, .74, -.5, .6, .3, .05, d, 0, .25); const g = b.build(); ponchos.set(k, g); return g; }
+const PONCHO = ['#2f6fc4', '#e8c22e', '#2f9a5f', '#d8483a', '#8a5fc0', '#4fb0c8', '#e07aa6'];
+const hang = new Map(), giu = (k, f) => { let g = hang.get(k); if (!g) { const b = new Builder(2); f(b); g = b.build(); hang.set(k, g); } return g; };
+function cargoGeo(o) { // thùng hàng, sọt trái cây chở sau yên
+  if (o.load && !o.pass) return giu('l' + o.load, b => { b.rbox(0, .8, -.74, .7, .26, .42, .07, '#a9763f', M.WOOD); for (let i = 0; i < 9; i++) b.blob(-.25 + (i % 4) * .17, 1.08 + (i > 5 ? .1 : 0), -.82 + (i % 2) * .17, .1, .1, .1, o.load); });
+  if (!o.cargo || o.pass) return null; return giu('c' + JSON.stringify(o.cargo), b => { b.push(0, .84, -.68); b.mat.scale({ x: .8, y: .82, z: .8 }); b.push(0, -.84, .7); CARGO[o.cargo.k](b, o.cargo); b.pop(); b.pop(); });
+}
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z), Q = new THREE.Vector3(), Z1 = new THREE.Vector3();
+// ngồi trên xe: hông trên yên, tay với tới tay lái, chân đặt lên sàn hoặc gác chân
+function ride(fig, G, y, z, lean, hand, foot, side = .17) {
+  const M4 = G.matrixWorld, w = (x, a, b) => v3(x, a, b).applyMatrix4(M4), d = (x, a, b) => v3(x, a, b).transformDirection(M4), f = d(0, 0, 1); fig.k = 1; fig.face(f.x, f.z);
+  const A = [-1, 1].map(s => ({ to: w(s * hand[0], hand[1], hand[2]), pole: d(s * .8, -1, -.35) })), F = [-1, 1].map(s => ({ to: w(s * foot[0], foot[1], foot[2]), pole: d(s * .35, .6, 1) })); fig.solve(w(0, y, z), d(0, Math.cos(lean), Math.sin(lean)), A, F, { side: d(1, 0, 0) });
+}
 export class BikeView {
   constructor(scene, mat, rig) {
-    this.g = new THREE.Group(); this.lean = new THREE.Group(); this.g.add(this.lean); this.g.scale.setScalar(SCALE); this.g.userData.spr = 1;
-    this.body = new THREE.Mesh(undefined, mat); this.front = new THREE.Mesh(undefined, mat); this.rider = new THREE.Mesh(undefined, mat);
-    this.front.position.z = .6; this.wr = new THREE.Mesh(undefined, mat); this.wf = new THREE.Mesh(undefined, mat); this.wr.receiveShadow = this.wf.receiveShadow = true; this.lean.add(this.wr); this.front.add(this.wf); this.roll = 0; this.jolt = 0; for (const m of [this.body, this.front, this.rider]) { m.castShadow = true; m.receiveShadow = true; this.lean.add(m); }
-    this.std = new THREE.Mesh(undefined, mat); this.lean.add(this.std); this.pon = new THREE.Mesh(undefined, mat); this.pon.castShadow = this.pon.receiveShadow = true; this.pon.visible = false; this.rider.add(this.pon); this.pk = .15 + Math.random() * .75; this.pc = PONCHO[Math.floor(Math.random() * PONCHO.length)]; this.set(rig); footShadow(this.g, .8, 2.3); scene.add(this.g); this.t = Math.random() * 9;
+    this.g = new THREE.Group(); this.lean = new THREE.Group(); this.g.add(this.lean); this.g.scale.setScalar(SCALE); this.g.userData.spr = 1; this.g.userData.draw = () => this.draw();
+    this.art = new ArtCar(); this.lean.add(this.art.m); this.box = new THREE.Mesh(undefined, mat); this.box.castShadow = this.box.receiveShadow = true; this.lean.add(this.box); this.fig = new Fig(this.lean); this.fig2 = new Fig(this.lean);
+    this.jolt = 0; this.pk = .15 + Math.random() * .75; this.pc = PONCHO[Math.floor(Math.random() * PONCHO.length)]; this.set(rig); footShadow(this.g, .8, 2.2); scene.add(this.g); this.t = Math.random() * 9;
   }
-  set(rig) { this.rig = rig; const g = bikeGeo(rig.model, rig.paint); this.body.geometry = g.body; this.front.geometry = g.front; this.wr.geometry = this.wf.geometry = g.wheel; this.r = g.r; this.wr.position.set(0, g.r, -.62); this.wf.position.set(0, g.r, 0); this.std.visible = !!g.stand && !rig.rider; if (g.stand) this.std.geometry = g.stand; if (rig.rider) this.rider.geometry = riderGeo(rig.rider); this.rider.visible = !!rig.rider; if (rig.rider) this.pon.geometry = ponchoGeo(this.pc, !!rig.rider.pass); }
+  set(rig) {
+    this.rig = rig; this.md = MD[rig.model] || MD[DOI[rig.model]] || MODELS[0]; const o = rig.rider; this.art.set(this.md.id, rig.paint, this.md.paints[0] === rig.paint); this.fig.m.visible = !!o; this.fig2.m.visible = !!o?.pass; this.rain = null; this.dressed = false;
+    const c = o && cargoGeo(o); this.box.visible = !!c; if (c) this.box.geometry = c;
+  }
+  wear() { // trời mưa thì ai cũng trùm áo mưa
+    const o = this.rig.rider, r = U.uRain.value > this.pk * .8; if (!o || this.dressed && r === this.rain) return; this.dressed = true; this.rain = r; const coat = x => { const { cargo, load, pass, ...q } = x; if (!r) return q; for (const k of ['vest', 'coat', 'hood', 'dots', 'under', 'zip', 'stripes', 'bib', 'apron', 'skirt', 'bag', 'scarf', 'satchel']) delete q[k]; return { ...q, shirt: this.pc, sleeve: true, aodai: true }; }; this.fig.set(coat(o)); if (o.pass) this.fig2.set(coat(o.pass));
+  }
   pose(x, y, z, yaw, steer, lean, pitch = 0) {
-    this.pon.visible = U.uRain.value > this.pk * .8;
-    const p = this.g.position, dx = x - p.x, dz = z - p.z, d = Math.min(1, Math.hypot(dx, dz)), mv = Math.min(1, d * 12); if (d) this.roll += (dx * Math.sin(yaw) + dz * Math.cos(yaw) < 0 ? -d : d) / this.r / SCALE; this.wr.rotation.x = this.wf.rotation.x = this.roll % 6.2832; // bánh lăn đúng quãng đường
-    if (Math.abs(y - p.y) > .028) this.jolt = 1; this.jolt *= .9; this.t += .13; this.lean.position.y = (Math.sin(this.t * 1.7) * .006 + Math.sin(this.t * 4.3) * .004) * mv + Math.sin(this.t * 6) * .03 * this.jolt; pitch += this.jolt * Math.sin(this.t * 5) * .02; p.set(x, y, z); this.g.rotation.y = snap(yaw); this.lean.rotation.set(pitch, 0, lean); this.front.rotation.y = Math.max(-.75, Math.min(.75, steer)); const r = this.rider; r.rotation.set(-pitch * 1.6, steer * .12, -lean * .3); r.position.y = Math.sin(this.t) * .008; }
+    const p = this.g.position, d = Math.min(1, Math.hypot(x - p.x, z - p.z)), mv = Math.min(1, d * 12);
+    if (Math.abs(y - p.y) > .028) this.jolt = 1; this.jolt *= .9; this.t += .13; this.lean.position.y = (Math.sin(this.t * 1.7) * .006 + Math.sin(this.t * 4.3) * .004) * mv + Math.sin(this.t * 6) * .03 * this.jolt; pitch += this.jolt * Math.sin(this.t * 5) * .02; p.set(x, y, z); this.g.rotation.y = snap(yaw); this.lean.rotation.set(pitch, 0, lean); this.st = steer; this.mv = d;
+  }
+  draw() {
+    const o = this.rig.rider, m = this.md; this.art.park(!o); this.art.turn(this.g.rotation.y); this.art.spin(this.mv); if (!o) return; this.wear(); const st = Math.max(-.6, Math.min(.6, this.st || 0));
+    ride(this.fig, this.lean, m.y + .07, -.24, .13, [.27, 1.02, .24 + st * .02], m.s ? [.13, .37, .13] : [.17, .37, -.02]); if (o.pass) ride(this.fig2, this.lean, m.y + .1, -.6, .05, [.15, .98, -.14], [.2, .42, -.42]);
+  }
 }
-const TALL = .96, SEAT = 1.17 / TALL; // người đi bộ cao 52 điểm như video; ghế ngoài phố giữ cao cũ nên ngồi phải nhấc hông
+const TALL = 1.04, SEAT = 1.17 / TALL; // ghế ngoài phố giữ cao cũ nên ngồi phải nhấc hông
+export const CAO = TALL;
+// đồ cầm tay: gốc ở khuỷu, bàn tay quanh (0, -.27, .02)
+function heldGeo(o, s) {
+  const k = s > 0 ? o.wand && 'wand' : o.phone ? 'p' + o.phone + !!o.wide : o.carry && 'x' + o.carry; if (!k) return null; return giu('h' + k, a => {
+    if (s > 0) { a.limb(.0, -.27, .03, .01, -.33, .42, .018, .016, '#f4f4f4'); for (const t of [.35, .7]) a.limb(.005 * t, -.27 - .06 * t, .03 + .37 * t, .005 * t, -.28 - .06 * t, .1 + .37 * t, .021, .021, '#d8261c'); }
+    else if (o.phone) { a.rbox(0, -.38, .035, o.wide ? .12 : .075, .15, .016, .006, o.phone, 0, -.15); a.box(0, -.37, .046, o.wide ? .104 : .06, .132, .006, '#8fd0f0', M.GLOW, -.15); }
+    else { a.rbox(-.01, -.6, .02, .1, .24, .32, .03, o.carry); a.rbox(-.01, -.46, .02, .106, .05, .325, .01, shade(o.carry, .8)); for (const e of [-.06, .06]) a.limb(-.01, -.36, e + .02, -.01, -.29, e * .5 + .02, .01, .01, '#33343c'); } });
+}
+const poleGeo = () => giu('gánh', b => { b.limb(.16, 1.35 - .72, -.95, .16, 1.35 - .72, .95, .02, .02, '#a9763f'); for (const s of [-1, 1]) { b.tube(.16, .63, s * .88, .16, -.17, s * .88, .012, '#8a6a4a'); b.cyl(.16, -.37, s * .88, .2, .18, '#c69a63', M.WOOD, 1.3, 14); for (let i = 0; i < 6; i++) b.blob(.16 + Math.cos(i * 1.05) * .13, -.14, s * .88 + Math.sin(i * 1.05) * .13, .085, .085, .085, i % 2 ? '#e8b13a' : '#6fae3f'); } });
+const EL = [.045, -.235, -.01];
 export class WalkView {
   constructor(scene, mat, o) {
-    const m = () => { const k = new THREE.Mesh(undefined, mat); k.castShadow = true; k.receiveShadow = true; return k; };
-    this.g = new THREE.Group(); this.g.scale.set(1.1, TALL, 1.1); this.g.userData.spr = 1; this.hip = new THREE.Group(); this.g.add(this.hip); this.body = m(); this.aL = m(); this.aR = m(); this.fL = m(); this.fR = m(); this.aL.add(this.fL); this.aR.add(this.fR); this.fL.position.set(-EL[0], EL[1], EL[2]); this.fR.position.set(...EL); this.tL = m(); this.tR = m(); this.sL = m(); this.sR = m(); this.hip.add(this.body); this.body.add(this.aL, this.aR); this.hip.add(this.tL, this.tR); this.tL.add(this.sL); this.tR.add(this.sR);
-    this.tL.position.set(-.082, .02, 0); this.tR.position.set(.082, .02, 0); this.sL.position.y = this.sR.position.y = -.33; this.set(o); footShadow(this.g, .85, .75); scene.add(this.g); this.t = Math.random() * 6; this.k = 0; this.yaw = null;
+    const m = () => new THREE.Object3D(); this.mat = mat;
+    this.g = new THREE.Group(); this.g.scale.set(1.1, TALL, 1.1); this.g.userData.spr = 1; this.g.userData.draw = () => this.fig.walk(this); this.hip = new THREE.Group(); this.g.add(this.hip); this.body = m(); this.aL = m(); this.aR = m(); this.fL = m(); this.fR = m(); this.aL.add(this.fL); this.aR.add(this.fR); this.fL.position.set(-EL[0], EL[1], EL[2]); this.fR.position.set(...EL); this.tL = m(); this.tR = m(); this.sL = m(); this.sR = m(); this.hip.add(this.body); this.body.add(this.aL, this.aR); this.hip.add(this.tL, this.tR); this.tL.add(this.sL); this.tR.add(this.sR);
+    this.gL = m(); this.gR = m(); this.fL.add(this.gL); this.fR.add(this.gR); const h = q => { const k = new THREE.Mesh(undefined, mat); k.castShadow = true; k.visible = false; q.add(k); return k; }; this.hL = h(this.gL); this.hR = h(this.gR); this.ganh = h(this.body); this.fig = new Fig(this.g);
+    this.tL.position.set(-.082, .02, 0); this.tR.position.set(.082, .02, 0); this.sL.position.y = this.sR.position.y = -.33; this.set(o); footShadow(this.g, .8, .7); scene.add(this.g); this.t = Math.random() * 6; this.k = 0; this.yaw = null;
   }
-  set(o) { this.pole = o.pole; const g = walkerGeo(o); this.body.geometry = g.body; this.fL.geometry = g.foreL; this.fR.geometry = g.foreR; this.aL.geometry = g.armL; this.aR.geometry = g.armR; this.tL.geometry = this.tR.geometry = g.thigh; this.sL.geometry = this.sR.geometry = g.shin; this.aL.position.set(-g.sh, .5, 0); this.aR.position.set(g.sh, .5, 0); }
+  set(o) { this.pole = o.pole; const { phone, wide, carry, wand, pole, ...q } = o; this.fig.set(q); for (const [h, s] of [[this.hL, -1], [this.hR, 1]]) { const g = heldGeo(o, s); h.visible = !!g; if (g) h.geometry = g; } this.ganh.visible = !!pole; if (pole) this.ganh.geometry = poleGeo(); const w = o.fem ? .155 : .178; this.aL.position.set(-w, .5, 0); this.aR.position.set(w, .5, 0); }
   pose(x, y, z, yaw, speed, dt) {
     this.t += dt * (speed > .05 ? 2.6 + speed * 3 : 1.6); this.k += ((speed > .05 ? Math.min(1, .55 + speed * .25) : 0) - this.k) * Math.min(1, dt * 9); if (this.yaw === null) this.yaw = yaw; let d = Math.atan2(Math.sin(yaw - this.yaw), Math.cos(yaw - this.yaw)); this.yaw += d * Math.min(1, dt * 10);
     const k = this.k, s = Math.sin(this.t), c = Math.cos(this.t), br = Math.sin(this.t * .9) * .012 * (1 - k);
@@ -272,9 +192,9 @@ WalkView.prototype.rest = function (k, t, dt = .03) {
 // dáng tương tác, đặt chồng lên dáng đi
 WalkView.prototype.at = function (x, y, z, yaw) { this.g.position.x = x; this.g.position.z = z; this.yaw = yaw; this.g.rotation.y = yaw; };
 WalkView.prototype.act = function (k, t = 0, s = 1, b = 0) {
-  const { aL, aR, body, hip } = this, up = Math.min(1, t * 3.2), sm = v => v * v * (3 - 2 * v); if (!k) { if (this.acted) { hip.rotation.set(0, 0, 0); body.position.set(0, 0, 0); this.acted = false; } return; } this.acted = true; hip.rotation.set(0, 0, 0); body.position.set(0, 0, 0);
+  const { aL, aR, body, hip } = this, up = Math.min(1, t * 3.2), sm = v => v * v * (3 - 2 * v); if (!k) { if (this.acted) { this.fL.rotation.set(0, 0, 0); this.fR.rotation.set(0, 0, 0); hip.rotation.set(0, 0, 0); body.position.set(0, 0, 0); this.acted = false; } return; } this.acted = true; for (const f of [this.fL, this.fR]) f.rotation.y = f.rotation.z = 0; hip.rotation.set(0, 0, 0); body.position.set(0, 0, 0);
   if (k === 'tay') { const sw = Math.sin(this.t) * .22 * this.k; (s > 0 ? aR : aL).rotation.set(sw - .1, 0, (s > 0 ? 1 : -1) * .42); }
-  else if (k === 'om') { const e = sm(up), w = Math.sin(t * 1.7) * .05; aL.rotation.set(-1.4 * e, .55 * e, .1); aR.rotation.set(-1.15 * e, -.55 * e, -.1); body.rotation.set(.1 * e, 0, w); hip.position.y -= .01 * e; }
+  else if (k === 'om') { const e = sm(up), w = Math.sin(t * 1.7) * .05; aL.rotation.set(-.85 * e, .15 * e, -.05 * e); aR.rotation.set(-.6 * e, -.15 * e, .05 * e); this.fL.rotation.set(-.95 * e, 0, 0); this.fR.rotation.set(-.95 * e, 0, 0); body.rotation.set(.1 * e, 0, w); hip.position.y -= .01 * e; }
   else if (k === 'hun') { const e = sm(up), n = s ? sm(Math.max(0, Math.min(1, t < 2 ? (t - .5) * 2.4 : (2.6 - t) * 2.4))) : 0; if (s) { aL.rotation.set(-1.05 * e, .3, 0); aR.rotation.set(-1.05 * e, -.3, 0); body.rotation.set(.05 + .2 * n, 0, .1 * n); hip.position.y += .03 * n; } else { aL.rotation.set(-.12, 0, -.12); aR.rotation.set(-.12, 0, .12); body.rotation.set(0, .3 * e, -.07 * e); if (t > 1.2) hip.position.y += Math.abs(Math.sin(t * 9)) * .02; } }
   else if (k === 'dap') { const e = t < .75 ? sm(Math.min(1, t / .6)) : Math.max(0, 1 - (t - .95) * 2.2), x = -2.35 * Math.min(1, e); aL.rotation.set(x, 0, .1); aR.rotation.set(x, 0, -.1); body.rotation.set(t > .55 && t < .95 ? .12 : 0, 0, 0); if (t > .4 && t < .95) hip.position.y += Math.sin((t - .4) / .55 * Math.PI) * .12; }
   else if (k === 'dau') { const j = t < .28 ? Math.sin(t / .28 * Math.PI) : 0, bo = Math.sin(this.t * 2.2) * .02; aL.rotation.set(b ? -2.15 : -1.15, .35, .25); aR.rotation.set(b ? -2.15 : -1.15, -.35, -.25); hip.position.y += bo - .03; body.rotation.set(b ? .16 : .08, 0, 0); if (j && !b) { (s > 0 ? aR : aL).rotation.set(-1.15 - .42 * j, 0, 0); body.rotation.set(.08 + .1 * j, s * -.55 * j, 0); body.position.z = .13 * j; } }
@@ -328,12 +248,16 @@ export function carGeo(kd, c, taxi) {
 function axle(w, r) { const k = 'ax' + w + r; if (autos.has(k)) return autos.get(k); const b = new Builder(true); for (const s of [-1, 1]) { b.tube(s * (w - .19), 0, 0, s * (w + .03), 0, 0, r, '#15151a', 0, 1, 16); b.tube(s * (w - .1), 0, 0, s * (w + .036), 0, 0, r * .68, '#4a4e57', 0, 1, 14); for (let i = 0; i < 5; i++) { const a = i * 1.2566; b.tube(s * (w + .04), 0, 0, s * (w + .04), Math.cos(a) * r * .66, Math.sin(a) * r * .66, r * .11, '#d5dae0', 0, 1, 4); } b.tube(s * w, 0, 0, s * (w + .055), 0, 0, r * .16, '#8f959f', 0, 1, 8); b.box(s * (w + .032), r * .74, 0, .01, r * .16, r * .3, '#3a3a42'); } const g = b.build(); autos.set(k, g); return g; }
 // xe bốn bánh: thân và hai trục quay riêng
 export class CarView {
-  constructor(scene, mat, o) { const m = g => { const k = new THREE.Mesh(g, mat); k.receiveShadow = true; return k; }; this.g = new THREE.Group(); this.lean = new THREE.Group(); this.g.add(this.lean); this.body = m(o.body); this.body.castShadow = true; this.lean.add(this.body); this.ax = (o.ax || []).map(z => { const k = m(o.axle); k.position.set(0, o.r, z); this.g.add(k); return k; }); this.r = o.r || 1; this.roll = 0; this.t = Math.random() * 9; footShadow(this.g, o.w ? o.w * 2.8 : 1.7, o.len ? o.len * 2.35 : 3.4); scene.add(this.g); }
+  constructor(scene, mat, o) { const m = g => { const k = new THREE.Mesh(g, mat); k.receiveShadow = true; return k; }; this.g = new THREE.Group(); this.lean = new THREE.Group(); this.g.add(this.lean); this.g.userData.draw = () => this.draw(); if (o.art) { this.art = new ArtCar(); this.art.set(o.art.id, o.paint, o.paint === o.art.paints[0]); this.lean.add(this.art.m); this.lean.scale.setScalar(o.art.z); this.g.userData.spr = 1; } if (o.driver) { this.fig = new Fig(this.lean); this.fig.set(o.driver); } this.body = m(o.body); this.body.visible = !!o.body; this.body.castShadow = true; this.lean.add(this.body); this.ax = (o.ax || []).map(z => { const k = m(o.axle); k.position.set(0, o.r, z); this.g.add(k); return k; }); this.r = o.r || 1; this.roll = 0; this.t = Math.random() * 9; footShadow(this.g, o.w ? o.w * 2.8 : 1.7, o.len ? o.len * 2.35 : 3.4); scene.add(this.g); }
+  draw() { if (this.art) this.art.turn(this.g.rotation.y); if (this.fig) ride(this.fig, this.lean, .88, .3, .16, [.3, 1.05, .78], [.18, .42, .7]); }
   pose(x, y, z, yaw, steer = 0, lean = 0, pitch = 0) { const p = this.g.position, d = Math.min(1, Math.hypot(x - p.x, z - p.z)); p.set(x, y, z); this.g.rotation.y = Math.round(yaw * 32 / Math.PI) * Math.PI / 32; this.roll += d / this.r; this.t += d; for (const k of this.ax) k.rotation.x = this.roll; if (this.ax[1]) { this.ax[1].rotation.order = 'YXZ'; this.ax[1].rotation.y = Math.max(-.5, Math.min(.5, steer)); } this.lean.rotation.set(pitch * .6, 0, -lean * .15); this.lean.position.y = Math.sin(this.t * 2.1) * .012 * Math.min(1, d * 20); }
 }
+// hai mẫu ô tô vẽ sẵn, tên hư cấu
+export const OTO = [{ id: 'vf', name: 'Kiến Vàng', len: 1.62, w: .84, z: 1.12, paints: ['#c9a23a', '#dfe3e6', '#4f8f6a', '#b8423a', '#5f8fc0', '#e08a4a'] }, { id: 'vios', name: 'Vi Vu', len: 2.2, w: .87, z: 1.02, paints: ['#a9adb3', '#a81f2a', '#26282f', '#e6e8ea', '#2f5f9c', '#7a5a44'] }];
+export function artCar(id, paint) { const m = OTO.find(o => o.id === id); return { art: m, paint: paint || m.paints[0], len: m.len * m.z, w: m.w * m.z, r: .34 }; }
+export const BAGAC = { shirt: '#6a7f5a', pants: '#2c2f3c', non: true, skin: 2, sleeve: true };
 export function baGacGeo() { // xe ba gác chở trái cây
   if (autos.has('bg')) return autos.get('bg'); const b = new Builder(true); b.box(0, .5, -.75, 1.25, .1, 1.9, '#3f6fa8'); for (const s of [-1, 1]) { b.box(s * .6, .6, -.75, .06, .36, 1.9, '#3f6fa8'); b.tyre(s * .55, .32, -.8, .27, '#17161b'); } for (let i = 0; i < 34; i++) b.blob((i % 5) * .22 - .44, .72 + (i > 19 ? .22 : 0), -1.5 + Math.floor((i % 20) / 5) * .42 + .1, .17, .17, .19, ['#7ea05a', '#e8b13a', '#8fae4a'][i % 3]);
   b.tyre(0, .32, 1.15, .27, '#17161b'); b.tube(0, .32, 1.15, 0, 1.0, .85, .05, SV); b.tube(-.36, 1.05, .78, .36, 1.05, .78, .035, SV); b.box(0, .45, .55, .25, .3, .7, '#b9402f'); b.box(0, .74, .35, .34, .1, .4, DK); b.box(0, .85, 1, .2, .15, .1, '#fff2c8', M.LAMP);
-  b.tube(0, .82, .3, 0, 1.3, .36, .2, '#6a7f5a'); for (const s of [-1, 1]) { b.tube(s * .22, 1.26, .38, s * .33, 1.06, .76, .06, '#cf9468'); b.tube(s * .12, .82, .35, s * .2, .7, .7, .09, '#2c2f3c'); b.tube(s * .2, .7, .7, s * .2, .4, .62, .07, '#2c2f3c'); } head(b, 1.6, .38, { non: true, skin: 2 }); b.blob(0, 1.25, .36, .2, .1, .14, '#6a7f5a');
   const g = b.build(); autos.set('bg', g); return g;
 }

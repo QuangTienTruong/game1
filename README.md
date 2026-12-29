@@ -97,7 +97,7 @@ Giữ chuột để chạy về phía con trỏ. Trên điện thoại có cần
 
 ![Mưa rào trước Nhà thờ Chánh Tòa](docs/mua-rao.png)
 
-- **Xe**: 10 mẫu xe máy, 8 mẫu ô tô. Bánh lăn đúng quãng đường, xe nhún khi leo lề.
+- **Xe**: 7 mẫu xe máy và 2 mẫu xe hơi dựng từ hình gốc, thêm xe buýt, xe tải và các mẫu ô tô cũ. Xe nhún khi leo lề.
 - **Gió** lay tán cây, tàu dừa, cỏ, cờ, đồ phơi. Bóng đổ lay theo, thỉnh thoảng có lá rơi.
 - **Vũng nước** phản chiếu xe, người, cây. Xe chạy qua thì nước bắn.
 - **Mưa rào** mỗi ngày hai cơn theo đồng hồ trong game: 13:36 đến 15:36 và 3:36 đến 5:00. Đường ướt, vũng nước lan rộng, thắng dài hơn, người đi xe mặc áo mưa. Sửa giờ mưa ở `rainOf` trong `js/game.js`.
@@ -148,6 +148,7 @@ python tools/dung_ban_do.py /tmp/ov js/mapdata.js
 | `js/city.js` | Đặt nhà cửa và công trình, dựng hình theo từng ô quanh người chơi |
 | `js/bridge.js`, `js/landmarks.js` | Cầu Rạch Miễu, cồn Thới Sơn; bờ kè, nhà thờ, chùa và các công trình riêng |
 | `js/actors.js` | Nghề, trang phục, phụ kiện, mẫu xe, nhân vật |
+| `js/anh.js`, `js/nguoi.js` | Dựng xe và người từ hình gốc trong `js/hinh` |
 | `js/traffic.js` | Lượng xe theo giờ, dòng xe không theo làn, vòng xoay, CSGT, bãi xe, người đi bộ |
 | `js/game.js` | Người chơi, đơn hàng, chỉ đường, luật phạt, giao diện |
 | `js/render.js` | Vẽ độ phân giải thấp, viền, bóng đổ kiểu hoạt hình, hoa văn pixel, ngày đêm |
@@ -157,3 +158,9 @@ python tools/dung_ban_do.py /tmp/ov js/mapdata.js
 | `js/life.js`, `js/fx.js` | Chim, chó, mèo; hạt nước, lá rơi, khói, hơi nước |
 | `js/geo.js`, `js/audio.js` | Dựng khối, âm thanh tổng hợp |
 | `vendor/` | three.js 0.180.0 (giấy phép MIT) |
+
+## Hình người và xe
+
+`js/hinh/xe.png` và `js/hinh/nguoi.png` được cắt từ bộ hình của chủ dự án: bảy xe máy, hai xe hơi, dáng người, tóc, nón, quần áo, giày. Chữ và logo trên xe đã được xóa. `js/xe2d.js`, `js/nguoi2d.js` ghi vị trí từng món trong hình.
+
+`js/anh.js` dựng hình xe thành khối nổi để xoay được mọi hướng, `js/nguoi.js` ghép trang phục thành từng khúc tay chân rồi đặt theo xương. Độ trong suốt của điểm ảnh cho biết phần nào đổi màu được: sơn xe, da, tóc, vải chính, vải phụ. Muốn thêm món đồ mới thì thêm hình vào `nguoi.png`, khai vị trí trong `nguoi2d.js` và nối trong hàm `dress` của `js/nguoi.js`.

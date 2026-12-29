@@ -55,7 +55,7 @@ export const stock = slot => LIST.filter(i => i.slot === slot);
 
 /* ---------- tiệm làm đẹp ---------- */
 export const SALON = [
-  { k: 'hs', name: 'Kiểu tóc', price: 40000, list: [['', 'Mặc định'], ['short', 'Ngắn'], ['part', 'Hai mái'], ['under', 'Undercut'], ['buzz', 'Đầu đinh'], ['curly', 'Xoăn xù'], ['mohawk', 'Mào gà'], ['bob', 'Bob ngang cằm'], ['long', 'Dài thẳng'], ['pony', 'Đuôi ngựa'], ['twin', 'Hai chùm'], ['bun', 'Búi cao']] },
+  { k: 'hs', name: 'Kiểu tóc', price: 40000, list: [['', 'Mặc định'], ['goc', 'Ngắn chải lệch'], ['short', 'Ngắn đen'], ['part', 'Mái dài'], ['under', 'Undercut'], ['bob', 'Bob ngang cằm'], ['long', 'Dài gợn sóng'], ['pony', 'Đuôi ngựa'], ['bun', 'Búi cao'], ['layer', 'Búi mái thưa']] },
   { k: 'hc', name: 'Màu tóc', price: 35000, sw: true, list: [['', '#1c1a24', 'Đen tự nhiên'], ['#5a3826', '#5a3826', 'Nâu'], ['#9a5a2a', '#9a5a2a', 'Nâu hạt dẻ'], ['#d9b45a', '#d9b45a', 'Vàng'], ['#c9ccd2', '#c9ccd2', 'Bạch kim'], ['#c4282f', '#c4282f', 'Đỏ'], ['#e76a9c', '#e76a9c', 'Hồng'], ['#3f7fd0', '#3f7fd0', 'Xanh dương'], ['#3fa878', '#3fa878', 'Xanh lá'], ['#7a5ab0', '#7a5ab0', 'Tím']] },
   { k: 'ink', name: 'Hình xăm', price: 90000, st: 6, note: 'Hình xăm tay hiện rõ khi mặc áo ngắn tay, xăm chân khi mặc quần short.', list: [['', 'Không xăm'], ['ca', 'Cá chép ở tay'], ['song', 'Sóng nước ở tay'], ['rong', 'Rồng kín hai tay'], ['sen', 'Hoa sen ở cổ'], ['day', 'Dây leo ở chân']] },
   { k: 'lip', name: 'Son môi', price: 15000, st: 1, sw: true, list: [['', '#b2523f', 'Không son'], ['#d8323a', '#d8323a', 'Đỏ'], ['#e8608a', '#e8608a', 'Hồng'], ['#a8323a', '#a8323a', 'Đỏ đất'], ['#e87a4a', '#e87a4a', 'Cam'], ['#7a2a4a', '#7a2a4a', 'Mận']] },
