@@ -1,0 +1,5 @@
+// Liệt kê mọi tệp của game và tính mã phiên bản rồi ghi vào sw.js. Chạy trước mỗi lần đăng: node tools/dong-goi.mjs
+import { readdirSync, readFileSync, writeFileSync, statSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { fileURLToPath } from 'node:url';
+const root = fileURLToPath(new URL('..', import.meta.url)), L = ['index.html', 'manifest.webmanifest'], walk = d => { for (const f of readdirSync(root + d).sort()) { const p = d + '/' + f; if (statSync(root + p).isDirectory()) walk(p); else if (!/LICENSE|\.txt$/.test(f)) L.push(p); } };
+for (const d of ['icon', 'js', 'vendor']) walk(d); const h = createHash('sha256'); for (const f of L) h.update(f).update(readFileSync(root + f)); const v = h.digest('hex').slice(0, 10);
+writeFileSync(root + 'sw.js', readFileSync(root + 'tools/sw-mau.js', 'utf8').replace('/*BAN*/', v).replace('/*TEP*/', L.map(f => `'${f}'`).join(', '))); console.log('Bản', v, L.length, 'tệp', Math.round(L.reduce((n, f) => n + statSync(root + f).size, 0) / 1024) + ' KB');

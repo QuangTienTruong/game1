@@ -1,0 +1,9 @@
+{
+  "name": "Mỹ Tho City", "short_name": "Mỹ Tho City", "lang": "vi", "id": "./", "start_url": "./", "scope": "./",
+  "description": "Chạy xe, làm việc và chơi cùng bạn bè giữa thành phố Mỹ Tho pixel art.",
+  "display": "standalone", "display_override": ["fullscreen", "standalone"], "orientation": "any", "background_color": "#211a26", "theme_color": "#211a26", "categories": ["games"],
+  "icons": [
+    { "src": "icon/192.png", "sizes": "192x192", "type": "image/png" }, { "src": "icon/512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon/512-tron.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
