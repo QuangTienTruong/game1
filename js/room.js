@@ -1,4 +1,4 @@
-// Phòng chung: nối multi.js với kênh "room" của trang claude.ai. Không có kênh thì game vẫn chơi một mình bình thường.
+// Phòng chung: nối multi.js với kênh "room" của trang claude.ai, hoặc với phòng mở bằng mã (party.js). Không có kênh thì game vẫn chơi một mình bình thường.
 // Mỗi người chỉ gửi trạng thái của chính mình; tin nhắn đi kèm trạng thái để người xem nào cũng nhắn được.
 import { snapshot, profile } from './multi.js';
 
@@ -7,14 +7,15 @@ export class Room {
   // g: { crowd, me(): {P, save, rev, clock, time, paused}, chat(u, text, old), people(), sync(clock, time) }
   constructor(g) { this.g = g; this.st = 'off'; this.say = []; this.n = 0; this.seen = new Map(); this.mute = new Set(); this.t = 0; this.last = ''; this.sentAt = 0; this.a = null; this.id = null; }
   set(s) { if (this.st !== s) { this.st = s; this.g.people(); } }
-  async start() {
-    if (this.st !== 'off' || this.room) return; this.set('wait'); let r = null;
-    for (let i = 0; i < 20 && !window.claude?.use; i++) await new Promise(f => setTimeout(f, 300));
-    try { r = await window.claude?.use('room'); } catch { } if (!r) return this.set('off'); this.room = r;
-    const dead = () => { this.room = null; this.id = null; for (const id of [...this.seen.keys()]) this.drop(id); this.set('off'); };
+  async start(own) { // own: phòng mở bằng mã
+    if (this.st !== 'off' || this.room) return; this.set('wait'); let r = own || null; this.own = own || null;
+    if (!r) for (let i = 0; i < 20 && !window.claude?.use; i++) await new Promise(f => setTimeout(f, 300));
+    if (!r) try { r = await window.claude?.use('room'); } catch { } if (!r) return this.set('off'); this.room = r;
+    const dead = () => { this.room = this.own = null; this.id = null; for (const id of [...this.seen.keys()]) this.drop(id); this.set('off'); };
     r.onPeers(c => { for (const p of c.left) this.drop(p.peer); for (const p of [...c.joined, ...c.updated]) this.hear(p); this.g.people(); }, dead);
     r.onConnection(on => { clearTimeout(this.lost); if (on) this.set('on'); else this.lost = setTimeout(() => this.set('wait'), 2000); }, dead);
   }
+  quit() { this.own?.close(); }
   drop(id) { this.g.crowd.leave(id); this.seen.delete(id); }
   hear(p) {
     if (p.sameTab || p.kind !== 'viewer') return; const d = p.presence || {}, id = p.peer; if (!d.s || !d.me) return;

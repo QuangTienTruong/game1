@@ -75,6 +75,14 @@ Muốn chỉnh thì sửa bảng `FLOW` trong `js/traffic.js`.
 
 Giữ chuột để chạy về phía con trỏ. Trên điện thoại có cần lái cảm ứng. Chơi được cả màn hình dọc và ngang; nút bốn góc mở toàn màn hình và xoay ngang trên máy cho phép. Đụng vật cản thì xe trượt men theo, kẹt góc thì tự quay đầu ra.
 
+## Cài trên điện thoại và phát hành
+
+- Game là web app cài được trên iPhone (Safari) và Android (Chrome), chơi một mình không cần mạng. Tệp liên quan: `manifest.webmanifest`, `js/app.js`, `sw.js`.
+- **Đăng lần đầu:** vào Settings, Pages, chọn Source là GitHub Actions, rồi gộp mã vào nhánh `main`. Địa chỉ mặc định là `https://<tên tài khoản>.github.io/game1/`.
+- **Ra bản mới:** gộp thay đổi vào `main`. `.github/workflows/dang-game.yml` tự đóng gói và đăng. Máy đã cài sẽ hiện nút "Cập nhật bản mới" ở lần mở sau.
+- `sw.js` do `node tools/dong-goi.mjs` tạo từ `tools/sw-mau.js`, đừng sửa tay.
+- **Chơi chung bằng mã phòng** (`js/party.js`): một máy mở phòng, tối đa 12 người. Các máy nối thẳng với nhau bằng WebRTC, máy chủ công cộng của [PeerJS](https://peerjs.com) giới thiệu lúc đầu. Chủ phòng tắt game thì phòng đóng.
+
 ## Hình ảnh
 
 ![Tường rào trường học trên đường Hùng Vương](docs/truong-hoc.png)
