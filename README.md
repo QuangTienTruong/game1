@@ -27,9 +27,13 @@ Tài xế công nghệ, nhân viên y tế, giáo viên, bán trái cây, thợ 
 - **17 tiệm** trong thành phố: quần áo, phụ kiện, làm đẹp. Mở bản đồ rồi bấm loại tiệm để được chỉ đường tới tiệm gần nhất.
 - Mọi nhãn hàng, tiệm đều hư cấu. Hai nhãn thể thao là "Hai Sọc" và "Sóng".
 
-## Hướng tới nhiều người chơi
+## Nhiều người chơi
 
-`js/gear.js` giữ toàn bộ phép tính mua bán, balo, án tích và không đụng tới màn hình, nên máy chủ dùng lại được. `js/multi.js` đóng gói trạng thái người chơi và dựng người chơi khác từ gói nhận về, có lọc dữ liệu lạ. Chưa có đường truyền: cần nối `snapshot()`, `profile()` và `Crowd.receive()` vào một máy chủ hoặc phòng chung.
+Khi mở trên claude.ai, mọi người đang xem trang game vào chung một phòng: thấy nhau trên phố và trên bản đồ, trò chuyện (phím Enter), bấm tên để được chỉ đường tới nhau, ẩn chat của từng người. Cả phòng dùng chung giờ trong game và nhịp đèn tín hiệu. Dòng xe và người đi bộ do máy từng người tự chạy nên không giống nhau, và hai người chơi không va vào nhau.
+
+Người xem phải đăng nhập và được chủ trang chia sẻ. Chạy từ kho mã này thì không có phòng chung, game tự về chế độ một mình.
+
+`js/room.js` là phần nối kênh, `js/multi.js` đóng gói trạng thái và dựng người chơi khác, có lọc dữ liệu lạ. Muốn dùng máy chủ riêng thì chỉ cần thay `js/room.js`. `js/gear.js` giữ phép tính mua bán, án tích và không đụng tới màn hình nên máy chủ dùng lại được. Tiền và đồ hiện lưu trên máy từng người.
 
 ## Giờ giấc và lượng xe
 
@@ -53,6 +57,7 @@ Muốn chỉnh thì sửa bảng `FLOW` trong `js/traffic.js`.
 | Space | Thắng gấp |
 | 1 đến 5 | Nhận đơn |
 | B hoặc bấm bản đồ nhỏ | Mở bản đồ thành phố |
+| Enter | Trò chuyện |
 | Q | Mở, thu nhỏ khung nhiệm vụ |
 | I | Balo |
 | C | Nhân vật |
@@ -91,6 +96,6 @@ python tools/dung_ban_do.py /tmp/ov js/mapdata.js
 | `js/render.js` | Vẽ độ phân giải thấp, viền, bóng đổ kiểu hoạt hình, hoa văn pixel, ngày đêm |
 | `js/gear.js` | Danh mục đồ, giá, balo, chỉ số, án tích |
 | `js/ui.js` | Bảng balo, nhân vật, cửa hàng, biểu tượng pixel |
-| `js/multi.js` | Nền cho nhiều người chơi |
+| `js/multi.js`, `js/room.js` | Người chơi khác, phòng chung, trò chuyện |
 | `js/geo.js`, `js/audio.js` | Dựng khối, âm thanh tổng hợp |
 | `vendor/` | three.js 0.180.0 (giấy phép MIT) |

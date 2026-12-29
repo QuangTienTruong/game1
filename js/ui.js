@@ -23,6 +23,7 @@ const ART = {
   hands: '...####...|...#xx#...|..######..|.#xxxxxx#.|.#xw#wwx#.|.#xw##wx#.|.#xwwwwx#.|..######..|...#xx#...|...####...',
   box: '..........|.########.|#oooxxooo#|##########|#xxxwwxxx#|#xxxwwxxx#|#xxxxxxxx#|#xddxxxxx#|#xxxxxxxx#|##########',
   hair: '..........|#.#.#.#.##|#x#x#x#xx#|#x#x#x#xx#|#x#x#x#xx#|#xxxxxxxx#|#xooooxxx#|##########|..........|..........',
+  chat: '..........|.########.|#wwwwwwww#|#wxxwxxww#|#wwwwwwww#|#wxxxxwww#|#wwwwwwww#|.###ww###.|...#w#....|...##.....',
   star: '....##....|....##....|...#xx#...|####xx####|#xxxxxxxx#|.#xxxxxx#.|..#xxxx#..|..#x##x#..|.#x#..#x#.|.##....##.',
 };
 const mix = (c, t, k) => { const a = parseInt(c.slice(1), 16), b = parseInt(t.slice(1), 16), f = s => Math.round(((a >> s) & 255) * (1 - k) + ((b >> s) & 255) * k).toString(16).padStart(2, '0'); return '#' + f(16) + f(8) + f(0); };

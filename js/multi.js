@@ -14,12 +14,14 @@ export class Crowd {
   receive(m, now) {
     if (!m || typeof m.id !== 'string') return; let u = this.all.get(m.id); if (!u) { if (this.all.size >= 40) return; u = { id: m.id, nick: '', t: now, x: 0, z: 0, yaw: 0, v: 0, view: null }; this.all.set(m.id, u); } u.t = now;
     if (m.profile) { u.nick = String(m.profile.nick || '').slice(0, 16); const p = readPacket(m.profile.look, JOBS, MODELS); u.p = p; const ride = { model: p.model, paint: p.paint, rider: playerLook(p, true) }; if (!u.view) { u.view = new BikeView(this.scene, this.mat, ride); u.walk = new WalkView(this.scene, this.mat, playerLook(p, false)); } else u.walk.set(playerLook(p, false)); u.ride = ride; u.foot = null; }
-    if (m.state) { const s = m.state, n = { x: num(s.x, -2000, 2000), z: num(s.z, -2000, 2000), yaw: num(s.y, -1e4, 1e4), v: num(s.v, -5, 20), s: num(s.s, -1, 1), l: num(s.l, -1, 1), f: !!s.f, b: Array.isArray(s.b) ? s.b.map(v => num(v, -1e4, 1e4)) : null }; if (!u.to || Math.hypot(n.x - u.x, n.z - u.z) > 15) { u.x = n.x; u.z = n.z; u.yaw = n.yaw; } u.to = n; }
+    if (m.state) { const s = m.state, n = { x: num(s.x, -2000, 2000), z: num(s.z, -2000, 2000), yaw: num(s.y, -1e4, 1e4), v: num(s.v, -5, 20), s: num(s.s, -1, 1), l: num(s.l, -1, 1), f: !!s.f, b: Array.isArray(s.b) ? s.b.map(v => num(v, -1e4, 1e4)) : null }; if (!u.to || Math.hypot(n.x - u.x, n.z - u.z) > 15) { u.x = n.x; u.z = n.z; u.yaw = n.yaw; } n.t = 0; u.to = n; }
     if (typeof m.say === 'string' && m.say.trim()) this.onSay?.(u, m.say.trim().slice(0, 120));
   }
-  leave(id) { const u = this.all.get(id); if (u?.view) this.scene.remove(u.view.g, u.walk.g); this.all.delete(id); }
+  // người có thể hiện trên phố: đã có cả ngoại hình lẫn vị trí
+  get shown() { return [...this.all.values()].filter(u => u.view && u.to); }
+  leave(id) { const u = this.all.get(id); if (u?.view) this.scene.remove(u.view.g, u.walk.g); u?.tag?.remove(); this.all.delete(id); }
   update(dt, now, ground) { // trượt mượt tới vị trí mới nhất, đoán trước theo vận tốc
-    for (const u of this.all.values()) { if (now - u.t > 12) { this.leave(u.id); continue; } const n = u.to; if (!n || !u.view) continue; const k = 1 - Math.exp(-dt * 9); n.x += Math.sin(n.yaw) * n.v * dt; n.z += Math.cos(n.yaw) * n.v * dt; const px = u.x, pz = u.z; u.x += (n.x - u.x) * k; u.z += (n.z - u.z) * k; u.yaw += Math.atan2(Math.sin(n.yaw - u.yaw), Math.cos(n.yaw - u.yaw)) * k;
+    for (const u of this.all.values()) { if (now - u.t > 12) { this.leave(u.id); continue; } const n = u.to; if (!n || !u.view) continue; const k = 1 - Math.exp(-dt * 9); n.t += dt; if (n.t < .6) { n.x += Math.sin(n.yaw) * n.v * dt; n.z += Math.cos(n.yaw) * n.v * dt; } const px = u.x, pz = u.z; u.x += (n.x - u.x) * k; u.z += (n.z - u.z) * k; u.yaw += Math.atan2(Math.sin(n.yaw - u.yaw), Math.cos(n.yaw - u.yaw)) * k;
       if (u.foot !== n.f) { u.foot = n.f; u.view.set({ ...u.ride, rider: n.f ? null : u.ride.rider }); u.walk.g.visible = n.f; } const y = ground(u.x, u.z);
       if (n.f) { u.walk.pose(u.x, y, u.z, u.yaw, Math.hypot(u.x - px, u.z - pz) / dt > .4 ? 2.2 : 0, dt); if (n.b) u.view.pose(n.b[0], ground(n.b[0], n.b[1]), n.b[1], n.b[2], .4, .09); } else u.view.pose(u.x, y, u.z, u.yaw, n.s, n.l); }
   }
