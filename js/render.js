@@ -35,9 +35,15 @@ float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
 float bay(vec2 p){ vec2 a=mod(floor(p),4.); float x=a.x,y=a.y; float v=mod(x+y*2.,4.)*4.+mod(x*3.+y,4.); return (v+.5)/16.; }
 vec3 glow=vec3(0.);
+// từng chiếc lá trên mặt màn hình: trả về (sáng tối, có lá hay là kẽ hở). fn: lá me li ti nằm ngang, còn lại là lá bản to
+vec2 leafAt(vec3 wp, float fn){
+  vec2 s=vec2((wp.x-wp.z)*.7071,wp.y*.866-(wp.x+wp.z)*.3536); s=(floor(s*42.)+.5)/42.; vec2 L=fn>.5?vec2(.19,.085):vec2(.19,.15); float on=0., v=0.;
+  for(int i=0;i<3;i++){ float fi=float(i); vec2 q=s/L+vec2(fi*.37,fi*.61); float ro=floor(q.y); q.x+=.5*mod(ro,2.)+fi*.2; vec2 id=floor(q), f=fract(q)-.5; float h=h21(id+fi*19.+.5), g=h21(id+fi*7.+41.); f+=(vec2(h,g)-.5)*.42; float a=(g-.5)*(fn>.5?.7:2.2), c=cos(a), e=sin(a); f=vec2(c*f.x-e*f.y,e*f.x+c*f.y);
+    float d=fn>.5?abs(f.x)*.95+abs(f.y)*1.25:length(f*vec2(1.,1.35))+max(0.,-f.y)*abs(f.x)*1.2; if(d<.47){ on=1.; v=(h-.5)*.62+(f.y>.06?.3:f.y<-.16?-.26:0.)+(fn<.5&&abs(f.x)<.07?.1:0.)-fi*.0; if(d>.4&&f.y<.0) v-=.3; } }
+  return vec2(v,on); }
 vec3 pat(vec3 c, float m, vec3 wp, vec3 n){
   vec2 uv = abs(n.y)>.6 ? wp.xz : (abs(n.x)>abs(n.z) ? wp.zy : wp.xy);
-  vec2 t = floor(uv*20.+.01)/20.;
+  vec2 t = floor(uv*32.+.01)/32.;
   float r = h21(t*7.13+3.1);
   if(m<.5||(m>18.5&&m<19.5)) return c*(.96+.08*r);
   if(m<1.5){ // ngói
@@ -49,9 +55,9 @@ vec3 pat(vec3 c, float m, vec3 wp, vec3 n){
   if(m<2.5){ vec2 k=uv*vec2(2.5,5.); float row=floor(k.y); k.x+=.5*mod(row,2.); float g=step(.09,fract(k.x))*step(.18,fract(k.y));
     return c*(g>.5?.82+.3*h21(vec2(floor(k.x),row)):.55); }
   if(m<3.5){ // tán lá: từng chùm lá nổi khối, lấm tấm lá sáng, kẽ tối
-    vec2 s=vec2((wp.x-wp.z)*.707,wp.y*.866-(wp.x+wp.z)*.354), g=floor(s*17.)/17.; float a=h21(floor(s*17.)), b=vn(g*3.3), e=(vn(g*4.6+7.)-vn(g*4.6+7.+vec2(-.34,.42)))*1.5, f=vn(g*9.+40.);
-    float k=n.y*.46+.36+(b-.5)*.7+e*.75+(f-.5)*.8+(a-.5)*.42; float q=k<.16?.24:k<.34?.42:k<.54?.66:k<.76?.92:k<.94?1.2:1.52;
-    vec3 o=c*q; o.r*=.84+.26*q; o.b*=1.16-.3*q; if(a>.987&&q>.6) o=mix(o,vec3(.62,.55,.16),.55); return o; }
+    float fn=step(.248,fract(vMat+.001)); vec2 lf=leafAt(wp,fn), s=vec2((wp.x-wp.z)*.707,wp.y*.866-(wp.x+wp.z)*.354); float b=vn(s*3.1), e=(vn(s*2.6+7.)-vn(s*2.6+7.+vec2(-.3,.42)))*1.7, f=vn(s*(fn>.5?vec2(2.,7.5):vec2(5.))+40.);
+    float k=n.y*.44+.40+(b-.5)*.55+e*.7+(f-.5)*.7+(lf.y>.5?lf.x:-.42); float q=k<.1?.2:k<.27?.36:k<.45?.56:k<.66?.82:k<.88?1.1:k<1.08?1.42:1.8;
+    vec3 o=c*q; o.r*=.80+.25*q; o.b*=1.2-.36*q; return o; }
   if(m<4.5){ // vỏ cây: mảng vỏ xù xì, khe nứt dọc ngoằn ngoèo, rêu dưới gốc
     vec2 g=t; float wv=vn(vec2(g.x*2.,g.y*1.3))*.55; vec2 k=vec2(g.x*6.5+wv*2.,g.y*1.15); float a=vn(k), c1=abs(vn(vec2(g.x*5.+wv*2.4,g.y*.75)+30.)-.5), c2=abs(vn(vec2(g.x*9.+wv*2.,g.y*2.6)+60.)-.5), d=vn(g*vec2(1.6,.4)+9.);
     float o=a>.62?1.2:a>.42?.96:.76; if(c1<.05) o*=.42; else if(c1<.09) o*=1.14; if(c2<.035) o*=.62; vec3 q=c*o*(.8+.4*d)*(.92+.16*r);
@@ -71,17 +77,17 @@ vec3 pat(vec3 c, float m, vec3 wp, vec3 n){
     return o*(.92+.12*smoothstep(.42,.6,vn(wp.xz*.16+3.))); }
   if(m<11.5){ // vỉa hè: ô gạch đồng tâm xếp như rẻ quạt, có viên vỡ, viên lún, vết ố
     vec2 kc=t/2.7, ci=floor(kc), f=(fract(kc)-.5)*2.7; float dd=length(f), a=vn(t*.45+3.), ln=0., id=0.; vec3 lt=vec3(1.27,1.33,1.42), dk=vec3(1.08,1.13,1.22);
-    if(dd<1.26){ float q=dd/.42, fl=floor(q), nn=max(1.,floor((fl+.5)*6.2)), an=(atan(f.x,f.y)/6.2832+.5)*nn; ln=max(step(fract(q),.12),step(fract(an)*(dd+.02)*6.2832/nn,.05)); id=h21(vec2(floor(an)+fl*17.,ci.x*7.+ci.y*13.)); lt=mod(fl,2.)<.5?dk:lt; }
+    if(dd<1.28){ float q=dd/.32, fl=floor(q), nn=max(1.,floor((fl+.5)*5.2)), an=(atan(f.x,f.y)/6.2832+.5)*nn+fl*.5; ln=max(step(fract(q),.13),step(fract(an)*(dd+.02)*6.2832/nn,.045)*.8); id=h21(vec2(floor(an)+fl*17.,ci.x*7.+ci.y*13.)); lt=mod(fl,2.)<.5?dk:lt; }
     else { vec2 k=t/.54; ln=max(step(fract(k.x),.1),step(fract(k.y),.1)); id=h21(floor(k)); }
-    vec3 o=c*lt*(.93+.12*id)*(.95+.09*a); o*=1.-.24*ln; if(vn(t*.7+60.)>.84) o*=.93; return o*(.98+.04*r)*mix(.95,1.05,smoothstep(.46,.6,vn(wp.xz*.3+17.))); }
+    float jt=max(step(abs(f.x),1.35)*step(1.31,abs(f.x)),step(abs(f.y),1.35)*step(1.31,abs(f.y))); vec3 o=c*lt*(id>.93?.8:.9+.15*id)*(.93+.12*a); o*=1.-.34*ln; o*=1.-.36*jt; { float ck=abs(vn(t*.9+110.)-.5); if(ck<.012&&a>.55) o*=.62; float st=vn(t*.35+210.); if(st>.74) o*=.86; } if(vn(t*.7+60.)>.84) o*=.93; return o*(.98+.04*r)*mix(.95,1.05,smoothstep(.46,.6,vn(wp.xz*.3+17.))); }
   if(m<12.5){ // cỏ: ngọn cỏ dựng theo chiều màn hình, chỗ rậm chỗ trụi đất
-    vec2 s=vec2((wp.x-wp.z)*14.,(wp.x+wp.z)*6.); float cl=vn(wp.xz*.8+5.), c2=vn(wp.xz*2.6+15.), co=floor(s.x), b=h21(vec2(co,floor(s.y+h21(vec2(co,1.))*3.))), d=h21(vec2(co,floor(s.y*.5+h21(vec2(co,9.))*7.)));
-    float k=cl*.5+c2*.34+b*.4; float q=k<.36?.28:k<.52?.44:k<.7?.64:k<.86?.86:1.08; if(d>.93) q=1.34; if(cl<.07&&b>.6) return vec3(.14,.12,.06)*(.75+.6*r); vec3 o=c*q; o.b*=.8; if(d>.985) o=vec3(.62,.52,.16); return o*(.82+.3*smoothstep(.4,.62,vn(wp.xz*.3+17.))); }
+    vec2 s=vec2((wp.x-wp.z)*20.,(wp.x+wp.z)*8.5); float cl=vn(wp.xz*.8+5.), c2=vn(wp.xz*2.6+15.), co=floor(s.x), b=h21(vec2(co,floor(s.y+h21(vec2(co,1.))*3.))), d=h21(vec2(co,floor(s.y*.5+h21(vec2(co,9.))*7.)));
+    float k=cl*.5+c2*.34+b*.4; float q=k<.36?.28:k<.52?.44:k<.7?.64:k<.86?.86:1.08; if(d>.93) q=1.34; { float dr=vn(wp.xz*.42+31.)+.22*vn(wp.xz*2.4+3.); if(dr>.93+b*.09){ float g2=vn(wp.xz*5.); return vec3(.27,.165,.085)*(.62+.5*g2+.22*r)*(dr<.99+b*.05?.72:1.); } } vec3 o=c*q; o.b*=.8; if(d>.988) o=h21(vec2(co,3.))>.5?vec3(.66,.55,.14):vec3(.62,.30,.10); return o*(.82+.3*smoothstep(.4,.62,vn(wp.xz*.3+17.))); }
   if(m<13.5){ vec2 k=t*2.; vec2 f=fract(k); float g=step(.13,f.x)*step(.13,f.y); return c*(g>.5?.84+.26*h21(floor(k)):.6)*(.95+.1*r); }
   if(m<14.5){ // nước sông
-    vec2 w=vec2(wp.x-wp.z,wp.x+wp.z); vec2 k=floor(w*vec2(3.,8.)+vec2(floor(uTime*2.)*.5,0.));
-    float a=vn(w*vec2(.16,.5)+uTime*.12), b=vn(w*vec2(.5,2.2)-vec2(uTime*.35,uTime*.2));
-    vec3 o=c*(.78+.34*a); if(b>.68) o*=1.22; if(b>.8&&h21(k)>.45) o=mix(o,vec3(1.,.92,.72),.55*(1.-uNight*.7)); return o; }
+    vec2 w=vec2(wp.x-wp.z,wp.x+wp.z); float tm=uTime; float a=vn(w*vec2(.05,.16)+tm*.05), b=vn(w*vec2(.3,1.5)-vec2(tm*.3,tm*.16)), e=vn(w*vec2(.12,.42)+vec2(tm*.1,-tm*.06)+50.);
+    vec3 o=c*(.74+.24*a+.16*e); if(b>.7) o*=1.09; if(b<.24) o*=.92; // gợn nước loang rộng, lác đác vệt sáng mảnh cong cong
+    vec2 g=w*vec2(.62,1.9), i=floor(g), f=fract(g)-.5; float h=h21(i+3.), q=h21(i+71.), ph=fract(tm*.22+h); f+=(vec2(h,q)-.5)*vec2(.5,.6); float arc=abs(f.y+f.x*f.x*1.6*(q-.3)); if(h>.42&&ph<.62&&arc<.045&&abs(f.x)<.12+.2*q*sin(ph*5.06)) o=mix(o,vec3(.98,.88,.66),.42*(1.-uNight*.72)); else if(q>.86&&arc<.09&&abs(f.x)<.3) o*=.8; return o; }
   if(m<15.5){ vec2 f=fract(t*4.); return c*(length(f-.45)<.32?1.16:.84); }
   if(m<16.5){ float a=h21(vec2(floor(uv.y*5.),3.)); return c*(fract(uv.y*5.)<.18?.6:.84+.25*a)*(.94+.12*r); }
   if(m<17.5) return c;
@@ -130,7 +136,7 @@ export function makeMat({ dyn = false, map = null, transparent = false } = {}) {
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${dyn ? '' : `if(uCut>0. && vWP.y>uPP.y+.8 && abs(vMat-27.)>.5 && dot(vWP-uPP,uTo)>1.){ vec2 d=(gl_FragCoord.xy-uPS)*vec2(1.,.9); float q=length(d)/uCut;
           if(q<1. && bay(gl_FragCoord.xy)<mix(1.05,.35,q*q)) discard; }
-          ${map ? 'if(uMenu>.5 && vWP.y>.4 && vWN.y<.5 && dot(vWP-uPP,uTo)>1. && dot(vWP-uPP,uTo)<40. && vWP.y<3. && abs(vWN.x-vWN.z)<.01) discard;' : `if(uMenu>.5&&vMat>2.5&&vMat<4.5&&vWP.y>.155&&dot(vWP-uPP,uTo)>-.6) discard; if(vMat>2.5&&vMat<3.5){ float fr=dot(normalize(vWN),uTo); if(fr<.62){ vec2 lf=floor(vec2((vWP.x-vWP.z)*.707,vWP.y*.866-(vWP.x+vWP.z)*.354)*17.); if(h21(floor(lf/2.)+3.)*.6+h21(lf)*.4>fr*1.25+.2) discard; } }`}`}
+          ${map ? 'if(uMenu>.5 && vWP.y>.4 && vWN.y<.5 && dot(vWP-uPP,uTo)>1. && dot(vWP-uPP,uTo)<40. && vWP.y<3. && abs(vWN.x-vWN.z)<.01) discard;' : `if(uMenu>.5&&vMat>2.5&&vMat<4.5&&vWP.y>.155&&dot(vWP-uPP,uTo)>-.6) discard; if(vMat>2.5&&vMat<3.5&&fract(vMat+.001)>.004){ float fv=fract(vMat+.001), fn=step(.248,fv), t=(fv-fn*.25)*5.; if(t>.42){ vec2 lf=leafAt(vWP,fn); if(lf.y<.5||t+lf.x*.35>.9) discard; } } else if(vMat>2.5&&vMat<3.5){ float fr=dot(normalize(vWN),uTo); if(fr<.6){ vec2 lf=leafAt(vWP,0.); if(lf.y<.5||lf.x+fr*1.6<.12) discard; } }`}`}
         ${dyn ? `if(vMat>7.5&&vMat<8.5) glow+=diffuseColor.rgb*(.2+uNight*1.6); else if(vMat>8.5&&vMat<9.5) glow+=diffuseColor.rgb*.7;`
         : `diffuseColor.rgb=pat(diffuseColor.rgb,floor(vMat+.5),vWP,vWN);
         if(vWN.y>.8&&vWP.y>-.05&&vWP.y<.32&&(vMat>9.5&&vMat<11.5||vMat>12.5&&vMat<13.5||vMat>19.5&&vMat<21.5||vMat<.5&&vWP.y<.06)){ // đường ướt, vũng nước, giọt mưa rơi
@@ -141,7 +147,7 @@ export function makeMat({ dyn = false, map = null, transparent = false } = {}) {
           if(uRain>.05){ vec2 dc=floor(vWP.xz*8.); if(h21(dc+floor(uTime*9.)*1.7)<uRain*.014) glow+=vec3(.17,.19,.22)*(1.-uNight*.5); }
         }`}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance+=glow${map ? '+diffuseColor.rgb*(.08+uNight*.62)' : ''};`)
-      .replace('#include <opaque_fragment>', `${dyn ? `{ vec3 bc=max(diffuseColor.rgb,vec3(.004)); float lm=dot(outgoingLight-totalEmissiveRadiance,vec3(.3,.59,.11))/dot(bc,vec3(.3,.59,.11)); float q=lm/uMax; float k=q<.3?.3:q<.5?.46:q<.7?.74:q<.88?1.:1.22; outgoingLight=(outgoingLight-totalEmissiveRadiance)*(k*uMax/max(lm,.02))+totalEmissiveRadiance; if(vMat>18.5&&vMat<19.5&&q>.3){ float sp=dot(normalize(vWN),normalize(uSun+uTo)); if(sp>.975) outgoingLight+=vec3(.42)*uMax; else if(sp>.9) outgoingLight*=1.22; } }` : ''}\n#include <opaque_fragment>\n gl_FragColor.a=${dyn ? '.6+.39*fract(dot(floor(diffuseColor.rgb*90.),vec3(.113,.317,.571)))' : map ? '.4' : '(pud>.5||vMat>22.5&&vMat<23.5)?.45:(vMat>9.5&&vMat<15.5||vMat>19.5&&vMat<21.5)?0.:(vMat>2.5&&vMat<3.5||vMat>17.5&&vMat<18.5)?.1:(vMat>16.5&&vMat<17.5)?.05:.2+.1*fract(dot(floor(vColor.rgb*40.),vec3(.37,.61,.83)))'};`);
+      .replace('#include <opaque_fragment>', `${dyn ? `{ vec3 bc=max(diffuseColor.rgb,vec3(.004)); float lm=dot(outgoingLight-totalEmissiveRadiance,vec3(.3,.59,.11))/dot(bc,vec3(.3,.59,.11)); float q=lm/uMax; float k=q<.3?.3:q<.5?.46:q<.7?.74:q<.88?1.:1.22; outgoingLight=(outgoingLight-totalEmissiveRadiance)*(k*uMax/max(lm,.02))+totalEmissiveRadiance; if(vMat>18.5&&vMat<19.5&&q>.3){ float sp=dot(normalize(vWN),normalize(uSun+uTo)); if(sp>.975) outgoingLight+=vec3(.42)*uMax; else if(sp>.9) outgoingLight*=1.22; } }` : ''}\n#include <opaque_fragment>\n gl_FragColor.a=${dyn ? '(vMat>16.5&&vMat<17.5)?1.:.6+.38*fract(dot(floor(diffuseColor.rgb*90.),vec3(.113,.317,.571)))' : map ? '.4' : '(pud>.5||vMat>22.5&&vMat<23.5)?.45:(vMat>9.5&&vMat<15.5||vMat>19.5&&vMat<21.5)?0.:(vMat>2.5&&vMat<3.5||vMat>17.5&&vMat<18.5)?.1:(vMat>16.5&&vMat<17.5)?.05:.2+.1*fract(dot(floor(vColor.rgb*40.),vec3(.37,.61,.83)))'};`);
   };
   mat.userData.dyn = dyn; mat.customProgramCacheKey = () => `mytho${dyn}${!!map}`;
   return mat;
@@ -180,7 +186,7 @@ export class View {
           vec4 c=texture2D(tC,u); float d=D(vec2(0.)); float edge=0.,soft=0.,inner=0.,part=0.;
           for(int i=0;i<4;i++){ vec2 o=i==0?vec2(1,0):i==1?vec2(-1,0):i==2?vec2(0,1):vec2(0,-1);
             float a=texture2D(tC,u+o*px).a, k=d-D(o);
-            if(a>.5&&c.a<.5&&k>.02) edge=1.; if(a>.5&&c.a>.5){ if(k>.15) inner=1.; else if(abs(a-c.a)>.004&&k>.002) part=1.; } if(a<.5&&c.a<.5&&k>.5&&(a<.03||a>.07)&&!(a<.13&&c.a>.08&&c.a<.13)) soft=max(soft,a>.15?2.:k>.9?1.:0.); if(a>.15&&a<.35&&c.a>.15&&c.a<.35&&abs(a-c.a)>.004&&k>.012) soft=max(soft,1.); }
+            if(a>.5&&c.a<.5&&k>.02) edge=1.; if(a>.5&&c.a>.5){ if(k>.15) inner=1.; else if(abs(a-c.a)>.004&&k>.002&&a<.993&&c.a<.993) part=1.; } if(a<.5&&c.a<.5&&k>.5&&(a<.03||a>.07)&&!(a<.13&&c.a>.08&&c.a<.13)) soft=max(soft,a>.15?2.:k>.9?1.:0.); if(a>.15&&a<.35&&c.a>.15&&c.a<.35&&abs(a-c.a)>.004&&k>.012) soft=max(soft,1.); }
           if(c.a>.43&&c.a<.47){ // vũng nước: dò tia phản chiếu ngược lên ảnh vừa vẽ
             vec2 sp=floor(gl_FragCoord.xy); vec3 rf=uSky*(sin(sp.y*.23+sin(sp.x*.045+uTime*.4)*2.2+uTime*.5)>.93?.8:.6); float wob=floor(sin(gl_FragCoord.y*.85+uTime*3.)*(.55+uRain)+.5), got=0.;
             for(int i=1;i<=34;i++){ float s=float(i)*.085*(1.+float(i)*.055), k=floor(s*.866*ppm+.5); vec2 q=u+vec2(wob,k)*px; if(q.y>1.) break; vec4 h=texture2D(tC,q); float z=texture2D(tD,q).r*419., rz=d+.5*s; if(z<rz-.04&&z>rz-1.1-s*.3&&!(h.a>.43&&h.a<.47)&&h.a>.04){ rf=h.rgb; got=1.; break; } }
@@ -196,6 +202,9 @@ export class View {
           o=c.a>.5?floor(o*13.+.5)/13.:floor(o*24.+bay(gl_FragCoord.xy)*.6+.2)/24.;
           gl_FragColor=vec4(o,1.); }`,
     });
+    // phóng lên cỡ lẻ (1,4 lần chẳng hạn) mà điểm ảnh vẫn vuông đều, chỉ mịn đúng ở mép
+    this.rt2 = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
+    this.up = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: this.rt2.texture }, sz: { value: new THREE.Vector3() } }, vertexShader: 'varying vec2 u; void main(){u=uv; gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 u; uniform sampler2D t; uniform vec3 sz; void main(){ vec2 p=u*sz.xy, i=floor(p), f=p-i; f=clamp((f-.5)*sz.z,-.5,.5)+.5; gl_FragColor=vec4(texture2D(t,(i+f)/sz.xy).rgb,1.); }' });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.post); this.quad.frustumCulled = false;
     this.pscene = new THREE.Scene(); this.pscene.add(this.quad);
     this.pcam = new THREE.Camera();
@@ -203,9 +212,11 @@ export class View {
   }
   resize() {
     const w = innerWidth, h = innerHeight;
-    this.scale = Math.max(2, Math.round(Math.min(w, h * 1.5) / 600)) + (this.chunky || 0);
+    // một điểm ảnh của game to bằng mấy điểm màn hình: máy tính cao chừng 540 dòng, điện thoại rộng chừng 300 cột
+    const dpr = window.devicePixelRatio || 1, small = Math.min(w, h) < 560; let k = (small ? Math.min(w, h) / 300 : Math.min(w, h * 1.5) / 810) * dpr * (1 + .3 * (this.eco || 0)); if (Math.abs(k - Math.round(k)) < .2) k = Math.round(k); k = Math.max(1, k);
+    this.scale = k / dpr; this.fine = Math.max(2, Math.round(Math.min(w, h * 1.5) / 600)) / this.scale; const even = k === Math.round(k);
     this.w = Math.ceil(w / this.scale); this.h = Math.ceil(h / this.scale);
-    this.r.setPixelRatio(1); this.r.setSize(this.w, this.h, false);
+    this.r.setPixelRatio(1); this.even = even; this.r.setSize(even ? this.w : Math.round(this.w * k), even ? this.h : Math.round(this.h * k), false); if (!even) this.rt2.setSize(this.w, this.h); this.r.domElement.style.imageRendering = even ? 'pixelated' : 'auto';
     this.r.domElement.style.width = this.w * this.scale + 'px'; this.r.domElement.style.height = this.h * this.scale + 'px';
     this.rt.setSize(this.w, this.h); this.post.uniforms.px.value.set(1 / this.w, 1 / this.h);
   }
@@ -248,6 +259,7 @@ export class View {
     const [px, py] = this.project(U.uPP.value.x, U.uPP.value.y + .8, U.uPP.value.z);
     U.uPS.value.set(px / this.scale, this.h - py / this.scale);
     this.r.setRenderTarget(this.rt); this.r.render(this.scene, cam);
-    this.r.setRenderTarget(null); this.r.render(this.pscene, this.pcam);
+    if (this.even) { this.r.setRenderTarget(null); this.r.render(this.pscene, this.pcam); return; }
+    this.r.setRenderTarget(this.rt2); this.r.render(this.pscene, this.pcam); this.quad.material = this.up; this.up.uniforms.sz.value.set(this.w, this.h, this.scale * (window.devicePixelRatio || 1)); this.r.setRenderTarget(null); this.r.render(this.pscene, this.pcam); this.quad.material = this.post;
   }
 }

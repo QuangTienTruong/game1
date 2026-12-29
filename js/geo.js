@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 
 // Mã chất liệu, vẽ bằng hoa văn pixel trong shader (xem render.js)
-export const M = { PLAIN: 0, ROOF: 1, BRICK: 2, LEAF: 3, BARK: 4, METAL: 5, WALL: 6, GLASS: 7, LAMP: 8, GLOW: 9,
+export const M = { PLAIN: 0, ROOF: 1, BRICK: 2, LEAF: 3, FINE: 3.3, BARK: 4, METAL: 5, WALL: 6, GLASS: 7, LAMP: 8, GLOW: 9,
   ROAD: 10, WALK: 11, GRASS: 12, PAVER: 13, WATER: 14, TACTILE: 15, WOOD: 16, SOLID: 17, FLOWER: 18, GLOSS: 19, GUTTER: 20, CURB: 21, STONE: 22, PUDDLE: 23, FROND: 24, CLOTH: 25, RGB: 26, SIGN: 27, FLOOD: 28, LED: 29, GLASS2: 30, PANEL: 31, MARBLE: 32 };
 
 const cols = new Map();
@@ -15,6 +15,16 @@ const flat = g => (g.index ? g.toNonIndexed() : g);
 const BOX = flat(new THREE.BoxGeometry(1, 1, 1));
 const BLOB = flat(new THREE.IcosahedronGeometry(1, 1)); BLOB.setAttribute('normal', BLOB.attributes.position.clone());
 const BOX2 = flat(new THREE.BoxGeometry(1.7, 1.7, 1.7));
+// thân thể, quần áo, vỏ xe: xếp nhiều vòng bầu dục chồng lên nhau, pháp tuyến mượt.
+// vòng: [y, rx, rz trước, rz sau, lệch z, độ vuông]; độ vuông 2 là bầu dục, lớn hơn thì vuông vức hơn
+const loftC = new Map();
+export function loftGeo(rs, seg = 12) {
+  const key = seg + '|' + rs.map(r => r.map(v => (+v).toFixed(3)).join()).join(';'); let g = loftC.get(key); if (g) return g;
+  const p = [], ix = []; for (const [y, rx, f, bk = f, oz = 0, k = 2] of rs) for (let i = 0; i < seg; i++) { const a = (i + .5) / seg * Math.PI * 2, c = Math.sin(a), d = Math.cos(a), P = v => Math.sign(v) * Math.abs(v) ** (2 / k); p.push(P(c) * rx, y, oz + P(d) * (d > 0 ? f : bk)); }
+  const n = rs.length; for (let j = 0; j < n - 1; j++) for (let i = 0; i < seg; i++) { const a = j * seg + i, b = j * seg + (i + 1) % seg, c = a + seg, d = b + seg; ix.push(a, b, d, a, d, c); }
+  for (const [j, s] of [[0, 1], [n - 1, 0]]) { const r = rs[j], c = p.length / 3; p.push(0, r[0], r[4] || 0); for (let i = 0; i < seg; i++) { const a = j * seg + i, b = j * seg + (i + 1) % seg; s ? ix.push(c, b, a) : ix.push(c, a, b); } }
+  g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); g = g.toNonIndexed(); loftC.set(key, g); return g;
+}
 const BUD = flat(new THREE.IcosahedronGeometry(1, 0)); BUD.setAttribute('normal', BUD.attributes.position.clone());
 const BALL = flat(new THREE.IcosahedronGeometry(1, 2)); BALL.setAttribute('normal', BALL.attributes.position.clone());
 const DOME = flat(new THREE.SphereGeometry(1, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2));
@@ -133,18 +143,19 @@ export class Builder {
   cyl(x, y, z, r, h, hex, mat = 0, taper = 1, seg = 8) {
     return this.geo(this.cg(taper, seg), new THREE.Matrix4().compose(P.set(x, y + h / 2, z), q.identity(), S.set(r, h, r)), hex, mat);
   }
-  cg(t, seg) { if (!this.sharp) return cylGeo(t, seg); const n = seg > 12 ? 12 : seg > 7 ? 8 : seg > 4 ? 4 : seg; return hard('c' + t.toFixed(2) + n, () => { const g = new THREE.CylinderGeometry(t, 1, 1, n); if (n === 4) g.rotateY(Math.PI / 4); return crisp(g); }); }
+  cg(t, seg) { if (this.sharp === 2) return cylGeo(t, Math.min(12, Math.max(4, seg))); if (!this.sharp) return cylGeo(t, seg); const n = seg > 12 ? 12 : seg > 7 ? 8 : seg > 4 ? 4 : seg; return hard('c' + t.toFixed(2) + n, () => { const g = new THREE.CylinderGeometry(t, 1, 1, n); if (n === 4) g.rotateY(Math.PI / 4); return crisp(g); }); }
   tube(x1, y1, z1, x2, y2, z2, r, hex, mat = 0, taper = 1, seg = 6) {
     v.set(x2 - x1, y2 - y1, z2 - z1); const L = v.length();
     q.setFromUnitVectors(UP, v.normalize());
     return this.geo(this.cg(taper, seg), new THREE.Matrix4().compose(P.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2), q, S.set(r, L, r)), hex, mat);
   }
   blob(x, y, z, rx, ry, rz, hex, mat = 0, fine = false) {
+    if (this.sharp === 2) return this.geo(fine && Math.max(rx, ry, rz) > .12 ? BALL : Math.max(rx, ry, rz) > .028 ? BLOB : BOX2, new THREE.Matrix4().compose(P.set(x, y, z), q.identity(), S.set(rx, ry, rz)), hex, mat);
     if (this.sharp) return this.geo(fine || Math.max(rx, ry, rz) > .05 ? NUT : Math.max(rx, ry, rz) > .03 ? NUB : BOX2, new THREE.Matrix4().compose(P.set(x, y, z), q.identity(), S.set(rx, ry, rz)), hex, mat);
-    return this.geo(fine ? BALL : mat === M.LEAF && rx < .2 ? BUD : BLOB, new THREE.Matrix4().compose(P.set(x, y, z), q.identity(), S.set(rx, ry, rz)), hex, mat);
+    return this.geo(fine ? BALL : (mat === M.LEAF || mat === M.FINE) && rx < .2 ? BUD : BLOB, new THREE.Matrix4().compose(P.set(x, y, z), q.identity(), S.set(rx, ry, rz)), hex, mat);
   }
   dome(x, y, z, rx, ry, rz, hex, mat = 0) {
-    return this.geo(this.sharp ? CAP : DOME, new THREE.Matrix4().compose(P.set(x, y, z), q.identity(), S.set(rx, ry, rz)), hex, mat);
+    return this.geo(this.sharp === true ? CAP : DOME, new THREE.Matrix4().compose(P.set(x, y, z), q.identity(), S.set(rx, ry, rz)), hex, mat);
   }
   // khối bo tròn: tâm đáy như box()
   rbox(x, y, z, w, h, d, r, hex, mat = 0, rx = 0, ry = 0, rz = 0) {
@@ -158,16 +169,28 @@ export class Builder {
     this.tube(x1, y1, z1, x2, y2, z2, r1, hex, mat, r2 / r1, 10);
     this.blob(x1, y1, z1, r1, r1, r1, hex, mat); return this.blob(x2, y2, z2, r2, r2, r2, hex, mat);
   }
+  // sharp = 2: khối mịn cho người, nón, vỏ xe đời mới
+  loft(x, y, z, rs, hex, mat = 0, seg = 12, rx = 0, ry = 0, rz = 0) { seg = Math.max(6, Math.round(seg * .75)); q.setFromEuler(e.set(rx, ry, rz)); return this.geo(loftGeo(rs, seg), new THREE.Matrix4().compose(P.set(x, y, z), q, S.set(1, 1, 1)), hex, mat); }
+  // đoạn tay chân từ A tới B, rs: [t, r, r trước sau]
+  seg(A, B, rs, hex, mat = 0, seg = 10) { seg = Math.max(6, Math.round(seg * .75)); v.set(B[0] - A[0], B[1] - A[1], B[2] - A[2]); const L = v.length(); q.setFromUnitVectors(UP, v.normalize()); return this.geo(loftGeo(rs.map(([t, r, f = r, k = 2]) => [t * L, r, f, f, 0, k]), seg), new THREE.Matrix4().compose(P.set(...A), q, S.set(1, 1, 1)), hex, mat); }
+  // mảng lá quay mặt về camera (camera không bao giờ xoay): tâm và vành; aMat lẻ dần ra vành để shader cắt mép thành từng chiếc lá
+  // N: hướng sáng chung của cả tán [x,y,z], fine: lá li ti
+  pad(x, y, z, rx, ry, hex, N, fine = false, up = .75) {
+    const E = this.mat.elements, X = E[0] * x + E[4] * y + E[8] * z + E[12], Y = E[1] * x + E[5] * y + E[9] * z + E[13], Z = E[2] * x + E[6] * y + E[10] * z + E[14], c = col(hex), m0 = fine ? 3.25 : 3, n = 8, dome = Math.min(rx, ry) * .45;
+    const V = i => { if (i < 0) return [X + .612 * dome, Y + .5 * dome, Z + .612 * dome, 0, 0, 0]; const a = i / n * 6.2832 + .39, u = Math.cos(a) * rx, w = Math.sin(a) * ry; return [X + u * .7071 - w * .3536, Y + w * .866, Z - u * .7071 - w * .3536, Math.cos(a), Math.sin(a), 1]; };
+    for (let i = 0; i < n; i++) for (const k of [-1, i, i + 1]) { const v = V(k), a = N[0] + v[3] * .35 - v[4] * .2, b = N[1] + v[4] * up + .12, d = N[2] - v[3] * .35 - v[4] * .2, l = 1 / (Math.hypot(a, b, d) || 1); this.p.push(v[0], v[1], v[2]); this.n.push(a * l, b * l, d * l); this.c.push(c.r, c.g, c.b); this.m.push(m0 + v[5] * .2); }
+    return this;
+  }
   rod(x1, y1, z1, x2, y2, z2, r1, r2, hex, mat = 0) { return this.tube(x1, y1, z1, x2, y2, z2, r1, hex, mat, r2 / r1, 5); } // que mảnh, không bịt đầu
   lathe(x, y, z, prof, sx, sz, hex, mat = 0, rx = 0) {
     q.setFromEuler(e.set(rx, 0, 0));
-    return this.geo(this.sharp ? hard('l' + prof.join(), () => crisp(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(Math.max(r, .001) * 1.05, y)), 8, Math.PI / 8))) : latheGeo(prof), new THREE.Matrix4().compose(P.set(x, y, z), q, S.set(sx, 1, sz)), hex, mat);
+    return this.geo(this.sharp === true ? hard('l' + prof.join(), () => crisp(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(Math.max(r, .001) * 1.05, y)), 8, Math.PI / 8))) : latheGeo(prof), new THREE.Matrix4().compose(P.set(x, y, z), q, S.set(sx, 1, sz)), hex, mat);
   }
   tyre(x, y, z, r, hex) {
-    return this.geo(this.sharp ? HTYRE : TYRE, new THREE.Matrix4().compose(P.set(x, y, z), q.identity(), S.set(r, r, r)), hex, 0);
+    return this.geo(this.sharp === true ? HTYRE : TYRE, new THREE.Matrix4().compose(P.set(x, y, z), q.identity(), S.set(r, r, r)), hex, 0);
   }
   ring(x, y, z, r, th, hex, mat = 0) { // vành bánh mảnh
-    return this.geo(this.sharp ? HRIM : RIM, new THREE.Matrix4().compose(P.set(x, y, z), q.identity(), S.set(th, r, r)), hex, mat);
+    return this.geo(this.sharp === true ? HRIM : RIM, new THREE.Matrix4().compose(P.set(x, y, z), q.identity(), S.set(th, r, r)), hex, mat);
   }
   // ghép một mesh đã dựng sẵn (có màu và chất liệu)
   merge(g, x, y, z, ry = 0, s = 1) {
