@@ -88,6 +88,7 @@ Giữ chuột để chạy về phía con trỏ. Trên điện thoại có cần
 - **Vũng nước** phản chiếu xe, người, cây. Xe chạy qua thì nước bắn.
 - **Mưa rào** mỗi ngày hai cơn theo đồng hồ trong game: 13:36 đến 15:36 và 3:36 đến 5:00. Đường ướt, vũng nước lan rộng, thắng dài hơn, người đi xe mặc áo mưa. Sửa giờ mưa ở `rainOf` trong `js/game.js`.
 - **Thú**: bồ câu ở công viên, quảng trường, chợ, nhà thờ, chùa bay lên khi xe tới gần hoặc nghe kèn. Chó, mèo dạo trên vỉa hè, xuống xe lại gần thì chó chạy tới mừng. Đàn cò bay ngang trời.
+- **Lối đi ven nước**: đường sát sông, hồ, Giếng Nước và hai bên cầu có hành lang đi bộ trên trụ, kèm lan can (lớp `deck` trong `js/mapdata.js`).
 
 ## Âm thanh
 

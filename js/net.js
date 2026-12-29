@@ -53,12 +53,15 @@ const PX = 1.6, W = Math.ceil((BOUNDS[2] - BOUNDS[0]) * PX), H = Math.ceil((BOUN
 export function drawPolys(c, list) { for (const poly of list) { c.beginPath(); for (const r of poly) { for (let i = 0; i < r.length; i += 2) i ? c.lineTo(r[i], r[i + 1]) : c.moveTo(r[0], r[1]); c.closePath(); } c.fill('evenodd'); } }
 const kinds = (() => {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d', { willReadFrequently: true }); c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.scale(PX, PX); c.translate(-BOUNDS[0], -BOUNDS[1]);
-  c.fillStyle = '#00f'; drawPolys(c, D.water); c.fillStyle = '#0f0'; drawPolys(c, D.walk); c.fillStyle = '#f00'; drawPolys(c, D.road);
-  const d = c.getImageData(0, 0, W, H).data, k = new Uint8Array(W * H); for (let i = 0; i < k.length; i++) { const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2]; k[i] = r > 127 ? 1 : b > 127 ? 2 : g > 100 ? 3 : 0; } return k;
+  c.fillStyle = '#00f'; drawPolys(c, D.water); c.fillStyle = '#0f0'; drawPolys(c, D.walk); c.fillStyle = '#0f6'; drawPolys(c, D.deck); c.fillStyle = '#f00'; drawPolys(c, D.road);
+  const d = c.getImageData(0, 0, W, H).data, k = new Uint8Array(W * H); for (let i = 0; i < k.length; i++) { const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2]; k[i] = r > 127 ? 1 : b > 127 ? 2 : g > 100 ? 3 : 0; if (k[i] === 3 && b > 60) k[i] = 7; } return k;
 })();
-export function kind(x, z) { const i = Math.floor((x - BOUNDS[0]) * PX), j = Math.floor((z - BOUNDS[1]) * PX); return i < 0 || j < 0 || i >= W || j >= H ? 0 : kinds[j * W + i]; }
+export const kind = (x, z) => kind8(x, z) & 3, deckAt = (x, z) => kind8(x, z) === 7; // 7: vỉa hè trên mặt nước
+function kind8(x, z) { const i = Math.floor((x - BOUNDS[0]) * PX), j = Math.floor((z - BOUNDS[1]) * PX); return i < 0 || j < 0 || i >= W || j >= H ? 0 : kinds[j * W + i]; }
 export const onRoad = (x, z) => kind(x, z) === 1;
 export function streetAt(x, z) { for (const n of nodes) if (n.round && Math.hypot(n.x - x, n.z - z) < n.round.r + 12) return n.name; const l = locate(x, z); return l && l.d < l.g.half + 9 ? 'Đường ' + l.g.name.replace(/^Đường /, '').replace(/^huyện/, 'huyện') : 'Khu dân cư'; }
+// đoạn đường nằm trên cầu: hai bên đều là vỉa hè trên mặt nước
+export function onBridge(g, s) { const a = pos(g, s, g.half + 2.8), b = pos(g, s, -g.half - 2.8); return deckAt(a.x, a.z) && deckAt(b.x, b.z); }
 export const findNode = (a, b) => nodes.find(n => n.out.some(g => g.name === a) && n.out.some(g => g.name === b));
 
 /* ---------- vật cản xoay tùy ý, chia ô ---------- */

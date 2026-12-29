@@ -135,10 +135,14 @@ for f in load('water'):
 water = unary_union(wat).intersection(far).buffer(1.2).buffer(-1.2).simplify(.4)
 land = far.difference(water).difference(road)
 bridge = road.intersection(water)
-walk = road.buffer(5.6).difference(road).difference(water).buffer(-.05)
+strip = road.buffer(5.6).difference(road)
+deck = strip.intersection(water).buffer(.05) # vỉa hè vươn ra mặt nước: hành lang ven sông, hồ và hai bên cầu
+water = water.difference(strip).buffer(-.8).buffer(.8)
+walk = strip.buffer(-.05)
 # lối dạo ven Giếng Nước, sông Tiền và rạch Bảo Định trong nội ô
 core = box(-90 * S, -960 * S, 1130 * S, 330 * S)
-walk = walk.union(water.buffer(3.4).difference(water).difference(road).intersection(core))
+shore = far.difference(land).difference(road)
+walk = walk.union(water.buffer(3.4).difference(shore).difference(road).intersection(core))
 def rings(g, amin=3):
     out = []
     for q in (g.geoms if hasattr(g, 'geoms') else [g]):
@@ -150,7 +154,7 @@ can = [f for f in load('water') if f['geometry']['type'] == 'LineString' and nm(
 line = max((LineString([(P(c)[0] * S, P(c)[1] * S) for c in f['geometry']['coordinates']]).intersection(B) for f in can), key=lambda g: g.length)
 line = max(line.geoms, key=lambda g: g.length) if hasattr(line, 'geoms') else line
 canal = [[round(v, 1) for v in line.interpolate(i * 8).coords[0]] for i in range(int(line.length // 8))]
-D = dict(canal=canal, scale=S, bounds=[round(v * S) for v in WX], nodes=NODES, edges=EDGES, rounds=rnd, half=HALF, road=rings(road), land=rings(land.simplify(.12)), walk=rings(walk.simplify(.12), 6), water=rings(water), island=rings(isl))
+D = dict(canal=canal, scale=S, bounds=[round(v * S) for v in WX], nodes=NODES, edges=EDGES, rounds=rnd, half=HALF, road=rings(road), land=rings(land.simplify(.12)), walk=rings(walk.simplify(.12), 6), water=rings(water), deck=rings(deck.simplify(.12), 1), island=rings(isl))
 json.dump(D, open(OUT + '.json', 'w'), ensure_ascii=False)
 open(OUT, 'w').write('// Tạo tự động bằng tools/dung_ban_do.py. Dữ liệu © OpenStreetMap contributors, Overture Maps Foundation (ODbL).\nexport default ' + json.dumps(D, ensure_ascii=False, separators=(',', ':')) + ';\n')
 print('nodes', len(NODES), 'edges', len(EDGES), 'km', round(sum(LineString(e['p']).length for e in EDGES) / 1000, 1), {k: len(D[k]) for k in ('road', 'land', 'walk', 'water')}, 'KB', len(open(OUT).read()) // 1024, 'shortest', sorted(round(LineString(e['p']).length) for e in EDGES)[:12])
