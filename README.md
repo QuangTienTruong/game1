@@ -113,9 +113,9 @@ Giữ chuột để chạy về phía con trỏ. Trên điện thoại có cần
 
 ## Công trình dựng theo ngoài đời
 
-![Vincom Plaza Mỹ Tho](docs/vincom.png)
+![Tiền Giang Plaza](docs/plaza.png)
 
-- **Vincom Plaza, dãy shophouse, GO! Mỹ Tho** (`js/modern.js`): dựng theo ảnh chụp của cổng du lịch Đồng Tháp và báo Đầu tư. Tranh quảng cáo và biểu tượng quán là hình tự vẽ, không chép logo.
+- **Tiền Giang Plaza, phố thương mại, siêu thị VUI!** (`js/modern.js`): vị trí và kiểu nhà theo các trung tâm mua sắm ở Mỹ Tho. Tên, tranh quảng cáo và biểu tượng đều tự đặt, tự vẽ.
 - **Cầu Rạch Miễu** (`js/bridge.js`): nhịp 117 + 270 + 117 m, trụ chữ A cao 65,9 m trên mặt cầu, hai mặt phẳng dây cách nhau 9 m theo [hồ sơ của TEDI](https://tedi.vn/project/cau-rach-mieu-tien-giang/). Hướng và vị trí trụ theo bản đồ, nhịp và bề đứng thu còn 0,6. Chạy xe qua được, bên kia là cồn Thới Sơn.
 - **Chữ THÀNH PHỐ MỸ THO** (`js/landmarks.js`): dựng theo ảnh chụp thật, chữ cam đục lỗ gắn đèn, thành bạc, bệ đá có ống đỏ và dải sóng cam, quay ra sông trên bờ kè đường Hoàng Sa. Đường này chạy liền từ trung tâm tới chân cầu Rạch Miễu đúng tuyến trên OpenStreetMap. Chỗ đặt chữ, cách cầu chừng 800 m, là ước theo góc nhìn hai tháp cầu trong ảnh. Ban đêm chữ sáng dần, chớp chậm rồi đổi màu, chu kỳ 16 giây (chất liệu `SIGN` trong `js/render.js`).
 - **Cây ven đường**: cây me, hoa sữa, sao dầu, kèn hồng. Dừa chỉ mọc trong vườn xa đường và trên cồn (hàm `tree` trong `js/city.js`).
