@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 
 // Mã chất liệu, vẽ bằng hoa văn pixel trong shader (xem render.js)
 export const M = { PLAIN: 0, ROOF: 1, BRICK: 2, LEAF: 3, BARK: 4, METAL: 5, WALL: 6, GLASS: 7, LAMP: 8, GLOW: 9,
-  ROAD: 10, WALK: 11, GRASS: 12, PAVER: 13, WATER: 14, TACTILE: 15, WOOD: 16, SOLID: 17, FLOWER: 18 };
+  ROAD: 10, WALK: 11, GRASS: 12, PAVER: 13, WATER: 14, TACTILE: 15, WOOD: 16, SOLID: 17, FLOWER: 18, GLOSS: 19, GUTTER: 20, CURB: 21, STONE: 22, PUDDLE: 23 };
 
 const cols = new Map();
 export function col(hex) {
@@ -23,6 +23,7 @@ function cylGeo(rt, seg) {
   return cylCache.get(k);
 }
 const TYRE = flat(new THREE.TorusGeometry(1, .2, 6, 20)); TYRE.rotateY(Math.PI / 2);
+const RIM = flat(new THREE.TorusGeometry(1, .07, 4, 18)); RIM.rotateY(Math.PI / 2);
 const PRISM = (() => { // mái dốc: đáy 1x1, cao 1, sống mái chạy theo trục x
   const p = [], n = [], s = Math.SQRT1_2;
   const t = (a, b, c, nn) => { p.push(...a, ...b, ...c); n.push(...nn, ...nn, ...nn); };
@@ -57,23 +58,33 @@ function latheGeo(prof) {
 const m4 = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3(), q = new THREE.Quaternion(),
   e = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 
+// mảng số tự nới rộng, ghi nhanh hơn Array thường nhiều lần
+const FREE = []; // dùng lại vùng nhớ cũ cho lần dựng sau
+class Buf {
+  constructor() { this.a = FREE.pop() || new Float32Array(12288); this.length = 0; }
+  room(k) { const need = this.length + k; if (need > this.a.length) { const b = new Float32Array(Math.max(need, this.a.length * 2)); b.set(this.a.subarray(0, this.length)); this.a = b; } return this.a; }
+  push(x, y, z) { if (y === undefined) { this.room(1)[this.length++] = x; return; } const a = this.room(3), i = this.length; a[i] = x; a[i + 1] = y; a[i + 2] = z; this.length = i + 3; }
+  done() { const r = this.a.slice(0, this.length); if (FREE.length < 8) FREE.push(this.a); this.a = null; return r; }
+}
 export class Builder {
-  constructor() { this.p = []; this.n = []; this.c = []; this.m = []; this.stack = []; this.mat = new THREE.Matrix4(); }
+  constructor() { this.p = new Buf(); this.n = new Buf(); this.c = new Buf(); this.m = new Buf(); this.stack = []; this.mat = new THREE.Matrix4(); }
   push(x, y, z, ry = 0) {
     this.stack.push(this.mat.clone());
     this.mat.multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z));
     return this;
   }
   pop() { this.mat = this.stack.pop(); return this; }
-  geo(g, local, hex, mat) {
-    m4.multiplyMatrices(this.mat, local); nm.getNormalMatrix(m4);
-    const a = g.attributes.position, b = g.attributes.normal, c = col(hex);
-    for (let i = 0; i < a.count; i++) {
-      v.fromBufferAttribute(a, i).applyMatrix4(m4); this.p.push(v.x, v.y, v.z);
-      v.fromBufferAttribute(b, i).applyMatrix3(nm).normalize(); this.n.push(v.x, v.y, v.z);
-      this.c.push(c.r, c.g, c.b); this.m.push(mat);
+  geo(g, local, hex, mat) { m4.multiplyMatrices(this.mat, local); return this.emit(g, col(hex), mat); }
+  emit(g, c, mat, C, D) { // chép đỉnh của g qua ma trận m4
+    nm.getNormalMatrix(m4); const E = m4.elements, F = nm.elements, a = g.attributes.position.array, b = g.attributes.normal.array, k = a.length, p = this.p.room(k), n = this.n.room(k), o = this.c.room(k), t = this.m.room(k / 3), i0 = this.p.length, j0 = this.m.length;
+    for (let i = 0, j = 0; i < k; i += 3, j++) {
+      let x = a[i], y = a[i + 1], z = a[i + 2]; const u = i0 + i;
+      p[u] = E[0] * x + E[4] * y + E[8] * z + E[12]; p[u + 1] = E[1] * x + E[5] * y + E[9] * z + E[13]; p[u + 2] = E[2] * x + E[6] * y + E[10] * z + E[14];
+      x = b[i]; y = b[i + 1]; z = b[i + 2]; const X = F[0] * x + F[3] * y + F[6] * z, Y = F[1] * x + F[4] * y + F[7] * z, Z = F[2] * x + F[5] * y + F[8] * z, l = 1 / (Math.sqrt(X * X + Y * Y + Z * Z) || 1);
+      n[u] = X * l; n[u + 1] = Y * l; n[u + 2] = Z * l;
+      if (C) { o[u] = C[i]; o[u + 1] = C[i + 1]; o[u + 2] = C[i + 2]; t[j0 + j] = D[j]; } else { o[u] = c.r; o[u + 1] = c.g; o[u + 2] = c.b; t[j0 + j] = mat; }
     }
-    return this;
+    this.p.length += k; this.n.length += k; this.c.length += k; this.m.length += k / 3; return this;
   }
   // x,z là tâm; y là đáy của khối
   box(x, y, z, w, h, d, hex, mat = 0, rx = 0, ry = 0, rz = 0) {
@@ -115,6 +126,14 @@ export class Builder {
   tyre(x, y, z, r, hex) {
     return this.geo(TYRE, new THREE.Matrix4().compose(P.set(x, y, z), q.identity(), S.set(r, r, r)), hex, 0);
   }
+  ring(x, y, z, r, th, hex, mat = 0) { // vành bánh mảnh
+    return this.geo(RIM, new THREE.Matrix4().compose(P.set(x, y, z), q.identity(), S.set(th, r, r)), hex, mat);
+  }
+  // ghép một mesh đã dựng sẵn (có màu và chất liệu)
+  merge(g, x, y, z, ry = 0, s = 1) {
+    m4.multiplyMatrices(this.mat, new THREE.Matrix4().makeRotationY(ry).scale(v.set(s, s, s)).setPosition(x, y, z));
+    return this.emit(g, null, 0, g.attributes.color.array, g.attributes.aMat.array);
+  }
   // tấm phẳng nằm ngang
   flat(x0, z0, x1, z1, y, hex, mat = M.PLAIN) {
     return this.poly([[x0, z0], [x0, z1], [x1, z1], [x1, z0]], y, y, hex, mat);
@@ -135,10 +154,10 @@ export class Builder {
   }
   build() {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
-    g.setAttribute('aMat', new THREE.Float32BufferAttribute(this.m, 1));
+    g.setAttribute('position', new THREE.BufferAttribute(this.p.done(), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(this.n.done(), 3));
+    g.setAttribute('color', new THREE.BufferAttribute(this.c.done(), 3));
+    g.setAttribute('aMat', new THREE.BufferAttribute(this.m.done(), 1));
     g.computeBoundingSphere();
     return g;
   }

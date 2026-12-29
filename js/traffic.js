@@ -23,11 +23,14 @@ function ring(n, x0, z0, d0x, d0z, x1, z1, d1x, d1z, lane) {
   const a0 = Math.atan2(z0 - n.z, x0 - n.x); let sw = a0 - Math.atan2(z1 - n.z, x1 - n.x); sw = ((sw % 6.2832) + 6.2832) % 6.2832; if (sw < .3) sw += 6.2832; const r = n.round.r + lane, m = Math.min(.55, sw * .45), A = a0 - m, B = a0 - sw + m, on = a => [n.x + Math.cos(a) * r, n.z + Math.sin(a) * r], [ex, ez] = on(A), [fx, fz] = on(B), p = [...curve(x0, z0, d0x, d0z, ex, ez, Math.sin(A), -Math.cos(A)).p], k = Math.ceil((A - B) * 6);
   for (let i = 1; i < k; i++) p.push(on(A - (A - B) * i / k)); p.push(...curve(fx, fz, Math.sin(B), -Math.cos(B), x1, z1, d1x, d1z).p); return line(p.filter((q, i) => !i || Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) > .02));
 }
+// lưu lượng theo giờ: 1 là cao điểm. [giờ, mức]
+const FLOW = [[0, .05], [4.5, .06], [5.7, .35], [6.5, 1], [7.9, 1], [8.7, .5], [10.6, .38], [11.2, .72], [12.2, .62], [13.3, .32], [15.6, .42], [16.6, 1], [18.3, 1], [19.3, .58], [20.8, .36], [22.3, .14], [24, .05]];
+export function flow(h) { let i = 0; while (i < FLOW.length - 2 && FLOW[i + 1][0] <= h) i++; const [a, x] = FLOW[i], [b, y] = FLOW[i + 1]; return x + (y - x) * (h - a) / (b - a); }
 const DENS = { 5: 3.8, 4: 2.8, 3: 2.8, 2: 1.6, 1: .7 };
 
 export class Traffic {
   constructor(scene, mat) {
-    this.scene = scene; this.mat = mat; this.list = []; this.time = 0; this.max = 150; this.radius = 52; this.events = () => {};
+    this.scene = scene; this.mat = mat; this.list = []; this.time = 0; this.max = 150; this.flow = .5; this.radius = 52; this.events = () => {};
     this.stats = { jam: 0, climb: 0 };
     this.initPolice(); this.initDepot(); this.initPeds();
   }
@@ -44,8 +47,9 @@ export class Traffic {
     const R = this.radius;
     for (const a of this.list) if (!a.slot && Math.hypot(a.x - cx, a.z - cz) > R + 14) this.kill(a);
     this.list = this.list.filter(a => !a.dead);
-    if (!this.near || first || Math.hypot(cx - this.nx, cz - this.nz) > 8) { this.nx = cx; this.nz = cz; this.near = samples.filter(q => Math.hypot(q.x - cx, q.z - cz) < R && q.s > q.g.boxA + 2 && q.s < q.g.L - q.g.boxB - 8); this.cap = Math.min(this.max, this.near.reduce((n, q) => n + DENS[q.g.k], 0)); }
-    if (this.near.length) for (let t = 0; t < (first ? 900 : 8) && this.list.length < this.cap; t++) {
+    if (!this.near || first || Math.hypot(cx - this.nx, cz - this.nz) > 8) { this.nx = cx; this.nz = cz; this.near = samples.filter(q => Math.hypot(q.x - cx, q.z - cz) < R && q.s > q.g.boxA + 2 && q.s < q.g.L - q.g.boxB - 8); this.cap = Math.min(this.max, this.near.reduce((n, q) => n + DENS[q.g.k], 0)) * .55; }
+    const lim = Math.max(1, Math.round(this.cap * this.flow)); if (this.list.length > lim * 1.08 + 1) { let n = 0; for (const a of this.list) if (n < 2 && !a.slot && !a.fine && Math.hypot(a.x - cx, a.z - cz) > R - 16) { this.kill(a); n++; } if (n) this.list = this.list.filter(a => !a.dead); }
+    if (this.near.length) for (let t = 0; t < (first ? 900 : 8) && this.list.length < lim; t++) {
       const q = this.near[Math.floor(Math.random() * this.near.length)], seg = q.g; if (Math.random() * 3.8 > DENS[seg.k]) continue;
       const s = q.s + rnd(0, 6), { x, z, dx, dz } = pt(seg, s, 0), d = Math.hypot(x - cx, z - cz);
       if (d > R || (!first && d < R - 14)) continue; if (!first && (x - cx) * dx + (z - cz) * dz > 0 && Math.random() < .75) continue;
@@ -205,7 +209,9 @@ export class Traffic {
   }
   updatePeds(dt, player, cx, cz) {
     const R = 56;
+    const act = Math.round(this.peds.length * (.18 + .55 * this.flow)); let pi = 0;
     for (const p of this.peds) {
+      if (pi++ >= act) { if (p.g && Math.hypot(p.x - cx, p.z - cz) < 34) ; else { p.g = null; p.x = p.z = 1e6; p.view.g.visible = false; continue; } }
       if (!p.g || Math.hypot(p.x - cx, p.z - cz) > R + 6) { // sinh lại ở mép tầm nhìn
         p.view.g.visible = false; if (!this.near.length) continue; const far = this.pedInit !== undefined && Math.hypot(cx - this.pedInit[0], cz - this.pedInit[1]) < 40; let ok = false;
         for (let t = 0; t < 4 && !ok; t++) { const q = this.near[Math.floor(Math.random() * this.near.length)], o = q.g.half + 2.9 + rnd(-.7, .6), e = pt(q.g, q.s, o), d = Math.hypot(e.x - cx, e.z - cz); if (d > R || (far && d < 38) || gk(e.x, e.z) !== 3 || hitAt(e.x, e.z, .4)) continue; Object.assign(p, { g: q.g, s: q.s, d: Math.random() < .5 ? 1 : -1, o: o - q.g.half, path: null, x: e.x, z: e.z, sx: 0 }); ok = true; } if (!ok) { p.g = null; p.x = 1e6; continue; } p.view.g.visible = true;

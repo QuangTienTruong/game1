@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { View, makeMat, U } from './render.js';
 import { BOUNDS, D, nodes, segs, pos, signal, locate, kind, onRoad, streetAt, hitAt, addPost, drawPolys } from './net.js';
 import { planCity, initCity, stream, boatGeo, spots, labels, lampSpots, depot } from './city.js';
-import { Traffic } from './traffic.js';
+import { Traffic, flow } from './traffic.js';
 import { JOBS, ACCS, MODELS, BikeView, WalkView, playerLook } from './actors.js';
 import * as snd from './audio.js';
 
@@ -16,7 +16,7 @@ const J = () => JOBS.find(j => j.id === save.job) || JOBS[0], paints = () => MOD
 function fixSave() { save.job = J().id; if (!J().colors.includes(save.color)) save.color = J().colors[0]; if (!Array.isArray(save.acc)) save.acc = [...J().acc]; if (!MODELS.some(m => m.id === save.model)) save.model = J().model; if (!paints().includes(save.paint)) save.paint = paints()[0]; } fixSave();
 const store = () => { try { localStorage.setItem('mytho', JSON.stringify(save)); } catch { } };
 
-let view, traffic, P, bulbs, dyn, playing = false, clock = 7.2, last = 0, T = 0, zooms = [15, 21, 30], zi = 1, camT = new THREE.Vector3();
+let view, traffic, P, bulbs, dyn, playing = false, clock = 9, last = 0, T = 0, zooms = [20, 28, 40], zi = 1, camT = new THREE.Vector3();
 const boats = [], keys = {}, joy = { x: 0, y: 0 }, mouse = { on: false, x: 0, y: 0 };
 
 /* ---------- khởi tạo ---------- */
@@ -54,8 +54,8 @@ const HOME = { taixe: 'food', yte: 'Bệnh viện Đa khoa', giaovien: 'Trườn
 let step = 1; const base = {};
 // đứng cạnh xe trên vỉa hè trước nơi làm việc
 function stage() {
-  const h = HOME[save.job], t = spots.find(s => s.name.startsWith(h) || s.tag === h), g = t.g; let b = null; for (let i = 0; i < 90 && !b; i++) { const s = t.s + (i % 2 ? 1 : -1) * Math.ceil(i % 45 / 2) * 1.2, q = pos(g, s, g.half + 2.9, {}); if (s > g.boxA + 2 && s < g.L - g.boxB - 2 && kind(q.x, q.z) === 3 && !hitAt(q.x, q.z, i < 45 ? 2.5 : 1.4) && !(g === depot.g && s > depot.s0 - 9 && s < depot.s1 + 7)) b = { q, s }; } if (!b) b = { q: pos(g, t.s, g.half + 2.7, {}), s: t.s };
-  base.g = g; base.s = b.s; base.x = b.q.x; base.z = b.q.z; P.x = b.q.x; P.z = b.q.z; P.y = .15; $('cv').textContent = J().name + ', ' + t.name; stream(P.x, P.z, true); traffic.populate(P.x, P.z, true); dress();
+  const h = HOME[save.job], t = spots.find(s => s.name.startsWith(h) || s.tag === h), g = t.g; let b = null; for (let i = 0; i < 135 && !b; i++) { const s = t.s + (i % 2 ? 1 : -1) * Math.ceil(i % 45 / 2) * 1.2, q = pos(g, s, g.half + 2.9, {}); if (s > g.boxA + 2 && s < g.L - g.boxB - 2 && kind(q.x, q.z) === 3 && !hitAt(q.x, q.z, i < 90 ? 2.5 : 1.4) && (i > 44 || !hitAt(q.x + 3.4, q.z - .4, 3.2)) && !(g === depot.g && s > depot.s0 - 9 && s < depot.s1 + 7)) b = { q, s }; } if (!b) b = { q: pos(g, t.s, g.half + 2.7, {}), s: t.s };
+  base.g = g; base.s = b.s; base.x = b.q.x; base.z = b.q.z; P.x = b.q.x; P.z = b.q.z; P.y = .15; $('cv').textContent = J().name + ', ' + t.name; stream(P.x, P.z, true); traffic.flow = flow(clock); traffic.populate(P.x, P.z, true); dress();
 }
 function dress() { P.view.set({ ...rig(), rider: null }); P.walk.set(walkO()); P.walk.g.visible = P.view.g.visible = true; }
 function buildMenu() {
@@ -227,22 +227,29 @@ function drawBig() {
 
 /* ---------- vòng lặp ---------- */
 const RED = new THREE.Color('#ff2a1c').multiplyScalar(1.5), YEL = new THREE.Color('#ffc21c').multiplyScalar(1.4), GRN = new THREE.Color('#2cff6a').multiplyScalar(1.3), OFF = new THREE.Color('#15151a');
+// đồng hồ: kim giờ, kim phút, giờ số, khung giờ và mức lưu lượng xe
+let period = '';
+const PER = h => h < 5 ? 'Khuya vắng' : h < 6.2 ? 'Tờ mờ sáng' : h < 8.2 ? 'Cao điểm sáng' : h < 10.9 ? 'Thấp điểm' : h < 12.6 ? 'Cao điểm trưa' : h < 16.2 ? 'Thấp điểm' : h < 18.7 ? 'Cao điểm chiều' : h < 21.5 ? 'Buổi tối' : 'Khuya vắng';
+function setClock(h, m) {
+  $('clock').textContent = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); $('hh').setAttribute('transform', `rotate(${(h % 12 + m / 60) * 30} 24 24)`); $('mm').setAttribute('transform', `rotate(${m * 6} 24 24)`); const f = traffic.flow, p = PER(clock), n = Math.max(1, Math.round(f * 5)); $('per').textContent = p; $('clk').classList.toggle('busy', f > .68); [...$('lv').children].forEach((e, i) => e.className = i < n ? 'on' : '');
+  if (p !== period) { if (period && /Cao điểm/.test(p)) say('Bắt đầu giờ cao điểm, xe đông dần', '', 3.5); else if (/Cao điểm/.test(period)) say('Hết giờ cao điểm, đường thoáng lại', '', 3.5); period = p; }
+}
 let hudT = 0; const CL = { near: null, s: 0, len: D.canal.length * 8, find() { this.near = { x: P.x, z: P.z }; let bd = 1e9; D.canal.forEach(([x, z], i) => { const d = Math.hypot(x - P.x, z - P.z); if (d < bd) { bd = d; this.s = i / (D.canal.length - 1) * this.len; } }); } };
 function tick(dt) {
-  T += dt; clock = (clock + dt * 24 / 720) % 24; if (playing) drive(dt);
+  T += dt; clock = (clock + dt * 24 / 960) % 24; traffic.flow = flow(clock); if (playing) drive(dt);
   if (!playing) { // cảnh chọn nghề: nhân vật xoay nhẹ cạnh xe
     const nar = innerWidth <= 760, q = pos(base.g, base.s, 0, {}), k = view.ppm, [ax, az] = [Math.SQRT1_2, -Math.SQRT1_2]; view.target.set(P.x + ax * -.15, .9, P.z + az * -.15);
     if (nar) { const d = innerHeight * .31 / view.scale / k * 2 * Math.SQRT1_2; view.target.x += d; view.target.z += d; } else { const d = $('panel').offsetWidth / 2 / view.scale / k; view.target.x -= ax * d; view.target.z -= az * d; }
     P.walk.pose(P.x + ax * .75, .15, P.z + az * .75, Math.PI / 4 + Math.sin(T * .55) * .85, 0, dt); P.view.pose(P.x - ax * .75, .15, P.z - az * .75, Math.PI / 4 + .75, .35, .07); U.uPP.value.set(P.x, .3, P.z);
-  } else { const la = P.foot ? 0 : clamp(P.v * .28, 0, 3.4), k = 1 - Math.exp(-dt * 4); camT.set(P.x + P.dx * la, 0, P.z + P.dz * la); if (innerWidth <= 760) { const d = innerHeight * .1 / view.scale / view.ppm * Math.SQRT2; camT.x -= d; camT.z -= d; } if (view.target.distanceTo(camT) > 60) view.target.copy(camT); view.target.lerp(camT, k); U.uPP.value.set(P.x, P.y, P.z); }
+  } else { const la = P.foot ? 0 : clamp(P.v * .28, 0, 3.4), k = 1 - Math.exp(-dt * 4); camT.set(P.x + P.dx * la, 0, P.z + P.dz * la); if (innerWidth <= 760) { const d = innerHeight * .145 / view.scale / view.ppm * Math.SQRT2; camT.x -= d; camT.z -= d; } if (view.target.distanceTo(camT) > 60) view.target.copy(camT); view.target.lerp(camT, k); U.uPP.value.set(P.x, P.y, P.z); }
   const fx = P.x, fz = P.z; traffic.update(dt, playing ? P : null, fx, fz); if (!playing) for (const p of traffic.peds) p.view.g.visible = !!p.g && dist(p, P) > 3.6;
   const wrap = (p, c) => c - 120 + ((p - c + 120) % 240 + 240) % 240;
-  for (const b of boats) { b.p += b.sp * dt * b.d; const y = -1.2 + Math.sin(T * 1.3 + b.lane) * .06; if (b.canal) { if (!CL.near || dist(CL.near, P) > 12) CL.find(); const s = clamp(wrap(b.p, CL.s), 0, CL.len - 1), i = Math.min(D.canal.length - 2, Math.floor(s / CL.len * (D.canal.length - 1))), t = s / CL.len * (D.canal.length - 1) - i, [x0, z0] = D.canal[i], [x1, z1] = D.canal[i + 1], l = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / l, dz = (z1 - z0) / l; b.m.position.set(x0 + (x1 - x0) * t - dz * b.lane, y, z0 + (z1 - z0) * t + dx * b.lane); b.m.rotation.y = Math.atan2(dx * b.d, dz * b.d); } else { b.m.position.set(wrap(b.p, fx), y, b.lane); b.m.rotation.y = b.d > 0 ? Math.PI / 2 : -Math.PI / 2; } }
+  for (const b of boats) { b.p += b.sp * dt * b.d; const y = -1.2 + Math.sin(T * 1.3 + b.lane) * .06; if (b.canal) { if (!CL.near || dist(CL.near, P) > 12) CL.find(); const s = clamp(wrap(b.p, CL.s), 0, CL.len - 1), i = Math.min(D.canal.length - 2, Math.floor(s / CL.len * (D.canal.length - 1))), t = s / CL.len * (D.canal.length - 1) - i, [x0, z0] = D.canal[i], [x1, z1] = D.canal[i + 1], l = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / l, dz = (z1 - z0) / l; b.m.position.set(x0 + (x1 - x0) * t - dz * b.lane, y, z0 + (z1 - z0) * t + dx * b.lane); b.m.rotation.y = Math.atan2(dx * b.d, dz * b.d); let lo = 0; const M3 = b.m.position; for (let k = -4; k <= 4; k += 2) if (kind(M3.x + dx * k, M3.z + dz * k) % 2) lo = 1; b.m.scale.y += ((lo ? .45 : 1) - b.m.scale.y) * Math.min(1, dt * 2.5); } else { b.m.position.set(wrap(b.p, fx), y, b.lane); b.m.rotation.y = b.d > 0 ? Math.PI / 2 : -Math.PI / 2; } }
 }
 function hud(dt) {
   if (msgT > 0 && (msgT -= dt) <= 0) $('msg').classList.remove('on');
   for (let i = fl.length - 1; i >= 0; i--) { const f = fl[i]; f.t -= dt; f.up += f.up ? dt * .9 : 0; if (f.t <= 0) { f.e.remove(); fl.splice(i, 1); continue; } const [x, y] = view.project(f.o.x, 2.7 + f.up, f.o.z); f.e.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-100%)`; }
-  if (!playing) return; updateJob(dt); hudT -= dt; if (hudT > 0) return; hudT = .12; drawMap(); $('kmh').textContent = Math.round(Math.abs(P.v) * 3.6); $('street').textContent = streetAt(P.x, P.z); $('money').textContent = vnd(save.money); const h = Math.floor(clock), m = Math.floor((clock - h) * 60); $('clock').textContent = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+  if (!playing) return; updateJob(dt); hudT -= dt; if (hudT > 0) return; hudT = .12; drawMap(); $('kmh').textContent = Math.round(Math.abs(P.v) * 3.6); $('street').textContent = streetAt(P.x, P.z); $('money').textContent = vnd(save.money); const h = Math.floor(clock), m = Math.floor((clock - h) * 60); setClock(h, m);
   const H = $('hint'); let t = ''; if (P.foot) t = Math.hypot(P.x - P.bk.x, P.z - P.bk.z) < 2.6 ? 'F: đội nón, lên xe' : ''; else { const l = locate(P.x, P.z, P.dx, P.dz); if (l && l.g.b.lit && l.d < l.g.half + 2) { const r = l.g.L - l.g.boxB - l.s; if (r > 1 && r < 26 && signal(l.g.b, l.g.grp, traffic.time) === 'r') t = traffic.policed(l.g) ? 'Đèn đỏ, có CSGT' : 'Đèn đỏ'; } if (!t && P.wrong > .5) t = 'Bạn đang chạy ngược chiều'; } H.textContent = t; H.hidden = !t;
 }
 function frame(dt) {

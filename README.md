@@ -18,6 +18,20 @@ Mở thẳng `index.html` bằng `file://` sẽ không chạy vì trình duyệt
 
 Tài xế công nghệ, nhân viên y tế, giáo viên, bán trái cây, thợ điện nước, bưu tá, hướng dẫn viên, đầu bếp hủ tiếu. Mỗi nghề có trang phục, 6 màu, phụ kiện, thùng đồ sau xe và loại đơn riêng.
 
+## Giờ giấc và lượng xe
+
+Đồng hồ góc trái chạy một ngày trong khoảng 16 phút thật. Lượng xe và người đi bộ đổi theo giờ, vạch bên cạnh đồng hồ cho biết đường đông hay vắng.
+
+| Giờ trong game | Đường |
+| --- | --- |
+| 6:12 đến 8:12 | Cao điểm sáng, đông nhất |
+| 10:54 đến 12:36 | Cao điểm trưa, đông vừa |
+| 16:12 đến 18:42 | Cao điểm chiều, đông nhất |
+| 21:30 đến 5:00 | Khuya vắng |
+| Còn lại | Thưa xe |
+
+Muốn chỉnh thì sửa bảng `FLOW` trong `js/traffic.js`.
+
 ## Điều khiển
 
 | Phím | Tác dụng |
@@ -55,8 +69,8 @@ python tools/dung_ban_do.py /tmp/ov js/mapdata.js
 | `js/mapdata.js`, `js/net.js` | Dữ liệu bản đồ, mạng đường, đèn tín hiệu, tra cứu mặt đất, vật cản |
 | `js/city.js` | Đặt nhà cửa và công trình, dựng hình theo từng ô quanh người chơi |
 | `js/actors.js` | Nghề, trang phục, phụ kiện, mẫu xe, nhân vật |
-| `js/traffic.js` | Dòng xe không theo làn, vòng xoay, CSGT, bãi xe, người đi bộ |
+| `js/traffic.js` | Lượng xe theo giờ, dòng xe không theo làn, vòng xoay, CSGT, bãi xe, người đi bộ |
 | `js/game.js` | Người chơi, đơn hàng, chỉ đường, luật phạt, giao diện |
-| `js/render.js` | Vẽ độ phân giải thấp, viền, hoa văn pixel, ngày đêm |
+| `js/render.js` | Vẽ độ phân giải thấp, viền, bóng đổ kiểu hoạt hình, hoa văn pixel, ngày đêm |
 | `js/geo.js`, `js/audio.js` | Dựng khối, âm thanh tổng hợp |
 | `vendor/` | three.js 0.180.0 (giấy phép MIT) |
