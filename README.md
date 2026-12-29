@@ -73,11 +73,21 @@ Giữ chuột để chạy về phía con trỏ. Trên điện thoại có cần
 
 ![Tường rào trường học trên đường Hùng Vương](docs/truong-hoc.png)
 
-- Cảnh dựng bằng khối 3D, vẽ ở độ phân giải thấp rồi thêm viền tối và giảm bậc màu để ra pixel art góc nhìn isometric.
+- Cảnh dựng bằng khối 3D, vẽ ở độ phân giải thấp rồi thêm viền tối và giảm bậc màu để ra pixel art góc nhìn isometric. Người và xe dựng bằng mảng phẳng, cạnh sắc.
 - Đường, vỉa hè, cây cỏ dùng tông trầm. Xe, quần áo, bích họa, biển hiệu giữ màu đậm.
 - Gạch đồng tâm, nhựa đường, vỏ cây, tường vôi là hoa văn pixel lặp lại, có viên vỡ, vết ố, đường nứt, mảng rêu.
 - Mặt tiền nhà, kệ hàng, cửa sắt, bích họa được vẽ tay bằng canvas trong `js/city.js`.
 - Bóng đổ mềm bán trong suốt, cùng một hướng nắng, có thêm bóng mờ sát chân người và xe.
+
+## Thành phố sống động
+
+![Mưa rào trước Nhà thờ Chánh Tòa](docs/mua-rao.png)
+
+- **Xe**: 10 mẫu xe máy, 8 mẫu ô tô. Bánh lăn đúng quãng đường, xe nhún khi leo lề.
+- **Gió** lay tán cây, tàu dừa, cỏ, cờ, đồ phơi. Bóng đổ lay theo, thỉnh thoảng có lá rơi.
+- **Vũng nước** phản chiếu xe, người, cây. Xe chạy qua thì nước bắn.
+- **Mưa rào** mỗi ngày hai cơn theo đồng hồ trong game: 13:36 đến 15:36 và 3:36 đến 5:00. Đường ướt, vũng nước lan rộng, thắng dài hơn, người đi xe mặc áo mưa. Sửa giờ mưa ở `rainOf` trong `js/game.js`.
+- **Thú**: bồ câu ở công viên, quảng trường, chợ, nhà thờ, chùa bay lên khi xe tới gần hoặc nghe kèn. Chó, mèo dạo trên vỉa hè, xuống xe lại gần thì chó chạy tới mừng. Đàn cò bay ngang trời.
 
 ## Bản đồ
 
@@ -107,5 +117,6 @@ python tools/dung_ban_do.py /tmp/ov js/mapdata.js
 | `js/gear.js` | Danh mục đồ, giá, balo, chỉ số, án tích |
 | `js/ui.js` | Bảng balo, nhân vật, cửa hàng, biểu tượng pixel |
 | `js/multi.js`, `js/room.js` | Người chơi khác, phòng chung, trò chuyện |
+| `js/life.js`, `js/fx.js` | Chim, chó, mèo; hạt nước, lá rơi, khói, hơi nước |
 | `js/geo.js`, `js/audio.js` | Dựng khối, âm thanh tổng hợp |
 | `vendor/` | three.js 0.180.0 (giấy phép MIT) |

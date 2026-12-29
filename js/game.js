@@ -1,8 +1,8 @@
 // Vòng lặp chính: người chơi, đơn hàng, luật giao thông, giao diện.
 import * as THREE from '../vendor/three.module.min.js';
-import { View, makeMat, U } from './render.js';
+import { View, makeMat, U, pudAt } from './render.js';
 import { BOUNDS, D, nodes, segs, pos, signal, locate, kind, onRoad, streetAt, hitAt, addPost, drawPolys } from './net.js';
-import { planCity, initCity, stream, boatGeo, spots, labels, lampSpots, depot, shaded } from './city.js';
+import { planCity, initCity, stream, boatGeo, spots, labels, lampSpots, depot, shaded, around, flocks } from './city.js';
 import { Traffic, flow } from './traffic.js';
 import { JOBS, ACCS, MODELS, BikeView, WalkView, playerLook } from './actors.js';
 import * as snd from './audio.js';
@@ -10,6 +10,8 @@ import { fixGear, SHOPS, cap, used, offersOf, walkSpeed, tipRate, convict, clean
 import { Panels, icon } from './ui.js';
 import { Crowd, snapshot, profile } from './multi.js';
 import { Room } from './room.js';
+import { Fx } from './fx.js';
+import { Life } from './life.js';
 
 const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const angd = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -20,7 +22,7 @@ const J = () => JOBS.find(j => j.id === save.job) || JOBS[0], paints = () => MOD
 function fixSave() { save.job = J().id; if (!J().colors.includes(save.color)) save.color = J().colors[0]; if (!Array.isArray(save.acc)) save.acc = [...J().acc]; if (!MODELS.some(m => m.id === save.model)) save.model = J().model; if (!paints().includes(save.paint)) save.paint = paints()[0]; fixGear(save); } fixSave();
 let rev = 1; const store = () => { rev++; try { localStorage.setItem('mytho', JSON.stringify(save)); } catch { } };
 
-let view, traffic, crowd, room, P, bulbs, dyn, playing = false, clock = 9, last = 0, T = 0, zooms = [20, 28, 40], zi = 1, camT = new THREE.Vector3();
+let part, life, view, traffic, crowd, room, P, bulbs, dyn, playing = false, clock = 9, last = 0, T = 0, zooms = [20, 28, 40], zi = 1, camT = new THREE.Vector3();
 const boats = [], keys = {}, joy = { x: 0, y: 0 }, mouse = { on: false, x: 0, y: 0 };
 
 /* ---------- khởi tạo ---------- */
@@ -44,7 +46,8 @@ async function init() {
   crowd = new Crowd(sc, dyn, (u, t) => float(u, t, '', 5)); room = new Room({ crowd, me: () => ({ P, save, rev, clock, time: traffic.time, paused: ui.open || big.on }), chat: heard, people, sync: (h, t) => { const d = ((h - clock + 36) % 24) - 12; if (Math.abs(d) > .03) clock = h; if (Math.abs(t - traffic.time) > .4) traffic.time = t; } }); traffic = new Traffic(sc, dyn); traffic.events = onEvent; if (matchMedia('(pointer:coarse)').matches) traffic.max = 70;
   // người chơi
   P = { isPlayer: true, id: 0, x: 0, z: 0, y: 0, yaw: 0, v: 0, steer: 0, lean: 0, w: .37, l: 1.02, dx: 1, dz: 0, foot: false, kerb: 0, wrong: 0, busted: null, hp: 100, bumpT: 0 };
-  P.view = new BikeView(sc, dyn, rig()); P.walk = new WalkView(sc, dyn, walkO()); 
+  P.view = new BikeView(sc, dyn, rig()); P.view.pk = .1; P.walk = new WalkView(sc, dyn, walkO()); 
+  part = new Fx(sc); life = new Life(sc, dyn, flocks(), animal, traffic.max < 100);
   // vòng đánh dấu điểm đến
   P.ring = new THREE.Mesh(new THREE.RingGeometry(2.5, 3.1, 4, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd24a', side: THREE.DoubleSide })); P.pin = new THREE.Mesh(new THREE.ConeGeometry(.55, 1.2, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: '#ffd24a' })); P.ring.visible = P.pin.visible = false; sc.add(P.ring, P.pin);
   P.way = new THREE.InstancedMesh(new THREE.ShapeGeometry(new THREE.Shape([[0, .75], [.62, -.1], [.62, -.6], [0, .2], [-.62, -.6], [-.62, -.1]].map(a => new THREE.Vector2(...a)))).rotateX(-Math.PI / 2).rotateY(Math.PI), new THREE.MeshBasicMaterial({ color: '#ffd24a' }), 16); P.way.frustumCulled = false; P.way.count = 0; sc.add(P.way);
@@ -198,7 +201,7 @@ function drive(dt) {
   else if (!stop) { st = -I.x * ms; thr = I.y; // tự ghì thẳng theo đường khi thả tay lái
     if (!I.x && P.v > 2) { const l = locate(P.x, P.z, P.dx, P.dz); if (l && l.d < l.g.half) { const d = angd(Math.atan2(l.q.dx, l.q.dz), P.yaw); if (Math.abs(d) < .3) st = clamp(d * 1.3, -.2, .2); } } }
   P.steer += (st - P.steer) * Math.min(1, dt * 7); P.thr = Math.max(0, thr); const pv = P.v, kerb = !onRoad(P.x, P.z);
-  if (brake || stop) P.v = Math.max(0, P.v - 13 * dt); else if (thr < 0) P.v = P.v > .2 ? Math.max(0, P.v - 9 * dt) : Math.max(-1.6, P.v - 3 * dt); else { const top = vm * (kerb ? .55 : 1) * (I.dir ? Math.max(.25, thr) : 1); P.v += thr > 0 && P.v < top ? 5.4 * thr * (1 - P.v / (top * 1.25)) * dt : -(1.2 + Math.max(0, P.v - top) * 3) * dt * Math.sign(P.v || 1) * (Math.abs(P.v) > .05 ? 1 : 0); if (Math.abs(P.v) < .06 && !thr) P.v = 0; }
+  if (brake || stop) P.v = Math.max(0, P.v - (13 - 4 * U.uWet.value) * dt); else if (thr < 0) P.v = P.v > .2 ? Math.max(0, P.v - 9 * dt) : Math.max(-1.6, P.v - 3 * dt); else { const top = vm * (kerb ? .55 : 1) * (I.dir ? Math.max(.25, thr) : 1); P.v += thr > 0 && P.v < top ? 5.4 * thr * (1 - P.v / (top * 1.25)) * dt : -(1.2 + Math.max(0, P.v - top) * 3) * dt * Math.sign(P.v || 1) * (Math.abs(P.v) > .05 ? 1 : 0); if (Math.abs(P.v) < .06 && !thr) P.v = 0; }
   const w = P.v * Math.tan(P.steer) / 1.45; P.yaw += w * dt; P.lean += (clamp(-w * P.v * .06, -.5, .5) - P.lean) * Math.min(1, dt * 8); P.dx = Math.sin(P.yaw); P.dz = Math.cos(P.yaw);
   if (!move(P.dx * P.v * dt, P.dz * P.v * dt, .42)) { if (P.v > 4) hit(P.v); P.v *= -.18; }
   for (const a of traffic.list) { // va quẹt
@@ -284,12 +287,30 @@ function setClock(h, m) {
   if (p !== period) { if (period && /Cao điểm/.test(p)) say('Bắt đầu giờ cao điểm, xe đông dần', '', 3.5); else if (/Cao điểm/.test(period)) say('Hết giờ cao điểm, đường thoáng lại', '', 3.5); period = p; }
 }
 let hudT = 0; const CL = { near: null, s: 0, len: D.canal.length * 8, find() { this.near = { x: P.x, z: P.z }; let bd = 1e9; D.canal.forEach(([x, z], i) => { const d = Math.hypot(x - P.x, z - P.z); if (d < bd) { bd = d; this.s = i / (D.canal.length - 1) * this.len; } }); } };
+/* ---------- thời tiết và những chuyển động nhỏ ---------- */
+// mưa rào theo đồng hồ chung nên cả phòng cùng thấy mưa: một cơn buổi chiều, một cơn gần sáng
+const ramp = (h, a, b, c, d) => clamp(Math.min((h - a) / (b - a), (d - h) / (d - c)), 0, 1);
+const rainOf = h => Math.max(ramp(h, 13.6, 14, 15.1, 15.6), ramp(h, 3.6, 4, 4.6, 5)), wetOf = h => Math.max(ramp(h, 13.6, 14.2, 15.6, 17.6), ramp(h, 3.6, 4.2, 5, 7.2));
+let raining = false, fxT = 0, splT = 0, wasPud = false, sky = null; const barkT = {};
+function animal(o, k) { const d = Math.hypot(o.x - P.x, o.z - P.z); if (d > 14 || (barkT[k] || 0) > T) return; barkT[k] = T + 2.5; if (k === 'gau') { snd.bark(); float(o, 'Gâu gâu!', '', 1.2); } else if (k === 'meo') { snd.meow(); float(o, 'Meo!', '', 1.2); } else if (k === 'chim') snd.flap(); else if (k === 'tim') { (o.cat ? snd.meow : snd.bark)(); float(o, o.cat ? 'Meo~' : 'Gâu!', 't', 1.6); } }
+function weather() { // gió, mưa, độ ướt mặt đường
+  const h = sky ?? clock, r = playing || sky !== null ? rainOf(h) : 0, w = playing || sky !== null ? wetOf(h) : 0; U.uRain.value = r; U.uWet.value = w; U.uPT.value = .965 - w * .085; U.uWind.value = 1 + r * .7; snd.rain(playing ? r : 0);
+  if (playing && (r > .1) !== raining) { raining = r > .1; say(raining ? 'Mưa rào! Mặc áo mưa, đường trơn nên thắng sớm nha' : 'Tạnh mưa rồi, đường còn đọng nước', '', 3.6); }
+}
+function motes(dt) { // lá rơi, hơi nước xe đồ ăn, khói xe, nước bắn
+  fxT -= dt; const r = U.uRain.value, wet = U.uWet.value; if (fxT < 0) { fxT = .4; const c = view.target, L = around(c.x, c.z, 24, ['tree', 'cart']), t = L.length && pick(L); if (t && t.k === 'tree' && t.t !== 'palm' && t.t !== 'nipa') { const h = t.t === 'tall' ? 12 : 3.6; part.leaf(t.x + rnd(-1.6, 1.6), h * (t.s || 1), t.z + rnd(-1.6, 1.6)); } for (const k of L) if (k.k === 'cart' && Math.random() < .6) part.steam(k.x, 1.5, k.z); }
+  if (!playing || P.foot) return; const v = Math.abs(P.v), bx = P.x - P.dx * .75, bz = P.z - P.dz * .75, on = onRoad(P.x, P.z) && pudAt(P.x, P.z); if (on && !wasPud && v > 2) snd.splash(Math.min(.3, .06 + v * .02)); wasPud = on;
+  splT -= dt; if (splT > 0) return; splT = .05; const wetGo = (a, x, z, V) => { if (pudAt(x, z)) part.splash(x, z, a.dx, a.dz, V > 6 ? 8 : 5, clamp(V / 7, .4, 1.3)); else if (wet > .45 && V > 4 && Math.random() < .5) part.splash(x, z, a.dx, a.dz, 1, .45); };
+  if (v > 2 && onRoad(P.x, P.z)) { wetGo(P, bx, bz, v); if (on) wetGo(P, P.x + P.dx * .6, P.z + P.dz * .6, v); } if (P.thr > .5 && v < 5 && Math.random() < .5 && save.model !== 'dien') part.smoke(P.x - P.dx * 1.05 + P.dz * .16, .35, P.z - P.dz * 1.05 - P.dx * .16);
+  for (const a of traffic.list) { if (a.v < 2.5 || Math.abs(a.x - P.x) + Math.abs(a.z - P.z) > 34 || Math.random() < .5) continue; const l = a.l * .7; wetGo(a, a.x - a.dx * l, a.z - a.dz * l, a.v); }
+}
 function tick(dt) {
   T += dt; clock += dt * 24 / 960; if (clock >= 24) { clock -= 24; save.day++; store(); } traffic.flow = flow(clock); if (playing) drive(dt);
   if (!playing) { // cảnh chọn nghề: nhân vật xoay nhẹ cạnh xe
     mirror(dt, $('panel'), P.x, P.z, true);
   } else { const la = P.foot ? 0 : clamp(P.v * .28, 0, 3.4), k = 1 - Math.exp(-dt * 4); camT.set(P.x + P.dx * la, 0, P.z + P.dz * la); if (innerWidth <= 760) { const d = innerHeight * .145 / view.scale / view.ppm * Math.SQRT2; camT.x -= d; camT.z -= d; } if (view.target.distanceTo(camT) > 60) view.target.copy(camT); view.target.lerp(camT, k); U.uPP.value.set(P.x, P.y, P.z); }
   const fx = P.x, fz = P.z; traffic.update(dt, playing ? P : null, fx, fz); if (!playing) for (const p of traffic.peds) p.view.g.visible = !!p.g && dist(p, P) > 3.6;
+  weather(); life.update(dt, playing ? P : null, view.target.x, view.target.z, traffic.list, traffic.peds, part, U.uNight.value > .75); motes(dt); part.update(dt, U.uWind.value);
   const wrap = (p, c) => c - 120 + ((p - c + 120) % 240 + 240) % 240;
   for (const b of boats) { b.p += b.sp * dt * b.d; const y = -1.2 + Math.sin(T * 1.3 + b.lane) * .06; if (b.canal) { if (!CL.near || dist(CL.near, P) > 12) CL.find(); const s = clamp(wrap(b.p, CL.s), 0, CL.len - 1), i = Math.min(D.canal.length - 2, Math.floor(s / CL.len * (D.canal.length - 1))), t = s / CL.len * (D.canal.length - 1) - i, [x0, z0] = D.canal[i], [x1, z1] = D.canal[i + 1], l = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / l, dz = (z1 - z0) / l; b.m.position.set(x0 + (x1 - x0) * t - dz * b.lane, y, z0 + (z1 - z0) * t + dx * b.lane); b.m.rotation.y = Math.atan2(dx * b.d, dz * b.d); let lo = 0; const M3 = b.m.position; for (let k = -4; k <= 4; k += 2) if (kind(M3.x + dx * k, M3.z + dz * k) % 2) lo = 1; b.m.scale.y += ((lo ? .45 : 1) - b.m.scale.y) * Math.min(1, dt * 2.5); } else { b.m.position.set(wrap(b.p, fx), y, b.lane); b.m.rotation.y = b.d > 0 ? Math.PI / 2 : -Math.PI / 2; } }
 }
@@ -301,7 +322,7 @@ function hud(dt) {
 }
 function frame(dt) {
   if (ui.open) { T += dt; { const w = view.h * (innerWidth <= 760 ? .105 : .2) * (lens.close ? 1.9 : 1); view.ppm = dt ? view.ppm + (w - view.ppm) * Math.min(1, dt * 9) : w; } mirror(dt, $('shp'), P.x, P.z, !P.foot); } let r = big.on || ui.open ? 0 : dt; while (r > 0) { const s = Math.min(r, 1 / 30); tick(s); r -= s; }
-  if (!ui.open) view.ppm = playing ? zooms[zi] : view.h * (innerWidth <= 760 ? .092 : .185); U.uMenu.value = playing && !ui.open ? 0 : 1; U.uCut.value = playing && !ui.open ? 70 : view.ppm * 1.9; stream(P.x, P.z, false, traffic.max < 100 ? 80 : 104); view.setTime(clock); bulbs.heads.forEach((h, i) => { const s = signal(h.s.b, h.s.grp, traffic.time); bulbs.setColorAt(i * 3, s === 'r' ? RED : OFF); bulbs.setColorAt(i * 3 + 1, s === 'y' ? YEL : OFF); bulbs.setColorAt(i * 3 + 2, s === 'g' ? GRN : OFF); }); bulbs.instanceColor.needsUpdate = true;
+  { const c = playing && !ui.open || innerWidth <= 760 ? 0 : 1; if (c !== view.chunky) { view.chunky = c; view.resize(); } } if (!ui.open) view.ppm = playing ? zooms[zi] : view.h * (innerWidth <= 760 ? .108 : .185); U.uMenu.value = playing && !ui.open ? 0 : 1; U.uCut.value = playing && !ui.open ? 70 : view.ppm * 1.9; stream(P.x, P.z, false, traffic.max < 100 ? 80 : 104); view.setTime(clock); bulbs.heads.forEach((h, i) => { const s = signal(h.s.b, h.s.grp, traffic.time); bulbs.setColorAt(i * 3, s === 'r' ? RED : OFF); bulbs.setColorAt(i * 3 + 1, s === 'y' ? YEL : OFF); bulbs.setColorAt(i * 3 + 2, s === 'g' ? GRN : OFF); }); bulbs.instanceColor.needsUpdate = true;
   if (playing) room.tick(dt); crowd.update(dt || .001, T, (x, z) => onRoad(x, z) ? 0 : .15); view.render(T); if (!ui.open) hud(dt); if (playing) snd.engine(Math.abs(P.v), P.thr || 0, !P.foot && !ui.open);
 }
 function loop(now) { const dt = Math.min(.1, (now - last) / 1000); last = now; if (!window.__manual) frame(dt); requestAnimationFrame(loop); }
@@ -309,7 +330,7 @@ function loop(now) { const dt = Math.min(.1, (now - last) / 1000); last = now; i
 /* ---------- điều khiển ---------- */
 addEventListener('keydown', e => { if (!playing) return; if (e.target.id === 'ci') { if (e.code === 'Escape') chatBox(false); return; } if (e.code === 'Enter' && !ui.open && !big.on && e.target.tagName !== 'BUTTON') { e.preventDefault(); if ($('chat').hidden) chatBox(true); else $('ci').focus(); return; } if (ui.open) { if (e.code === 'Escape' || (e.target.tagName !== 'INPUT' && ({ bag: 'KeyI', me: 'KeyC' })[ui.k] === e.code)) ui.close(); return; } if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === 'KeyB' || (big.on && e.code === 'Escape')) { openMap(e.code === 'KeyB' ? undefined : false); return; } if (big.on) return; keys[e.code] = true; const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (n) take(n[1] - 1); if (e.code === 'KeyF') mount(); if (e.code === 'KeyE') shopNear ? enterShop() : mount(); if (e.code === 'KeyQ') quest(); if (e.code === 'KeyI') openUI('bag'); if (e.code === 'KeyC') openUI('me'); if (e.code === 'KeyH') honk(); if (e.code === 'KeyZ') zi = (zi + 1) % 3; if (e.code === 'KeyM') mute(); });
 addEventListener('keyup', e => { keys[e.code] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.on = false; });
-function honk() { snd.horn(); for (const a of traffic.list) if (!a.slot && Math.hypot(a.x - P.x, a.z - P.z) < 9 && (a.x - P.x) * P.dx + (a.z - P.z) * P.dz > 0) { a.pref = Math.min(a.seg.half - .8, a.off + 1.6); a.think = 0; } }
+function honk() { snd.horn(); life.scare(P.x, P.z, 11); for (const a of traffic.list) if (!a.slot && Math.hypot(a.x - P.x, a.z - P.z) < 9 && (a.x - P.x) * P.dx + (a.z - P.z) * P.dz > 0) { a.pref = Math.min(a.seg.half - .8, a.off + 1.6); a.think = 0; } }
 const mute = () => { $('bm').textContent = snd.toggle() ? 'Tiếng' : 'Im'; };
 $('bz').onclick = e => { zi = (zi + 1) % 3; e.currentTarget.blur(); }; $('bm').onclick = e => { mute(); e.currentTarget.blur(); };
 $('v').addEventListener('pointerdown', e => { if (ui.open) { spinX = e.clientX; return; } if (e.pointerType === 'mouse') { mouse.on = true; mouse.x = e.clientX; mouse.y = e.clientY; } }); addEventListener('pointermove', e => { if (spinX !== null) { spin += (e.clientX - spinX) * .012; spinX = e.clientX; } if (mouse.on) { mouse.x = e.clientX; mouse.y = e.clientY; } }); addEventListener('pointerup', e => { spinX = null; if (e.pointerType === 'mouse') mouse.on = false; });
@@ -318,5 +339,5 @@ addEventListener('wheel', e => { if (playing && !big.on && !ui.open && !e.target
 ui = new Panels({ save, store, snd, job: J, busy: () => !!job, load: () => job?.extra || 0, opened: mirrorOn, closed: mirrorOff, preview: (look, w) => { const o = playerLook(look, false); if (w.back !== lens.back) spin = 0; lens = w; if (w.face) { delete o.mask; delete o.glasses; } if (w.ink) { delete o.sleeve; delete o.coat; delete o.aodai; if (w.ink === 'day') o.shorts = true; } if (w.helmet) { const r = playerLook(look, true); for (const k of ['cap', 'non', 'bucket', 'beanie', 'hard', 'chef', 'band']) delete o[k]; o.helmet = r.helmet; o.stripe = r.stripe; o.visor = r.visor; } P.walk.set(o); }, setJob: id => { save.job = id; save.color = ''; save.acc = null; save.model = ''; save.paint = ''; fixSave(); store(); P.view.set({ ...rig(), rider: null }); } });
 $('cf').onsubmit = e => { e.preventDefault(); if (talk($('ci').value)) $('ci').value = ''; }; for (const t of ['Chào bạn!', 'Đi chung không?', 'Chờ mình với!', 'Đẹp vậy!']) { const b = document.createElement('button'); b.textContent = t; b.type = 'button'; b.onclick = () => { talk(t); b.blur(); }; $('cq').append(b); } $('dc').prepend(icon('chat', '#ff7ac0')); $('dc').onclick = e => { e.currentTarget.blur(); chatBox(); }; $('cx').onclick = () => chatBox(false);
 $('dq').prepend(icon('quest')); $('db').prepend(icon('bag', '#2f6fc4')); $('dm').prepend(icon('me', '#2fae4e')); $('dq').onclick = e => { quest(); e.currentTarget.blur(); }; $('ox').onclick = () => quest(false); $('db').onclick = e => { e.currentTarget.blur(); openUI('bag'); }; $('dm').onclick = e => { e.currentTarget.blur(); openUI('me'); }; $('ent').onclick = e => { e.currentTarget.blur(); enterShop(); }; for (const b of $('find').children) b.onclick = () => pinShop(b.dataset.t);
-window.__game = { quest, openUI, pinShop, get ui() { return ui; }, get crowd() { return crowd; }, get room() { return room; }, get clock() { return clock; }, talk, chatBox, follow, packet: () => ({ state: snapshot(P, rev), profile: profile(save, rev) }), get pin() { return pin; }, tick, hud, get P() { return P; }, get traffic() { return traffic; }, get view() { return view; }, get job() { return job; }, frame, keys, setClock: h => { clock = h; }, setZoom: i => { zi = i; }, take, openMap, joy, spots, labels, goto(x, z, dx = 1, dz = 0) { Object.assign(P, { x, z, dx, dz, yaw: Math.atan2(dx, dz), v: 0 }); view.target.set(x, 0, z); stream(x, z, true); traffic.populate(x, z, true); }, setJob(id) { save.job = id; save.color = ''; save.acc = null; save.model = ''; fixSave(); buildMenu(); stage(); }, get offers() { return offers; }, get way() { return way; }, save, dress };
+window.__game = { sky: h => { sky = h; weather(); }, get life() { return life; }, get part() { return part; }, quest, openUI, pinShop, get ui() { return ui; }, get crowd() { return crowd; }, get room() { return room; }, get clock() { return clock; }, talk, chatBox, follow, packet: () => ({ state: snapshot(P, rev), profile: profile(save, rev) }), get pin() { return pin; }, tick, hud, get P() { return P; }, get traffic() { return traffic; }, get view() { return view; }, get job() { return job; }, frame, keys, setClock: h => { clock = h; }, setZoom: i => { zi = i; }, take, openMap, joy, spots, labels, goto(x, z, dx = 1, dz = 0) { Object.assign(P, { x, z, dx, dz, yaw: Math.atan2(dx, dz), v: 0 }); view.target.set(x, 0, z); stream(x, z, true); traffic.populate(x, z, true); }, setJob(id) { save.job = id; save.color = ''; save.acc = null; save.model = ''; fixSave(); buildMenu(); stage(); }, get offers() { return offers; }, get way() { return way; }, save, dress };
 init();
