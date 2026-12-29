@@ -62,6 +62,11 @@ export const splash = (g = .1) => { puff(0, .34, 700, 2100, g * 2.4, .7); puff(.
 export const bark = () => [0, .22].forEach(t => { tone(430, t, .12, 'sawtooth', .035, 200); puff(t, .1, 900, 500, .05); });
 export const meow = () => tone(620, 0, .42, 'triangle', .08, 430);
 export const flap = () => { for (let i = 0; i < 8; i++) puff(i * .065, .06, 700 + i * 40, 400, .13 * (1 - i * .08)); };
+export const whoosh = () => puff(0, .13, 500, 1500, .05, .8);
+export const punch = (k = 1) => { tone(150, 0, .13, 'sine', .2 * k, 55); puff(0, .08, 1400, 500, .16 * k, .7); };
+export const clap = () => { puff(0, .07, 1700, 1100, .3, .8); puff(.012, .12, 1200, 900, .12, .8); };
+export const kiss = () => { tone(700, 0, .07, 'sine', .05, 1500); puff(.05, .05, 2600, 3400, .1, 2); };
+export const card = () => puff(0, .06, 2400, 1300, .12, .9);
 // 2 vừa, 1 nhỏ, 0 tắt
 export const level = () => lev;
 export function toggle() { lev = (lev + 2) % 3; if (out) set(out.gain, LEV[lev] * MASTER, .05); try { localStorage.setItem('mytho-tieng', lev); } catch { } return lev; }

@@ -302,6 +302,18 @@ export class WalkView {
     this.g.position.set(x, y, z); this.g.rotation.y = this.yaw;
   }
 }
+// dáng tương tác, đặt chồng lên dáng đi
+WalkView.prototype.at = function (x, y, z, yaw) { this.g.position.x = x; this.g.position.z = z; this.yaw = yaw; this.g.rotation.y = yaw; };
+WalkView.prototype.act = function (k, t = 0, s = 1, b = 0) {
+  const { aL, aR, body, hip } = this, up = Math.min(1, t * 3.2), sm = v => v * v * (3 - 2 * v); if (!k) { if (this.acted) { hip.rotation.set(0, 0, 0); body.position.set(0, 0, 0); this.acted = false; } return; } this.acted = true; hip.rotation.set(0, 0, 0); body.position.set(0, 0, 0);
+  if (k === 'tay') { const sw = Math.sin(this.t) * .22 * this.k; (s > 0 ? aR : aL).rotation.set(sw - .1, 0, (s > 0 ? 1 : -1) * .42); }
+  else if (k === 'om') { const e = sm(up), w = Math.sin(t * 1.7) * .05; aL.rotation.set(-1.4 * e, .55 * e, .1); aR.rotation.set(-1.15 * e, -.55 * e, -.1); body.rotation.set(.1 * e, 0, w); hip.position.y -= .01 * e; }
+  else if (k === 'hun') { const e = sm(up), n = s ? sm(Math.max(0, Math.min(1, t < 2 ? (t - .5) * 2.4 : (2.6 - t) * 2.4))) : 0; if (s) { aL.rotation.set(-1.05 * e, .3, 0); aR.rotation.set(-1.05 * e, -.3, 0); body.rotation.set(.05 + .2 * n, 0, .1 * n); hip.position.y += .03 * n; } else { aL.rotation.set(-.12, 0, -.12); aR.rotation.set(-.12, 0, .12); body.rotation.set(0, .3 * e, -.07 * e); if (t > 1.2) hip.position.y += Math.abs(Math.sin(t * 9)) * .02; } }
+  else if (k === 'dap') { const e = t < .75 ? sm(Math.min(1, t / .6)) : Math.max(0, 1 - (t - .95) * 2.2), x = -2.35 * Math.min(1, e); aL.rotation.set(x, 0, .1); aR.rotation.set(x, 0, -.1); body.rotation.set(t > .55 && t < .95 ? .12 : 0, 0, 0); if (t > .4 && t < .95) hip.position.y += Math.sin((t - .4) / .55 * Math.PI) * .12; }
+  else if (k === 'dau') { const j = t < .28 ? Math.sin(t / .28 * Math.PI) : 0, bo = Math.sin(this.t * 2.2) * .02; aL.rotation.set(b ? -2.15 : -1.15, .35, .25); aR.rotation.set(b ? -2.15 : -1.15, -.35, -.25); hip.position.y += bo - .03; body.rotation.set(b ? .16 : .08, 0, 0); if (j && !b) { (s > 0 ? aR : aL).rotation.set(-1.15 - .42 * j, 0, 0); body.rotation.set(.08 + .1 * j, s * -.55 * j, 0); body.position.z = .13 * j; } }
+  else if (k === 'ko') { const e = sm(Math.min(1, Math.max(0, 3 - t) * 3)) * Math.min(1, t * 3); hip.rotation.x = -1.45 * e; hip.position.y = .74 - .58 * e; aL.rotation.set(-.3, 0, -1.2 * e); aR.rotation.set(-.3, 0, 1.2 * e); }
+  else if (k === 'cheer') { aL.rotation.set(-2.8, 0, -.25); aR.rotation.set(-2.8, 0, .25); hip.position.y += Math.abs(Math.sin(t * 7)) * .12; }
+};
 /* ---------- ô tô đời mới: mặt bên đùn theo đường viền, cạnh sắc ---------- */
 // b: thân [z, y]; k: khoang kính [chân sau, chân trước, mái sau, mái trước]; by, ty: chân kính và mái; r bánh; ax trục bánh
 export const CARK = {

@@ -33,6 +33,10 @@ Khi mở trên claude.ai, mọi người đang xem trang game vào chung một p
 
 Người xem phải đăng nhập và được chủ trang chia sẻ. Chạy từ kho mã này thì không có phòng chung, game tự về chế độ một mình.
 
+Đứng gần người chơi khác rồi bấm **Rủ** (phím T), hoặc bấm Rủ trong khung chat, để mời: nắm tay, ôm, hun má, đập tay, đấu võ, caro, tiến lên. Người kia đồng ý thì mới bắt đầu, từ chối hay dừng lúc nào cũng được. Ẩn chat ai thì cũng không nhận lời mời của người đó. Caro và tiến lên không cần đứng gần nhau.
+
+`js/social.js` lo lời mời và các tương tác, `js/minigame.js` giữ luật caro và tiến lên. Hai máy cùng tính bài từ một mã chung, nên người biết sửa mã trang có thể xem bài đối thủ. Đừng dùng để ăn tiền.
+
 `js/room.js` là phần nối kênh, `js/multi.js` đóng gói trạng thái và dựng người chơi khác, có lọc dữ liệu lạ. Muốn dùng máy chủ riêng thì chỉ cần thay `js/room.js`. `js/gear.js` giữ phép tính mua bán, án tích và không đụng tới màn hình nên máy chủ dùng lại được. Tiền và đồ hiện lưu trên máy từng người.
 
 ## Giờ giấc và lượng xe
@@ -64,6 +68,7 @@ Muốn chỉnh thì sửa bảng `FLOW` trong `js/traffic.js`.
 | E | Vào tiệm khi đứng gần |
 | F | Xuống xe, lên xe |
 | H | Bóp kèn |
+| T | Rủ người chơi đứng gần |
 | Z hoặc lăn chuột | Phóng to, thu nhỏ |
 | M | Đổi mức tiếng: vừa, nhỏ, tắt |
 
