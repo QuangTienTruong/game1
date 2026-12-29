@@ -8,6 +8,7 @@ function h(tag, a = {}, ...kids) { const e = document.createElement(tag); for (c
 
 /* ---------- biểu tượng pixel 12x12: # viền, x màu chính, o sáng, d tối, w trắng ---------- */
 const ART = {
+  xoay: '..........|.xxx..xxx.|.x......x.|.x......x.|..........|..........|.x......x.|.x......x.|.xxx..xxx.|..........',
   quest: '...####...|.###ww###.|.#wwwwww#.|.#wx.xxw#.|.#wwwwww#.|.#wx.xxw#.|.#wwwwww#.|.#wx.xxw#.|.#wwwwww#.|.########.',
   bag: '...####...|..#....#..|.########.|#xxoooxxx#|#xxxxxxxx#|#x######x#|#x#dwwd#x#|#x#dddd#x#|#x######x#|.########.',
   me: '...####...|..#dddd#..|..#dwwd#..|..#wwww#..|...####...|.########.|#xxxxxxxx#|#x#xooxx#x|#x#xxxxx#x|#w#xxxxx#w',

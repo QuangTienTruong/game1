@@ -72,7 +72,7 @@ Muốn chỉnh thì sửa bảng `FLOW` trong `js/traffic.js`.
 | Z hoặc lăn chuột | Phóng to, thu nhỏ |
 | M | Đổi mức tiếng: vừa, nhỏ, tắt |
 
-Giữ chuột để chạy về phía con trỏ. Trên điện thoại có cần lái cảm ứng.
+Giữ chuột để chạy về phía con trỏ. Trên điện thoại có cần lái cảm ứng. Chơi được cả màn hình dọc và ngang; nút bốn góc mở toàn màn hình và xoay ngang trên máy cho phép. Đụng vật cản thì xe trượt men theo, kẹt góc thì tự quay đầu ra.
 
 ## Hình ảnh
 
