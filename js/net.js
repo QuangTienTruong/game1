@@ -1,7 +1,7 @@
 // Mạng đường thật của Mỹ Tho (đã thu nhỏ): nút giao, đoạn đường cong, đèn tín hiệu, tra cứu mặt đất.
 import D from './mapdata.js';
 export { D };
-export const S = D.scale, BOUNDS = [D.bounds[0], D.bounds[1], D.bounds[2], 296], real = (x, z) => [x * S, z * S];
+export const S = D.scale, BOUNDS = D.bounds, real = (x, z) => [x * S, z * S];
 export const nodes = D.nodes.map(([x, z], id) => ({ id, x, z, out: [], round: null, lit: false, phase: (id * 7.3) % 26, cut: 0 }));
 for (const r of D.rounds) { const n = nodes[r.node]; n.round = r; n.name = r.name; }
 export const segs = [];

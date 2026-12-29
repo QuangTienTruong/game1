@@ -13,14 +13,18 @@ X0, Y0 = 106.3600, 10.3540; KX = 111320 * math.cos(math.radians(Y0)); KY = 11057
 P = lambda c: ((c[0] - X0) * KX, (Y0 - c[1]) * KY)
 nm = lambda p: (p.get('names') or {}).get('primary')
 load = lambda t: json.load(open(f'{SRC}/{t}.json'))['features']
-WX = (-2360, -3480, 2120, 440); W = box(*WX)
+WX = (-2360, -3480, 2120, 900); W = box(*WX)
 KEEP = dict(trunk=4, secondary=3, tertiary=2, unclassified=1)
 DROP = {'Cầu Rạch Miễu', 'Đỗ Văn Thống', 'Đường Trần Văn Dược', 'Vũ Mạnh', 'Quốc lộ 60'}
+# hai đường nhỏ nối Lê Thị Hồng Gấm với đường bờ kè Hoàng Sa: một ở chân cầu Rạch Miễu, một ở giữa
+LINK = {(-762, 160, -724, 287), (-586, 114, -581, 190), (-586, 114, -582, 180), (-581, 190, -594, 222), (-594, 222, -590, 243)}
 roads = []
 for f in load('segment'):
     p = f['properties']
+    if p.get('subtype') == 'road' and tuple(round(v * S) for i in (0, -1) for v in P(f['geometry']['coordinates'][i])) in LINK: p['class'], p['names'] = 'unclassified', {'primary': '#'}; print('nối')
     if p.get('subtype') != 'road' or p['class'] not in KEEP or nm(p) in DROP: continue
     l = LineString([P(c) for c in f['geometry']['coordinates']]).intersection(W)
+    if not l.is_empty and l.centroid.x > 300 and l.centroid.y > 420: continue  # cù lao Tân Long không có cầu nối
     if l.is_empty or l.length < 2: continue
     n = (nm(p) or '')
     for a, b in (('Đường tỉnh 879', 'Nguyễn Trung Trực'), ('Quốc lộ 50', 'Tuyến tránh Mỹ Tho'), ('Đường huyện 90A', 'Đường huyện 90A')):
@@ -109,7 +113,7 @@ for a, b, p in E:
         for k in tree.query(c.buffer(24)):
             dd = roads[k][0].distance(c)
             if dd < 24: vote[roads[k][1]] += 1 / (3 + dd); cl[roads[k][2]] += 1 / (3 + dd)
-    vote.pop('', None); name = vote.most_common(1)[0][0] if vote else 'Đường nội ô'; k = cl.most_common(1)[0][0]
+    vote.pop('', None); name = vote.most_common(1)[0][0] if vote else '#'; name = 'Đường nội ô' if name == '#' else name; k = cl.most_common(1)[0][0]
     if name == 'Hùng Vương': k = 5
     EDGES.append(dict(a=nid(a, q[0]), b=nid(b, q[-1]), n=name, k=k, p=[[round(x * S, 1), round(y * S, 1)] for x, y in q]))
 HALF = {5: 7.5, 4: 7.2, 3: 6.2, 2: 5.2, 1: 4.6}
