@@ -8,6 +8,7 @@ const PN = 256, PM = .34, pudA = new Uint8Array(PN * PN);
 const pudT = new THREE.DataTexture(pudA, PN, PN, THREE.RedFormat, THREE.UnsignedByteType); pudT.wrapS = pudT.wrapT = THREE.RepeatWrapping; pudT.minFilter = pudT.magFilter = THREE.LinearFilter; pudT.unpackAlignment = 1; pudT.needsUpdate = true;
 export function pudAt(x, z) { const u = x / PM - .5, v = z / PM - .5, a = Math.floor(u), b = Math.floor(v), U_ = u - a, V = v - b, G = (i, j) => pudA[((j % PN) + PN) % PN * PN + ((i % PN) + PN) % PN]; return ((G(a, b) * (1 - U_) + G(a + 1, b) * U_) * (1 - V) + (G(a, b + 1) * (1 - U_) + G(a + 1, b + 1) * U_) * V) / 255 > U.uPT.value; }
 
+export const PX = 34; // số điểm ảnh cho mỗi đơn vị: cố định, để người và xe luôn đúng một cỡ pixel. Muốn to hơn thì phóng nguyên lần.
 const EL = Math.PI / 6; // camera isometric 2:1
 export const TOCAM = new THREE.Vector3(Math.cos(EL) / Math.SQRT2, Math.sin(EL), Math.cos(EL) / Math.SQRT2);
 export const RIGHT = new THREE.Vector3(1, 0, -1).normalize();
@@ -132,7 +133,7 @@ export function makeMat({ dyn = false, map = null, transparent = false } = {}) {
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
         varying float vMat; varying vec3 vWP; varying vec3 vWN;
-        uniform float uTime,uNight,uCut,uMenu; uniform vec2 uPS; uniform vec3 uPP,uTo,uSun; uniform float uMax,uRain,uWet,uPT; uniform sampler2D uPud; float pud=0.;${PATTERN}`)
+        uniform float uTime,uNight,uCut,uMenu; uniform vec2 uPS; uniform vec3 uPP,uTo,uSun; uniform float uMax,uRain,uWet,uPT; uniform sampler2D uPud; uniform vec3 uLight; float pud=0.;${PATTERN}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${dyn ? '' : `if(uCut>0. && vWP.y>uPP.y+.8 && abs(vMat-27.)>.5 && dot(vWP-uPP,uTo)>1.){ vec2 d=(gl_FragCoord.xy-uPS)*vec2(1.,.9); float q=length(d)/uCut;
           if(q<1. && bay(gl_FragCoord.xy)<mix(1.05,.35,q*q)) discard; }
@@ -147,7 +148,8 @@ export function makeMat({ dyn = false, map = null, transparent = false } = {}) {
           if(uRain>.05){ vec2 dc=floor(vWP.xz*8.); if(h21(dc+floor(uTime*9.)*1.7)<uRain*.014) glow+=vec3(.17,.19,.22)*(1.-uNight*.5); }
         }`}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance+=glow${map ? '+diffuseColor.rgb*(.08+uNight*.62)' : ''};`)
-      .replace('#include <opaque_fragment>', `${dyn ? `{ vec3 bc=max(diffuseColor.rgb,vec3(.004)); float lm=dot(outgoingLight-totalEmissiveRadiance,vec3(.3,.59,.11))/dot(bc,vec3(.3,.59,.11)); float q=lm/uMax; float k=q<.3?.3:q<.5?.46:q<.7?.74:q<.88?1.:1.22; outgoingLight=(outgoingLight-totalEmissiveRadiance)*(k*uMax/max(lm,.02))+totalEmissiveRadiance; if(vMat>18.5&&vMat<19.5&&q>.3){ float sp=dot(normalize(vWN),normalize(uSun+uTo)); if(sp>.975) outgoingLight+=vec3(.42)*uMax; else if(sp>.9) outgoingLight*=1.22; } }` : ''}\n#include <opaque_fragment>\n gl_FragColor.a=${dyn ? '(vMat>16.5&&vMat<17.5)?1.:.6+.38*fract(dot(floor(diffuseColor.rgb*90.),vec3(.113,.317,.571)))' : map ? '.4' : '(pud>.5||vMat>22.5&&vMat<23.5)?.45:(vMat>9.5&&vMat<15.5||vMat>19.5&&vMat<21.5)?0.:(vMat>2.5&&vMat<3.5||vMat>17.5&&vMat<18.5)?.1:(vMat>16.5&&vMat<17.5)?.05:.2+.1*fract(dot(floor(vColor.rgb*40.),vec3(.37,.61,.83)))'};`);
+      .replace('#include <opaque_fragment>', `${dyn ? `{ vec3 bc=diffuseColor.rgb; float t=dot(normalize(vWN),vec3(-.2318,.8764,.4222)); // nắng cố định từ phía trên bên trái màn hình, đúng bốn bậc màu như tranh pixel
+          vec3 c=t>.9?mix(bc*1.22,vec3(1.,.97,.86),.10):t>.5?bc:t>.02?bc*vec3(.70,.70,.78):bc*vec3(.46,.45,.56); if(vMat>16.5&&vMat<17.5) c=bc; { float ll=dot(uLight,vec3(.3,.59,.11)); outgoingLight=c*mix(vec3(ll),uLight,.35+.65*uNight)*1.08; } outgoingLight+=vec3(0.)+totalEmissiveRadiance; }` : ''}\n#include <opaque_fragment>\n gl_FragColor.a=${dyn ? '(vMat>16.5&&vMat<17.5)?1.:.6+.38*fract(dot(floor(diffuseColor.rgb*90.),vec3(.113,.317,.571)))' : map ? '.4' : '(pud>.5||vMat>22.5&&vMat<23.5)?.45:(vMat>9.5&&vMat<15.5||vMat>19.5&&vMat<21.5)?0.:(vMat>2.5&&vMat<3.5||vMat>17.5&&vMat<18.5)?.1:(vMat>16.5&&vMat<17.5)?.05:.2+.1*fract(dot(floor(vColor.rgb*40.),vec3(.37,.61,.83)))'};`);
   };
   mat.userData.dyn = dyn; mat.customProgramCacheKey = () => `mytho${dyn}${!!map}`;
   return mat;
@@ -167,7 +169,7 @@ export class View {
     this.scene = new THREE.Scene();
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 420);
     this.cam.up.copy(UPV);
-    this.ppm = 18; this.target = new THREE.Vector3();
+    this.ppm = PX; this.rows = 400; this.target = new THREE.Vector3();
     this.sun = new THREE.DirectionalLight('#fff', 2); this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -.0012; this.sun.shadow.normalBias = .05; this.sun.shadow.radius = 2.6; this.sun.shadow.intensity = .8;
     this.hemi = new THREE.HemisphereLight('#aab', '#654', 1);
@@ -186,7 +188,7 @@ export class View {
           vec4 c=texture2D(tC,u); float d=D(vec2(0.)); float edge=0.,soft=0.,inner=0.,part=0.;
           for(int i=0;i<4;i++){ vec2 o=i==0?vec2(1,0):i==1?vec2(-1,0):i==2?vec2(0,1):vec2(0,-1);
             float a=texture2D(tC,u+o*px).a, k=d-D(o);
-            if(a>.5&&c.a<.5&&k>.02) edge=1.; if(a>.5&&c.a>.5){ if(k>.15) inner=1.; else if(abs(a-c.a)>.004&&k>.002&&a<.993&&c.a<.993) part=1.; } if(a<.5&&c.a<.5&&k>.5&&(a<.03||a>.07)&&!(a<.13&&c.a>.08&&c.a<.13)) soft=max(soft,a>.15?2.:k>.9?1.:0.); if(a>.15&&a<.35&&c.a>.15&&c.a<.35&&abs(a-c.a)>.004&&k>.012) soft=max(soft,1.); }
+            if(a>.5&&c.a<.5&&k>.02) edge=1.; if(a>.5&&c.a>.5){ if(k>.085) inner=1.; else if(abs(a-c.a)>.004&&k>.002&&a<.993&&c.a<.993) part=1.; } if(a<.5&&c.a<.5&&k>.5&&(a<.03||a>.07)&&!(a<.13&&c.a>.08&&c.a<.13)) soft=max(soft,a>.15?2.:k>.9?1.:0.); if(a>.15&&a<.35&&c.a>.15&&c.a<.35&&abs(a-c.a)>.004&&k>.012) soft=max(soft,1.); }
           if(c.a>.43&&c.a<.47){ // vũng nước: dò tia phản chiếu ngược lên ảnh vừa vẽ
             vec2 sp=floor(gl_FragCoord.xy); vec3 rf=uSky*(sin(sp.y*.23+sin(sp.x*.045+uTime*.4)*2.2+uTime*.5)>.93?.8:.6); float wob=floor(sin(gl_FragCoord.y*.85+uTime*3.)*(.55+uRain)+.5), got=0.;
             for(int i=1;i<=34;i++){ float s=float(i)*.085*(1.+float(i)*.055), k=floor(s*.866*ppm+.5); vec2 q=u+vec2(wob,k)*px; if(q.y>1.) break; vec4 h=texture2D(tC,q); float z=texture2D(tD,q).r*419., rz=d+.5*s; if(z<rz-.04&&z>rz-1.1-s*.3&&!(h.a>.43&&h.a<.47)&&h.a>.04){ rf=h.rgb; got=1.; break; } }
@@ -199,25 +201,20 @@ export class View {
             for(int i=0;i<2;i++){ float f=float(i); vec2 p=gl_FragCoord.xy+vec2(gl_FragCoord.y*.22,0.); float co=floor(p.x/(1.+0.*f)), sp=430.+hh(vec2(co,f))*160., L=70.+f*40., y=p.y+uTime*sp+hh(vec2(co,f+7.))*300., n=floor(y/L); if(hh(vec2(co,n+f*31.))<uRain*.10&&mod(y,L)<9.+f*6.) o=mix(o,vec3(.72,.80,.90),f>.5?.38:.24); }
             o=mix(o,vec3(.42,.47,.55)*(1.-uNight*.6),uRain*.13); }
           vec2 q=u-.5; o*=1.02-dot(q,q)*.62;
-          o=c.a>.5?floor(o*13.+.5)/13.:floor(o*24.+bay(gl_FragCoord.xy)*.6+.2)/24.;
+          o=c.a>.5?floor(o*13.+.5)/13.:floor(o*24.+bay(gl_FragCoord.xy)*.22+.4)/24.;
           gl_FragColor=vec4(o,1.); }`,
     });
-    // phóng lên cỡ lẻ (1,4 lần chẳng hạn) mà điểm ảnh vẫn vuông đều, chỉ mịn đúng ở mép
-    this.rt2 = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
-    this.up = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: this.rt2.texture }, sz: { value: new THREE.Vector3() } }, vertexShader: 'varying vec2 u; void main(){u=uv; gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 u; uniform sampler2D t; uniform vec3 sz; void main(){ vec2 p=u*sz.xy, i=floor(p), f=p-i; f=clamp((f-.5)*sz.z,-.5,.5)+.5; gl_FragColor=vec4(texture2D(t,(i+f)/sz.xy).rgb,1.); }' });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.post); this.quad.frustumCulled = false;
     this.pscene = new THREE.Scene(); this.pscene.add(this.quad);
     this.pcam = new THREE.Camera();
     this.resize();
   }
+  // rows: muốn thấy chừng bao nhiêu hàng điểm ảnh; mỗi điểm luôn chiếm trọn một số nguyên điểm màn hình
+  fit(rows) { if (rows) this.rows = rows; const dpr = window.devicePixelRatio || 1, k = Math.max(1, Math.round(innerHeight * dpr / this.rows)) + (this.eco || 0), key = k + '/' + innerWidth + '/' + innerHeight + '/' + dpr; if (key !== this.key) { this.key = key; this.k = k; this.resize(); } }
   resize() {
-    const w = innerWidth, h = innerHeight;
-    // một điểm ảnh của game to bằng mấy điểm màn hình: máy tính cao chừng 540 dòng, điện thoại rộng chừng 300 cột
-    const dpr = window.devicePixelRatio || 1, small = Math.min(w, h) < 560; let k = (small ? Math.min(w, h) / 300 : Math.min(w, h * 1.5) / 810) * dpr * (1 + .3 * (this.eco || 0)); if (Math.abs(k - Math.round(k)) < .2) k = Math.round(k); k = Math.max(1, k);
-    this.scale = k / dpr; this.fine = Math.max(2, Math.round(Math.min(w, h * 1.5) / 600)) / this.scale; const even = k === Math.round(k);
-    this.w = Math.ceil(w / this.scale); this.h = Math.ceil(h / this.scale);
-    this.r.setPixelRatio(1); this.even = even; this.r.setSize(even ? this.w : Math.round(this.w * k), even ? this.h : Math.round(this.h * k), false); if (!even) this.rt2.setSize(this.w, this.h); this.r.domElement.style.imageRendering = even ? 'pixelated' : 'auto';
-    this.r.domElement.style.width = this.w * this.scale + 'px'; this.r.domElement.style.height = this.h * this.scale + 'px';
+    const dpr = window.devicePixelRatio || 1; this.k ||= 2; this.scale = this.k / dpr;
+    this.w = Math.ceil(innerWidth / this.scale); this.h = Math.ceil(innerHeight / this.scale);
+    this.r.setPixelRatio(1); this.r.setSize(this.w, this.h, false); const st = this.r.domElement.style; st.imageRendering = 'pixelated'; st.width = this.w * this.scale + 'px'; st.height = this.h * this.scale + 'px';
     this.rt.setSize(this.w, this.h); this.post.uniforms.px.value.set(1 / this.w, 1 / this.h);
   }
   // t: 0..24 giờ
@@ -258,8 +255,8 @@ export class View {
     this.sun.position.copy(this.sun.target.position).addScaledVector(this.sunDir, 110);
     const [px, py] = this.project(U.uPP.value.x, U.uPP.value.y + .8, U.uPP.value.z);
     U.uPS.value.set(px / this.scale, this.h - py / this.scale);
-    this.r.setRenderTarget(this.rt); this.r.render(this.scene, cam);
-    if (this.even) { this.r.setRenderTarget(null); this.r.render(this.pscene, this.pcam); return; }
-    this.r.setRenderTarget(this.rt2); this.r.render(this.pscene, this.pcam); this.quad.material = this.up; this.up.uniforms.sz.value.set(this.w, this.h, this.scale * (window.devicePixelRatio || 1)); this.r.setRenderTarget(null); this.r.render(this.pscene, this.pcam); this.quad.material = this.post;
+    // người và xe luôn đứng đúng ô điểm ảnh, nên hình không rung hay đổi nét khi di chuyển
+    for (const g of this.scene.children) if (g.userData.spr && g.visible) { const p = g.position, u = p.dot(RIGHT) / s, v = p.dot(UPV) / s; p.addScaledVector(RIGHT, (Math.round(u) - u) * s).addScaledVector(UPV, (Math.round(v) - v) * s); g.updateMatrixWorld(); }
+    this.r.setRenderTarget(this.rt); this.r.render(this.scene, cam); this.r.setRenderTarget(null); this.r.render(this.pscene, this.pcam);
   }
 }

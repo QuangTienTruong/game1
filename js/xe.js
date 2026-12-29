@@ -15,12 +15,14 @@ export const XE = [
 export const isXe = m => XE.some(x => x.id === m), xeR = m => ({ vision: .295, ab: .3, sh150: .345 })[m] || .33;
 const BK = '#1a1a20', B2 = '#2b2c34', GR = '#7d828c', SV = '#c9ced6', WH = '#f3f3ee', G = M.GLOSS, L = M.LAMP, RD = '#ff2f22', OR = '#ff9a2c', HL = '#fff6dc';
 
-function wheelOf(m, r, C) { // bánh đúc: lốp có gai, vành, nan, đĩa phanh
-  const g = new Builder(2), fat = m === 'ex150' ? 1.45 : m === 'sh150' || m === 'ab' ? 1.2 : 1, W = m === 'wave', dk = m === 'ex150' || m === 'ab' || m === 'sirius';
-  for (const e of fat > 1.1 ? [-1, 1] : [0]) g.tyre(e * .028 * fat, 0, 0, r * .85, '#17171c'); for (let i = 0; i < 14; i++) { const a = i * Math.PI / 7; g.box(0, Math.cos(a) * r - .012, Math.sin(a) * r, .07 * fat, .016, .035, '#34343c', 0, a); }
-  const c = dk ? '#2e3038' : SV; g.ring(0, 0, 0, r * .7, .75 * fat, c, G); if (dk) g.ring(.035 * fat, 0, 0, r * .74, .16, C); const n = W ? 6 : m === 'sh150' ? 7 : 5;
-  for (let i = 0; i < n; i++) for (const e of W || m === 'sh150' ? [0] : [-.17, .17]) { const a = i * 6.283 / n; g.tube(0, Math.cos(a) * r * .12, Math.sin(a) * r * .12, 0, Math.cos(a + e) * r * .68, Math.sin(a + e) * r * .68, W ? .024 : .02, c, G, .8, 5); }
-  g.tube(-.08, 0, 0, .08, 0, 0, .06, GR, 0, 1, 10); g.tube(.045, 0, 0, .055, 0, 0, r * .46, '#a5abb5', G, 1, 14); g.tube(.055, 0, 0, .06, 0, 0, r * .3, '#5c616b', 0, 1, 12); return g;
+function wheelOf(m, r, C) { // bánh: lốp đen mảnh, vành sáng, nhiều nan mảnh sáng trên nền tối, đĩa phanh
+  const g = new Builder(2), fat = m === 'ex150' ? 1.3 : m === 'sh150' || m === 'ab' ? 1.12 : 1, W = m === 'wave' || m === 'sirius', dk = m === 'ex150' || m === 'ab', c = dk ? '#b4b8c4' : '#dfe2ea', S = M.SOLID;
+  g.tube(-.035 * fat, 0, 0, .035 * fat, 0, 0, r, '#15151a', 0, 1, 20); // lốp và lòng bánh tối
+  for (const s of [-1, 1]) { const x = s * .04 * fat, n = W ? 12 : m === 'sh150' ? 7 : 9;
+    for (let i = 0; i < 20; i++) { const a = i * .31416, b = a + .31416; g.limb(x, Math.cos(a) * r * .8, Math.sin(a) * r * .8, x, Math.cos(b) * r * .8, Math.sin(b) * r * .8, .013, .013, i % 5 === 2 ? '#8b909c' : c, S); }
+    for (let i = 0; i < n; i++) { const a = i * 6.2832 / n; g.limb(x, 0, 0, x, Math.cos(a) * r * .8, Math.sin(a) * r * .8, .013, .011, i % 3 ? c : '#9a9fac', S); }
+    g.tube(x, 0, 0, x + s * .02, 0, 0, r * .24, '#5c616b', 0, 1, 10); g.tube(x + s * .02, 0, 0, x + s * .03, 0, 0, r * .1, '#e4e6ec', S, 1, 8); if (dk) g.ring(x, 0, 0, r * .84, .12, C, S); }
+  return g;
 }
 export function xeGeo(m, C) {
   const b = new Builder(2), f = new Builder(2), r = xeR(m), D = dim(C, .6), H = lit(C, .42), dark = lum(C) < 90, T1 = dark ? '#d8dade' : WH, T2 = lum(C) > 190 ? '#c22430' : dark ? '#c22430' : '#1d1d24', sc = m === 'vision' || m === 'sh150' || m === 'ab', SD = [-1, 1];
@@ -30,7 +32,8 @@ export function xeGeo(m, C) {
   for (const s of SD) { b.seg([s * .1, r, -.62], [s * .1, .37, -.06], [[0, .036, .03], [1, .04, .05]], sc && s < 0 ? '#5d626c' : B2, 0, 8); b.limb(s * .125, r + .04, -.6, s * .135, .72, -.48, .017, .017, SV); for (let i = 0; i < 6; i++) b.tube(s * .127, r + .1 + i * .042, -.585 + i * .014, s * .1275, r + .116 + i * .042, -.58 + i * .014, .036, i % 2 ? '#c8321f' : '#e2523a', 0, 1, 8); }
   b.tube(-.07, r, -.62, .07, r, -.62, .03, SV, 0, 1, 8); b.seg([0, .62, -.9], [0, .4, -1.05], [[0, .075, .03, 3], [.6, .085, .022, 3], [1, .07, .02, 3]], BK); b.rbox(0, .39, -1.06, .235, .175, .016, .008, '#f4f4ee', 0, .22); b.rbox(0, .378, -1.05, .255, .2, .014, .008, '#3f424a', 0, .22);
   for (const [x, y] of [[-.065, .492], [-.02, .492], [.05, .492], [-.075, .425], [-.035, .425], [.005, .425], [.045, .425], [.08, .425]]) b.box(x, y, -1.068 - (y - .47) * -.2, .024, .045, .008, '#1f1f26', M.SOLID, .22);
-  b.limb(-.13, .24, -.02, -.24, .02, -.12, .013, .012, GR); b.box(-.25, .0, -.13, .05, .018, .07, GR); for (const s of SD) { b.limb(s * .12, .27, .1, s * .27, .27, .12, .018, .024, BK); b.limb(s * .14, .36, -.28, s * .24, .37, -.24, .013, .02, BK); }
+  const st = new Builder(2); st.limb(-.13, .24, -.02, -.24, .02, -.12, .018, .016, GR); st.box(-.25, .0, -.13, .05, .018, .07, GR); // chân chống chỉ gạt xuống khi đậu
+  for (const s of SD) { b.limb(s * .12, .27, .1, s * .27, .27, .12, .018, .024, BK); b.limb(s * .14, .36, -.28, s * .24, .37, -.24, .013, .02, BK); }
   // pô bên phải: ống giảm thanh, tấm che nhiệt, miệng pô
   const exh = (y0, z0, y1, z1, R, c, sh) => { b.limb(.1, .24, .16, .15, .2, -.1, .024, .026, '#a3967f'); b.limb(.15, .2, -.1, .165, y0, z0, .026, .03, '#a3967f'); b.seg([.17, y0, z0], [.185, y1, z1], [[0, .035], [.1, R], [.88, R * 1.06], [1, R * .72]], c, G); b.seg([.186, y1, z1], [.19, y1 + .012, z1 - .05], [[0, R * .5], [1, R * .42]], BK); b.push(.17 + R * .85, 0, 0); b.prof([[z0 - .04, y0 - R * .5], [z0 - .04, y0 + R * .7], [z1 + .1, y1 + R * .7], [z1 + .07, y1 - R * .3]], .014, .014, 0, 1, sh); b.pop(); for (const t of [.25, .6]) b.tube(.17 + R, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t, .185 + R, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t, .014, SV, 0, 1, 6); };
   const tail = (z, y, w) => { b.loft(0, y, z, [[-.035, w * .7, .05, .045], [0, w, .06, .06, 0, 3], [.05, w * .8, .05, .03]], RD, L, 10); b.box(0, y - .008, z - .058, w * 1.3, .014, .012, '#ffb0a0', L); for (const s of SD) b.loft(s * (w + .035), y - .01, z + .02, [[-.03, .02, .04, .045], [0, .034, .05, .06], [.03, .02, .04, .03]], OR, L, 8); };
@@ -99,5 +102,5 @@ export function xeGeo(m, C) {
     dash(1.075, -.2, S ? .1 : .085);
   }
   if (sc) for (const s of SD) b.limb(s * .1, .44, .37, s * .13, .42, .44, .01, .01, GR); bolt(-.1, .32, sc ? .155 : .15);
-  return { body: b.build(), front: f.build(), wheel: wheelOf(m, r, C).build(), r };
+  return { stand: st.build(), body: b.build(), front: f.build(), wheel: wheelOf(m, r, C).build(), r };
 }

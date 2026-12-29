@@ -8,11 +8,11 @@ import { XE, isXe, xeGeo } from './xe.js';
 
 export const BRANDS = [ // hãng xe công nghệ hư cấu
   { id: 'dua', name: 'Dừa', c: '#2fae4e', d: '#1f7f3a', i: '#f4f7e6' },
-  { id: 'ghe', name: 'Ghe', c: '#2b7fd0', d: '#1d5a9c', i: '#ffe27a' },
+  { id: 'ghe', name: 'Ghe', c: '#2f6fd8', d: '#1d4a9c', i: '#f6c21c', duo: 1 },
   { id: 'sen', name: 'Sen', c: '#e76a9c', d: '#b84376', i: '#fff3f7' },
   { id: 'tep', name: 'Tép', c: '#e2452b', d: '#a82f1d', i: '#ffe9c4' },
   { id: 'xoai', name: 'Xoài', c: '#f0b323', d: '#b87f12', i: '#5a3512' },
-  { id: 'man', name: 'Mận', c: '#8a4fb0', d: '#633681', i: '#f0dcff' },
+  { id: 'man', name: 'Mận', c: '#8a4fb0', d: '#633681', i: '#f0dcff', duo: 1 },
 ];
 // thêm mẫu mới thì thêm vào cuối danh sách phụ, xem newBody
 export const MODELS = [
@@ -98,10 +98,12 @@ export function parkBike(b, g, steer = .35, k = 1.1) { b.merge(g.body, 0, 0, 0, 
 function tint(h, k) { const n = parseInt(h.slice(1), 16), f = s => Math.round(((n >> s) & 255) + (255 - ((n >> s) & 255)) * k).toString(16).padStart(2, '0'); return '#' + f(16) + f(8) + f(0); }
 
 /* ---------- nhân vật: thân tròn, tay chân thuôn, đầu to kiểu chibi ---------- */
-const HAIR = ['#201a1c', '#3a2620', '#5a3826'];
+const HAIR = ['#1c1a24', '#3a2620', '#5a3826'];
 function dress(b, y, z, o, tilt = 0) { trunk(b, y, z, o, tilt); wear(b, y, z, o, tilt); }
+// hình in trên thùng, vẽ từng ô: lá dừa, chiếc ghe, bông sen, con tép, trái xoài, trái mận
+const LOGO = { dua: ['#.#.#', '.###.', '#####', '..#..', '..#..'], ghe: ['..#..', '..##.', '..###', '#####', '.###.'], sen: ['..#..', '#.#.#', '#####', '.###.', '.....'], tep: ['.###.', '#...#', '#.##.', '##...', '.#.#.'], xoai: ['...#.', '.###.', '#####', '####.', '.##..'], man: ['..#..', '.#.#.', '.###.', '#####', '.###.'] };
 const CARGO = {
-  box(b, c) { const br = c.b; b.rbox(0, .86, -.76, .54, .5, .5, .035, br.c, M.GLOSS); b.rbox(0, 1.3, -.76, .56, .1, .52, .03, tint(br.c, .22), M.GLOSS); b.rbox(0, 1.29, -.76, .565, .025, .525, .01, br.d); for (const s of [-1, 1]) b.rbox(s * .275, .99, -.76, .03, .24, .26, .015, br.i); b.rbox(0, .99, -1.01, .26, .24, .03, .015, br.i); b.blob(0, 1.11, -1.025, .06, .06, .015, br.c); },
+  box(b, c) { const br = c.b; b.rbox(0, .86, -.76, .54, .5, .5, .035, br.c, M.GLOSS); b.rbox(0, 1.3, -.76, .56, .1, .52, .03, tint(br.c, .22), M.GLOSS); b.rbox(0, 1.29, -.76, .565, .025, .525, .01, br.d); b.box(0, 1.262, -.76, .555, .034, .515, br.d, M.SOLID); const B = LOGO[br.id] || LOGO.dua, lg = br.duo ? br.c : br.i; if (br.duo) { for (const s of [-1, 1]) b.box(s * .268, .885, -.76, .014, .36, .46, br.i, M.SOLID); b.box(0, .885, -1.007, .46, .36, .014, br.i, M.SOLID); } for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) if (B[j][i] === '#') { const u = (i - 2) * .072, v = 1.17 - j * .06; for (const s of [-1, 1]) b.box(s * .274, v - .03, -.76 - s * u, .016, .062, .074, lg, M.SOLID); b.box(u, v - .03, -1.013, .074, .062, .016, lg, M.SOLID); } for (const [x, z] of [[0, 0], [.07, .04], [-.07, -.04]]) b.box(x, 1.395, -.76 + z, .08, .012, .05, br.i, M.SOLID); },
   med(b, c) { b.rbox(0, .86, -.74, .52, .4, .44, .08, '#f7f7f2'); b.rbox(0, 1.02, -.74, .535, .07, .455, .02, c.c); for (const s of [-1, 1]) { b.rbox(s * .262, .96, -.74, .02, .2, .07, .01, '#2f9a5f'); b.rbox(s * .262, 1.025, -.74, .02, .07, .2, .01, '#2f9a5f'); } b.rbox(0, .96, -.965, .07, .2, .02, .01, '#2f9a5f'); b.rbox(0, 1.025, -.965, .2, .07, .02, .01, '#2f9a5f'); },
   fruit(b) { b.rbox(0, .82, -.74, .8, .3, .5, .08, '#b98548', M.WOOD); const F = ['#8a4f8f', '#e8b13a', '#d9512f', '#6fae3f']; for (let i = 0; i < 15; i++) b.blob(-.3 + (i % 5) * .15, 1.13 + (i > 9 ? .08 : 0), -.88 + Math.floor((i % 15) / 5) * .14, .085, .085, .085, F[i % 4]); },
   tool(b, c) { b.rbox(0, .84, -.74, .5, .28, .4, .05, c.c); b.rbox(0, 1.1, -.74, .52, .06, .42, .03, '#33343c'); b.limb(-.12, 1.2, -.74, .12, 1.2, -.74, .025, .025, '#33343c'); b.limb(.3, .9, -.95, .3, .98, .1, .03, .03, '#cdd2da'); for (let i = 0; i < 9; i++) { const a = i * .7; b.blob(-.3, 1 + Math.sin(a) * .13, -.74 + Math.cos(a) * .13, .035, .05, .05, '#e06a1f'); } },
@@ -124,11 +126,11 @@ function sit(b, o, z, front) { // tư thế ngồi: người lái hoặc ngườ
     if (o.pst) { duo(b, o.pst, s * .145, .85, z + .06, s * (kx + .01), .79, kz - .03, s * .06); if (!o.shorts) duo(b, o.pst, s * kx, .74, kz - .02, s * (kx - .01), .42, kz - .1, s * .068); } if (o.shorts && o.ink === 'day') tattoo(b, o, s, s * kx, .7, kz, s * (kx - .01), .42, kz - .09, .05); if (o.pockets) b.rbox(s * (kx + .055), .7, kz - .16, .04, .11, .13, .02, shade(o.pants, .85));
     if (o.aodai) b.seg([s * .09, .87, z + .1], [s * kx * 1.05, .6, kz + .02], [[0, .09, .03, 3], [.5, .11, .04, 3], [1, .1, .02, 3]], o.shirt);
   }
-  head(b, 1.62, z + .1, o);
+  head(b, 1.62, z + .1, { ...o, ride: true });
 }
 export function riderGeo(o) {
   const key = 'r' + JSON.stringify(o); if (riders.has(key)) return riders.get(key);
-  const b = new Builder(2); sit(b, o, -.2, true); if (o.cargo && !o.pass) CARGO[o.cargo.k](b, o.cargo); if (o.pass) sit(b, o.pass, -.6, false);
+  const b = new Builder(2); sit(b, o, -.2, true); if (o.cargo && !o.pass) { const x = o.cargo.k === 'box'; if (x) { b.push(0, .84, -.68); b.mat.scale({ x: .8, y: .84, z: .8 }); b.push(0, -.86, .72); } CARGO[o.cargo.k](b, o.cargo); if (x) { b.pop(); b.pop(); } } if (o.pass) sit(b, o.pass, -.6, false);
   if (o.load) { b.rbox(0, .8, -.74, .74, .28, .44, .07, '#a9763f', M.WOOD); for (let i = 0; i < 9; i++) b.blob(-.27 + (i % 4) * .18, 1.1 + (i > 5 ? .1 : 0), -.83 + (i % 2) * .18, .1, .1, .1, o.load); }
   const g = b.build(); keep(key, g); return g;
 }
@@ -177,12 +179,12 @@ export function playerLook(p, riding, pass) {
 
 const rnd = a => a[Math.floor(Math.random() * a.length)];
 const SHIRTS = ['#d9577a', '#e07a9a', '#3f8a78', '#2f6f9c', '#c9ccd2', '#7a8f5a', '#8a5a9c', '#d9a441', '#b9402f', '#e8e2d2', '#46506e', '#5fae9c'];
-const HELMS = ['#e9dfc8', '#5fae9c', '#d4453a', '#2f3440', '#e7a0b8', '#4a7fc4', '#f0f0ea', '#c98a2a'], MASKS = ['#9fc4d8', '#2a2a30', '#e7c4d0', '#e8e8e2', null, null];
+const HELMS = ['#e9dfc8', '#5fae9c', '#d4453a', '#2f3440', '#e7a0b8', '#4a7fc4', '#f0f0ea', '#c98a2a'], MASKS = ['#8fd0e0', '#2a2a30', '#e7c4d0', '#e8e8e2', null, null];
 const casual = () => { const f = Math.random() < .5, o = { shirt: rnd(SHIRTS), pants: rnd(['#2c2f3c', '#3b4a68', '#4a4038', '#22222a']), skin: Math.floor(Math.random() * 3), sleeve: Math.random() < .5, hair: rnd(HAIR) }; if (f) { o.fem = true; o[Math.random() < .7 ? 'long' : 'bun'] = true; } if (Math.random() < .3) o.collar = '#f4f0e4'; if (Math.random() < .15) o.glasses = true; return o; };
 const POOL = Array.from({ length: 34 }, () => { const o = { ...casual(), helmet: rnd(HELMS) }, m = rnd(MASKS); if (m) o.mask = m; if (Math.random() < .3) o.stripe = rnd(['#b3202a', '#f4f4ea', '#2b7fd0']); if (Math.random() < .2) o.pass = { ...casual(), helmet: rnd(HELMS) }; else if (Math.random() < .14) o.load = rnd(['#e8b13a', '#6fae3f', '#8a4f8f', '#d9512f']); return o; });
 POOL.push({ shirt: '#fbfbf6', pants: '#fbfbf6', long: true, fem: true, aodai: true, helmet: '#e7a0b8' }, { shirt: '#6a4a7a', pants: '#22222a', non: true, bun: true, fem: true, sleeve: true, load: '#6fae3f' }, { shirt: '#8a5a3a', pants: '#22222a', non: true, khan: true, sleeve: true });
 for (const j of JOBS.slice(1)) POOL.push(playerLook({ job: j.id, color: rnd(j.colors), sex: Math.random() < .5 ? 'nu' : 'nam', acc: [rnd(j.acc)] }, true));
-export const brandRider = id => { const b = BRANDS.find(x => x.id === id); return { shirt: b.c, vest: b.d, pants: '#25262e', helmet: b.c, mask: '#25262e', sleeve: true, cargo: { k: 'box', b: { c: b.c, d: b.d, i: b.i } }, skin: 0 }; };
+export const brandRider = id => { const b = BRANDS.find(x => x.id === id); return { shirt: b.c, vest: b.d, pants: '#25262e', helmet: b.c, mask: '#25262e', sleeve: true, cargo: { k: 'box', b: { c: b.c, d: b.d, i: b.i, duo: b.duo } }, skin: 0 }; };
 export function randomRig() {
   const tech = Math.random() < .28, m = rnd(Math.random() < .55 ? XE : MODELS), br = rnd(BRANDS).id, o = tech ? brandRider(br) : rnd(POOL);
   return { model: m.id, paint: rnd(m.paints), rider: o, brand: tech ? br : null, noHelmet: !tech && !o.helmet };
@@ -196,7 +198,7 @@ export const PEDS = [
 ];
 export const POLICE = { shirt: '#d9b06a', pants: '#cfa45c', cap: '#d9b06a', band: '#b3202a', sleeve: true, belt: '#4a2f1c', collar: '#b3202a', buttons: '#f0d890', wand: true, shoes: '#1d1c22' };
 
-export const SCALE = 1.14;
+export const SCALE = 1.24;
 // bóng mờ sát chân, nhân vào màu nền nên không che mất vân gạch
 const blobM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
   vertexShader: 'varying vec2 u; void main(){u=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u; void main(){float d=dot(u,u); float k=1.-smoothstep(.15,1.,d); gl_FragColor=vec4(vec3(1.-k*.58),1.);}' });
@@ -209,21 +211,22 @@ const PONCHO = ['#2f6fc4', '#e8c22e', '#2f9a5f', '#d8483a', '#8a5fc0', '#4fb0c8'
 function ponchoGeo(c, pass) { const k = c + pass; if (ponchos.has(k)) return ponchos.get(k); const b = new Builder(true), d = shade(c, .72), l = tint(c, .18); b.trap(0, .7, -.24, .66, .72, .5, .3, .28, .05, c); b.box(0, 1.2, -.12, .5, .1, .3, l, 0, .2); b.box(0, 1.08, .14, .8, .04, .56, l, 0, .16); b.box(0, .7, .4, .78, .4, .035, c, 0, -.06); for (const s of [-1, 1]) { b.box(s * .385, .84, .14, .03, .27, .5, d); b.box(s * .2, .7, .422, .02, .38, .02, d); } b.box(0, .66, -.24, .68, .05, .52, d); if (pass) { b.trap(0, .7, -.66, .64, .66, .42, .34, .3, .04, c); b.box(0, .66, -.66, .66, .05, .44, d); } else b.box(0, .74, -.5, .6, .3, .05, d, 0, .25); const g = b.build(); ponchos.set(k, g); return g; }
 export class BikeView {
   constructor(scene, mat, rig) {
-    this.g = new THREE.Group(); this.lean = new THREE.Group(); this.g.add(this.lean); this.g.scale.setScalar(SCALE);
+    this.g = new THREE.Group(); this.lean = new THREE.Group(); this.g.add(this.lean); this.g.scale.setScalar(SCALE); this.g.userData.spr = 1;
     this.body = new THREE.Mesh(undefined, mat); this.front = new THREE.Mesh(undefined, mat); this.rider = new THREE.Mesh(undefined, mat);
     this.front.position.z = .6; this.wr = new THREE.Mesh(undefined, mat); this.wf = new THREE.Mesh(undefined, mat); this.wr.receiveShadow = this.wf.receiveShadow = true; this.lean.add(this.wr); this.front.add(this.wf); this.roll = 0; this.jolt = 0; for (const m of [this.body, this.front, this.rider]) { m.castShadow = true; m.receiveShadow = true; this.lean.add(m); }
-    this.pon = new THREE.Mesh(undefined, mat); this.pon.castShadow = this.pon.receiveShadow = true; this.pon.visible = false; this.rider.add(this.pon); this.pk = .15 + Math.random() * .75; this.pc = PONCHO[Math.floor(Math.random() * PONCHO.length)]; this.set(rig); footShadow(this.g, .8, 2.3); scene.add(this.g); this.t = Math.random() * 9;
+    this.std = new THREE.Mesh(undefined, mat); this.lean.add(this.std); this.pon = new THREE.Mesh(undefined, mat); this.pon.castShadow = this.pon.receiveShadow = true; this.pon.visible = false; this.rider.add(this.pon); this.pk = .15 + Math.random() * .75; this.pc = PONCHO[Math.floor(Math.random() * PONCHO.length)]; this.set(rig); footShadow(this.g, .8, 2.3); scene.add(this.g); this.t = Math.random() * 9;
   }
-  set(rig) { this.rig = rig; const g = bikeGeo(rig.model, rig.paint); this.body.geometry = g.body; this.front.geometry = g.front; this.wr.geometry = this.wf.geometry = g.wheel; this.r = g.r; this.wr.position.set(0, g.r, -.62); this.wf.position.set(0, g.r, 0); if (rig.rider) this.rider.geometry = riderGeo(rig.rider); this.rider.visible = !!rig.rider; if (rig.rider) this.pon.geometry = ponchoGeo(this.pc, !!rig.rider.pass); }
+  set(rig) { this.rig = rig; const g = bikeGeo(rig.model, rig.paint); this.body.geometry = g.body; this.front.geometry = g.front; this.wr.geometry = this.wf.geometry = g.wheel; this.r = g.r; this.wr.position.set(0, g.r, -.62); this.wf.position.set(0, g.r, 0); this.std.visible = !!g.stand && !rig.rider; if (g.stand) this.std.geometry = g.stand; if (rig.rider) this.rider.geometry = riderGeo(rig.rider); this.rider.visible = !!rig.rider; if (rig.rider) this.pon.geometry = ponchoGeo(this.pc, !!rig.rider.pass); }
   pose(x, y, z, yaw, steer, lean, pitch = 0) {
     this.pon.visible = U.uRain.value > this.pk * .8;
     const p = this.g.position, dx = x - p.x, dz = z - p.z, d = Math.min(1, Math.hypot(dx, dz)), mv = Math.min(1, d * 12); if (d) this.roll += (dx * Math.sin(yaw) + dz * Math.cos(yaw) < 0 ? -d : d) / this.r / SCALE; this.wr.rotation.x = this.wf.rotation.x = this.roll % 6.2832; // bánh lăn đúng quãng đường
     if (Math.abs(y - p.y) > .028) this.jolt = 1; this.jolt *= .9; this.t += .13; this.lean.position.y = (Math.sin(this.t * 1.7) * .006 + Math.sin(this.t * 4.3) * .004) * mv + Math.sin(this.t * 6) * .03 * this.jolt; pitch += this.jolt * Math.sin(this.t * 5) * .02; p.set(x, y, z); this.g.rotation.y = snap(yaw); this.lean.rotation.set(pitch, 0, lean); this.front.rotation.y = Math.max(-.75, Math.min(.75, steer)); const r = this.rider; r.rotation.set(-pitch * 1.6, steer * .12, -lean * .3); r.position.y = Math.sin(this.t) * .008; }
 }
+const TALL = .96, SEAT = 1.17 / TALL; // người đi bộ cao 52 điểm như video; ghế ngoài phố giữ cao cũ nên ngồi phải nhấc hông
 export class WalkView {
   constructor(scene, mat, o) {
     const m = () => { const k = new THREE.Mesh(undefined, mat); k.castShadow = true; k.receiveShadow = true; return k; };
-    this.g = new THREE.Group(); this.g.scale.set(1.1, 1.17, 1.1); this.hip = new THREE.Group(); this.g.add(this.hip); this.body = m(); this.aL = m(); this.aR = m(); this.fL = m(); this.fR = m(); this.aL.add(this.fL); this.aR.add(this.fR); this.fL.position.set(-EL[0], EL[1], EL[2]); this.fR.position.set(...EL); this.tL = m(); this.tR = m(); this.sL = m(); this.sR = m(); this.hip.add(this.body); this.body.add(this.aL, this.aR); this.hip.add(this.tL, this.tR); this.tL.add(this.sL); this.tR.add(this.sR);
+    this.g = new THREE.Group(); this.g.scale.set(1.1, TALL, 1.1); this.g.userData.spr = 1; this.hip = new THREE.Group(); this.g.add(this.hip); this.body = m(); this.aL = m(); this.aR = m(); this.fL = m(); this.fR = m(); this.aL.add(this.fL); this.aR.add(this.fR); this.fL.position.set(-EL[0], EL[1], EL[2]); this.fR.position.set(...EL); this.tL = m(); this.tR = m(); this.sL = m(); this.sR = m(); this.hip.add(this.body); this.body.add(this.aL, this.aR); this.hip.add(this.tL, this.tR); this.tL.add(this.sL); this.tR.add(this.sR);
     this.tL.position.set(-.082, .02, 0); this.tR.position.set(.082, .02, 0); this.sL.position.y = this.sR.position.y = -.33; this.set(o); footShadow(this.g, .85, .75); scene.add(this.g); this.t = Math.random() * 6; this.k = 0; this.yaw = null;
   }
   set(o) { this.pole = o.pole; const g = walkerGeo(o); this.body.geometry = g.body; this.fL.geometry = g.foreL; this.fR.geometry = g.foreR; this.aL.geometry = g.armL; this.aR.geometry = g.armR; this.tL.geometry = this.tR.geometry = g.thigh; this.sL.geometry = this.sR.geometry = g.shin; this.aL.position.set(-g.sh, .5, 0); this.aR.position.set(g.sh, .5, 0); }
@@ -234,12 +237,12 @@ export class WalkView {
     this.aL.rotation.set(s * .5 * k, 0, -.09 - br); this.aR.rotation.set(-s * .5 * k, 0, .09 + br); this.fL.rotation.x = -.34 - Math.max(0, -s) * .5 * k; this.fR.rotation.x = -.34 - Math.max(0, s) * .5 * k; if (this.pole) { this.aR.rotation.x = -1.7; this.fR.rotation.x = -1; }
     if (speed > 3.4) { const r = Math.min(1, (speed - 3.4) * 2) * k; this.tL.rotation.x *= 1 + .5 * r; this.tR.rotation.x *= 1 + .5 * r; this.sL.rotation.x *= 1 + .5 * r; this.sR.rotation.x *= 1 + .5 * r; this.aL.rotation.x = s * 1.15 * r - .25; this.aR.rotation.x = -s * 1.15 * r - .25; this.fL.rotation.x = this.fR.rotation.x = -.34 - 1.15 * r; }
     this.body.rotation.set((speed > 3.4 ? .22 : .05) * k, s * .09 * k, 0); this.hip.position.y = .74 + Math.abs(c) * .035 * k + br * .6; this.hip.rotation.z = s * .03 * k;
-    this.g.position.set(x, y, z); this.g.rotation.y = this.yaw;
+    this.g.position.set(x, y, z); this.g.rotation.y = snap(this.yaw);
   }
 }
 // dáng sinh hoạt của người trong phố, đặt chồng lên dáng đi. t: thời gian riêng, f: pha riêng
 WalkView.prototype.life = function (k, t, f = 0) {
-  const { aL, aR, tL, tR, sL, sR, body, hip } = this, w = Math.sin, sit = (h, a, b, lean = .04) => { hip.position.y = h + w(t * 1.4 + f) * .004; tL.rotation.x = tR.rotation.x = a; sL.rotation.x = sR.rotation.x = b; tL.rotation.z = -.12; tR.rotation.z = .12; body.rotation.set(lean, 0, 0); aL.rotation.set(-.62, .1, -.12); aR.rotation.set(-.62, -.1, .12); };
+  const { aL, aR, tL, tR, sL, sR, body, hip } = this, w = Math.sin, sit = (h, a, b, lean = .04) => { hip.position.y = h * SEAT + w(t * 1.4 + f) * .004; tL.rotation.x = tR.rotation.x = a; sL.rotation.x = sR.rotation.x = b; tL.rotation.z = -.12; tR.rotation.z = .12; body.rotation.set(lean, 0, 0); aL.rotation.set(-.62, .1, -.12); aR.rotation.set(-.62, -.1, .12); };
   if (this.sat && k !== 'ngoi' && k !== 'xom' && k !== 'ban' && k !== 'xe') { tL.rotation.z = tR.rotation.z = 0; this.sat = false; } if (!k) return;
   if (k === 'ngoi') { sit(.47, -1.5, 1.5); this.sat = true; if (w(t * .5 + f) > .6) aR.rotation.x = -1.5 + w(t * 7) * .12; }
   else if (k === 'xe') { sit(.56, -1.45, 1.3, -.06); this.sat = true; }
@@ -264,7 +267,7 @@ WalkView.prototype.rest = function (k, t, dt = .03) {
   const e = this.rs * this.rs * (3 - 2 * this.rs), mix = (a, b) => a + (b - a) * e, br = Math.sin(t * 1.5) * .012, set = (o, x, y, z) => o.rotation.set(mix(o.rotation.x, x), mix(o.rotation.y, y), mix(o.rotation.z, z));
   if (k === 1) { hip.position.y = mix(hip.position.y, .14 + br * .3); set(tL, -1.95, 0, -.22); set(tR, -1.62, 0, .3); set(sL, 1.5, 0, 0); set(sR, .55, 0, 0); set(body, -.1 + br, 0, 0); set(aL, -1.05, .1, .05); set(aR, .62, 0, .32); }
   else if (k === 2) { hip.position.y = mix(hip.position.y, .15); hip.rotation.x = -1.52 * e; set(tL, -.85, 0, -.06); set(sL, 1.45, 0, 0); set(tR, .02, 0, .14); set(sR, .04, 0, 0); set(body, br * .6, 0, 0); set(aL, -2.75, .5, -.35); set(aR, -2.75, -.5, .35); }
-  else { hip.position.y = mix(hip.position.y, .5 + br * .3); set(tL, -1.5, 0, -.1); set(tR, -1.5, 0, .1); set(sL, 1.5, 0, 0); set(sR, 1.42, 0, 0); set(body, .03 + br, 0, 0); set(aL, -.62, .1, -.1); set(aR, -.62, -.1, .1); }
+  else { hip.position.y = mix(hip.position.y, .5 * SEAT + br * .3); set(tL, -1.5, 0, -.1); set(tR, -1.5, 0, .1); set(sL, 1.5, 0, 0); set(sR, 1.42, 0, 0); set(body, .03 + br, 0, 0); set(aL, -.62, .1, -.1); set(aR, -.62, -.1, .1); }
 };
 // dáng tương tác, đặt chồng lên dáng đi
 WalkView.prototype.at = function (x, y, z, yaw) { this.g.position.x = x; this.g.position.z = z; this.yaw = yaw; this.g.rotation.y = yaw; };

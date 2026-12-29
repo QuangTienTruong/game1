@@ -9,7 +9,7 @@ import { places } from './city.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], cache = new Map(), memo = (k, f) => { if (!cache.has(k)) { const b = new Builder(true); f(b); cache.set(k, b.build()); } return cache.get(k); };
 /* ---------- trang phục ---------- */
-const W = '#fbfbf6', NAVY = '#27304f', HR = ['#201a1c', '#3a2620', '#5a3826'], OLD = '#c9c6c0', BAGS = ['#2f6fc4', '#e76a9c', '#3f8a5a', '#8a4fb0', '#e0a21c', '#c8412f'];
+const W = '#fbfbf6', NAVY = '#27304f', HR = ['#1c1a24', '#3a2620', '#5a3826'], OLD = '#c9c6c0', BAGS = ['#2f6fc4', '#e76a9c', '#3f8a5a', '#8a4fb0', '#e0a21c', '#c8412f'];
 const fem = o => ({ ...o, fem: true, long: true });
 const KID = [{ shirt: W, pants: NAVY, scarf: '#d8261c', shoes: '#e8e4da' }, fem({ shirt: W, pants: NAVY, skirt: NAVY, scarf: '#d8261c', skin: 1 }), { shirt: W, pants: NAVY, scarf: '#d8261c', bag: BAGS[0], hs: 'buzz', skin: 1 }, fem({ shirt: W, pants: NAVY, skirt: NAVY, scarf: '#d8261c', bag: BAGS[1], hs: 'twin', long: false })];
 const TEEN = [{ shirt: W, pants: NAVY, collar: W, buttons: '#c9ccd2', bag: BAGS[4] }, fem({ shirt: W, pants: W, aodai: true, bag: BAGS[5] }), { shirt: W, pants: NAVY, collar: W, glasses: true, skin: 1 }, fem({ shirt: W, pants: W, aodai: true })];
