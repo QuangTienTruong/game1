@@ -10,9 +10,10 @@ function help() {
 export function start(el) {
   box = el; $('inx').onclick = () => $('ins').hidden = true; if (!solo) add('Cài vào máy', '', async () => { if (!ask) return help(); ask.prompt(); const r = await ask.userChoice.catch(() => null); ask = null; if (r?.outcome === 'accepted') $('sin')?.remove(); });
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; }); addEventListener('appinstalled', () => $('sin')?.remove()); if (!('serviceWorker' in navigator) || !isSecureContext) return;
+  let touched = false; for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => { touched = true; }, { capture: true, once: true }); // chưa ai chạm vào thì tự lên bản mới, đang bấm dở thì chỉ hiện nút
   let had = !!navigator.serviceWorker.controller, go = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (go) location.reload(); had = true; });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => {
-    const ready = () => { if (r.waiting && had) add('Cập nhật bản mới', 'new', () => { go = true; r.waiting?.postMessage('doi'); }); }; ready();
+    const ready = () => { if (!r.waiting || !had) return; if (!touched) { go = true; return r.waiting.postMessage('doi'); } add('Cập nhật bản mới', 'new', () => { go = true; r.waiting?.postMessage('doi'); }); }; ready();
     r.addEventListener('updatefound', () => { const w = r.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed') ready(); }); }); addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => { }); });
   }).catch(() => { }); navigator.storage?.persist?.().catch(() => { });
 }
