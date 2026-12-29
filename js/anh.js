@@ -54,13 +54,14 @@ const paintMat = (name, i, c, pk) => { const k = name + i + c + pk; if (!mats.ha
 export const coHinh = name => !!XE2D[name + 0];
 // xe vẽ sẵn: tự chọn góc nhìn trước hay sau và lật gương theo hướng xe đang quay
 export class ArtCar {
-  constructor() { this.m = new THREE.Mesh(); this.m.castShadow = true; this.i = -1; this.pk = 1; }
+  constructor() { this.m = new THREE.Mesh(); this.m.castShadow = true; this.i = -1; this.pk = 1; this.b = new THREE.Mesh(); this.b.scale.x = -1; this.b.visible = false; this.m.add(this.b); } // b: nửa bên kia, chỉ hiện khi nhìn dọc thân xe
   set(name, paint, goc) { this.name = name; this.paint = goc ? null : paint; this.i = -1; this.turn(0); }
   park(on) { on = on ? 1 : 0; if (on !== this.pk) { this.pk = on; this.i = -1; } }
   spin() { }
   turn(yaw) {
     const x = Math.sin(yaw), z = Math.cos(yaw), t = x * TOCAM.x + z * TOCAM.z, r = x * RIGHT.x + z * RIGHT.z, i = t > (this.v === 0 ? -.06 : .06) ? 0 : 1, o = sheet(this.name, i), f = r * o.s > (this.f === 1 ? -.06 : .06) ? 1 : -1;
-    if (i !== this.i || f !== this.f || this.i < 0) { this.i = this.v = i; this.f = f; const m = this.m; m.geometry = o.g; m.scale.x = f; m.material = paintMat(this.name, i, this.paint, this.pk); m.customDepthMaterial = m.material.userData.depth; }
+    if (i !== this.i || f !== this.f || this.i < 0) { this.i = this.v = i; this.f = f; const m = this.m; m.geometry = o.g; m.scale.x = f; m.material = paintMat(this.name, i, this.paint, this.pk); m.customDepthMaterial = m.material.userData.depth; this.b.geometry = o.g; this.b.material = m.material; this.b.position.z = i ? .03 : -.03; }
+    this.b.visible = Math.abs(r) < .5 && this.name !== 'vf' && this.name !== 'vios';
   }
 }
 // xe đậu ven đường: đặt sẵn theo ma trận, không cần xoay lại
