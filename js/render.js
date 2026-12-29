@@ -12,7 +12,7 @@ export const U = {
 };
 
 const PATTERN = /* glsl */`
-float h21(vec2 p){ p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.345); return fract(p.x*p.y); }
+float h21(vec2 p){ p=mod(p,97.13); p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.345); return fract(p.x*p.y); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
 float bay(vec2 p){ vec2 a=mod(floor(p),4.); float x=a.x,y=a.y; float v=mod(x+y*2.,4.)*4.+mod(x*3.+y,4.); return (v+.5)/16.; }
@@ -133,7 +133,7 @@ export class View {
   }
   resize() {
     const w = innerWidth, h = innerHeight;
-    this.scale = Math.max(2, Math.round(Math.min(w, h * 1.5) / 520));
+    this.scale = Math.max(2, Math.round(Math.min(w, h * 1.5) / 660));
     this.w = Math.ceil(w / this.scale); this.h = Math.ceil(h / this.scale);
     this.r.setPixelRatio(1); this.r.setSize(this.w, this.h, false);
     this.r.domElement.style.width = this.w * this.scale + 'px'; this.r.domElement.style.height = this.h * this.scale + 'px';

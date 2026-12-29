@@ -15,14 +15,14 @@ const flat = g => (g.index ? g.toNonIndexed() : g);
 const BOX = flat(new THREE.BoxGeometry(1, 1, 1));
 const BLOB = flat(new THREE.IcosahedronGeometry(1, 1)); BLOB.setAttribute('normal', BLOB.attributes.position.clone());
 const BALL = flat(new THREE.IcosahedronGeometry(1, 2)); BALL.setAttribute('normal', BALL.attributes.position.clone());
-const DOME = flat(new THREE.SphereGeometry(1, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2));
+const DOME = flat(new THREE.SphereGeometry(1, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2));
 const cylCache = new Map();
 function cylGeo(rt, seg) {
   const k = rt.toFixed(2) + '|' + seg;
   if (!cylCache.has(k)) cylCache.set(k, flat(new THREE.CylinderGeometry(rt, 1, 1, seg)));
   return cylCache.get(k);
 }
-const TYRE = flat(new THREE.TorusGeometry(1, .2, 5, 14)); TYRE.rotateY(Math.PI / 2);
+const TYRE = flat(new THREE.TorusGeometry(1, .2, 6, 20)); TYRE.rotateY(Math.PI / 2);
 const PRISM = (() => { // mái dốc: đáy 1x1, cao 1, sống mái chạy theo trục x
   const p = [], n = [], s = Math.SQRT1_2;
   const t = (a, b, c, nn) => { p.push(...a, ...b, ...c); n.push(...nn, ...nn, ...nn); };
@@ -34,6 +34,25 @@ const PRISM = (() => { // mái dốc: đáy 1x1, cao 1, sống mái chạy theo 
   g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
   return g;
 })();
+
+// hộp bo tròn mọi cạnh, pháp tuyến mượt
+const rboxCache = new Map();
+function rboxGeo(w, h, d, r) {
+  const k = [w, h, d, r].map(x => x.toFixed(3)).join(); if (rboxCache.has(k)) return rboxCache.get(k);
+  r = Math.min(r, w / 2, h / 2, d / 2) * .999; const n = 5, g = flat(new THREE.BoxGeometry(2, 2, 2, n, n, n)), a = g.attributes.position, b = g.attributes.normal, H = [w / 2, h / 2, d / 2], v = [0, 0, 0];
+  const map = (t, half) => { const s = Math.sign(t), u = Math.abs(t); return s * (u > .55 ? half - r + r * Math.tan((u - .55) / .45 * Math.PI / 4) : u / .55 * (half - r)); };
+  for (let i = 0; i < a.count; i++) {
+    for (let j = 0; j < 3; j++) v[j] = map(a.getComponent(i, j), H[j]);
+    const c = v.map((t, j) => Math.max(-(H[j] - r), Math.min(H[j] - r, t))), e = v.map((t, j) => t - c[j]), l = Math.hypot(...e) || 1;
+    a.setXYZ(i, c[0] + e[0] / l * r, c[1] + e[1] / l * r, c[2] + e[2] / l * r); b.setXYZ(i, e[0] / l, e[1] / l, e[2] / l);
+  }
+  rboxCache.set(k, g); return g;
+}
+const latheCache = new Map();
+function latheGeo(prof) {
+  const k = prof.join(); if (!latheCache.has(k)) latheCache.set(k, flat(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(Math.max(r, .001), y)), 14)));
+  return latheCache.get(k);
+}
 
 const m4 = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3(), q = new THREE.Quaternion(),
   e = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
@@ -78,6 +97,20 @@ export class Builder {
   }
   dome(x, y, z, rx, ry, rz, hex, mat = 0) {
     return this.geo(DOME, new THREE.Matrix4().compose(P.set(x, y, z), q.identity(), S.set(rx, ry, rz)), hex, mat);
+  }
+  // khối bo tròn: tâm đáy như box()
+  rbox(x, y, z, w, h, d, r, hex, mat = 0, rx = 0, ry = 0, rz = 0) {
+    q.setFromEuler(e.set(rx, ry, rz));
+    return this.geo(rboxGeo(w, h, d, r), new THREE.Matrix4().compose(P.set(x, y + h / 2, z), q, S.set(1, 1, 1)), hex, mat);
+  }
+  // tay chân: ống thuôn, hai đầu tròn
+  limb(x1, y1, z1, x2, y2, z2, r1, r2, hex, mat = 0) {
+    this.tube(x1, y1, z1, x2, y2, z2, r1, hex, mat, r2 / r1, 10);
+    this.blob(x1, y1, z1, r1, r1, r1, hex, mat); return this.blob(x2, y2, z2, r2, r2, r2, hex, mat);
+  }
+  lathe(x, y, z, prof, sx, sz, hex, mat = 0, rx = 0) {
+    q.setFromEuler(e.set(rx, 0, 0));
+    return this.geo(latheGeo(prof), new THREE.Matrix4().compose(P.set(x, y, z), q, S.set(sx, 1, sz)), hex, mat);
   }
   tyre(x, y, z, r, hex) {
     return this.geo(TYRE, new THREE.Matrix4().compose(P.set(x, y, z), q.identity(), S.set(r, r, r)), hex, 0);

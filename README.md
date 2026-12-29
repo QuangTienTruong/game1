@@ -1,6 +1,8 @@
 # Mỹ Tho City
 
-Game chạy xe công nghệ góc nhìn isometric, phong cách pixel art, bối cảnh thành phố Mỹ Tho, Tiền Giang.
+Game chạy xe máy góc nhìn isometric, phong cách pixel art, đặt trong thành phố Mỹ Tho, Tiền Giang. Bạn chọn nghề, chọn trang phục rồi chạy việc khắp phố.
+
+![Trước Nhà thờ Chánh Tòa trên đường Hùng Vương](docs/anh-game.png)
 
 ## Chạy thử trên máy
 
@@ -12,6 +14,10 @@ npx serve .
 
 Mở thẳng `index.html` bằng `file://` sẽ không chạy vì trình duyệt chặn ES module.
 
+## Nghề và đơn hàng
+
+Tài xế công nghệ, nhân viên y tế, giáo viên, bán trái cây, thợ điện nước, bưu tá, hướng dẫn viên, đầu bếp hủ tiếu. Mỗi nghề có trang phục, 6 màu, phụ kiện, thùng đồ sau xe và loại đơn riêng.
+
 ## Điều khiển
 
 | Phím | Tác dụng |
@@ -19,6 +25,7 @@ Mở thẳng `index.html` bằng `file://` sẽ không chạy vì trình duyệt
 | W A S D hoặc mũi tên | Ga, thắng, bẻ lái |
 | Space | Thắng gấp |
 | 1 2 3 | Nhận đơn |
+| B hoặc bấm bản đồ nhỏ | Mở bản đồ thành phố |
 | F | Xuống xe, lên xe |
 | H | Bóp kèn |
 | Z hoặc lăn chuột | Phóng to, thu nhỏ |
@@ -26,16 +33,30 @@ Mở thẳng `index.html` bằng `file://` sẽ không chạy vì trình duyệt
 
 Giữ chuột để chạy về phía con trỏ. Trên điện thoại có cần lái cảm ứng.
 
+## Bản đồ
+
+Hình dạng và tên đường, vòng xoay, sông rạch và vị trí công trình lấy từ dữ liệu mở của **© OpenStreetMap contributors** (giấy phép ODbL) qua **Overture Maps Foundation**, bản 2026-12-16.0. Dòng ghi nguồn này phải được giữ trong game. Dữ liệu dẫn xuất `js/mapdata.js` cũng theo giấy phép ODbL.
+
+Khoảng cách được thu nhỏ còn 0,36 lần. Tên đường theo dữ liệu nguồn. Một số công trình được dời tới lô đất trống gần nhất và thu nhỏ cho vừa ô phố. Hình dáng nhà cửa là cách điệu. Các địa điểm "Nhà cô Út", quán ăn, tiệm sửa chữa, bưu cục và các hãng xe là hư cấu hoặc đặt ước chừng.
+
+Dựng lại dữ liệu (cần Python với `pyarrow`, `shapely`, `scikit-image`):
+
+```
+python tools/tai_overture.py transportation segment
+python tools/dung_ban_do.py /tmp/ov js/mapdata.js
+```
+
+`tai_overture.py` cần chạy cho từng lớp: `segment`, `place`, `water`, `land_use`, `infrastructure`.
+
 ## Mã nguồn
 
 | Tệp | Nội dung |
 | --- | --- |
-| `js/city.js` | Mạng đường, nhà cửa, địa danh, điểm giao nhận |
-| `js/actors.js` | Mẫu xe, màu sơn, hãng xe hư cấu, nhân vật |
-| `js/traffic.js` | Dòng xe không theo làn, leo lề, CSGT, bãi xe, người đi bộ |
-| `js/game.js` | Người chơi, đơn hàng, luật phạt, giao diện |
+| `js/mapdata.js`, `js/net.js` | Dữ liệu bản đồ, mạng đường, đèn tín hiệu, tra cứu mặt đất, vật cản |
+| `js/city.js` | Đặt nhà cửa và công trình, dựng hình theo từng ô quanh người chơi |
+| `js/actors.js` | Nghề, trang phục, phụ kiện, mẫu xe, nhân vật |
+| `js/traffic.js` | Dòng xe không theo làn, vòng xoay, CSGT, bãi xe, người đi bộ |
+| `js/game.js` | Người chơi, đơn hàng, chỉ đường, luật phạt, giao diện |
 | `js/render.js` | Vẽ độ phân giải thấp, viền, hoa văn pixel, ngày đêm |
 | `js/geo.js`, `js/audio.js` | Dựng khối, âm thanh tổng hợp |
 | `vendor/` | three.js 0.180.0 (giấy phép MIT) |
-
-Bản đồ được cách điệu, không theo đúng tỉ lệ thật. Các hãng xe trong game đều là hư cấu.
