@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Mỹ Tho City</title>
+<meta name="claude:search" content="Mỹ Tho City là game chạy xe máy giao hàng góc nhìn isometric, phong cách pixel art, bối cảnh thành phố Mỹ Tho, Tiền Giang. Người chơi nhận đơn, chở khách, len qua dòng xe không theo làn, chờ đèn đỏ và tránh bị CSGT thổi phạt. Thể loại: mô phỏng giao thông, giao hàng, thế giới mở nhỏ.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800&family=Handjet:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fdf3da;--dark:#211a26;--red:#c8321f;--gold:#ffd24a;--river:#8f7a45}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#211a26;color:var(--ink);font:500 15px/1.4 "Be Vietnam Pro",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas#v{display:block;image-rendering:pixelated;position:absolute;inset:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.px{font-family:Handjet,"Be Vietnam Pro",sans-serif;font-weight:700}
+.hud{position:absolute;pointer-events:none}
+.hud button{pointer-events:auto}
+[hidden]{display:none!important}
+#top{left:16px;top:14px;display:flex;gap:10px;align-items:stretch}
+#street{background:#17439a;border:3px solid #fff;padding:4px 14px 5px;font-size:25px;line-height:1.05;color:#fff}
+#stat{background:var(--dark);padding:5px 14px;font-size:25px;line-height:1.2;color:var(--gold);display:flex;gap:16px}
+#stat span:last-child{color:var(--ink)}
+#mapw{right:16px;top:14px;background:var(--dark);padding:5px}
+#mapw canvas{display:block;width:210px;height:140px;image-rendering:pixelated}
+#orders{left:16px;bottom:16px;width:min(330px,calc(100vw - 32px))}
+#orders h2{font-size:24px;line-height:1;padding:9px 13px;background:var(--red);color:#fff;font-weight:700}
+.o{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;background:var(--dark);padding:9px 13px;border-top:2px solid #3a2f40;min-height:52px}
+.o:hover{background:#392c40}.o b{font-weight:700;display:block;line-height:1.25}.o small{font-size:13px;color:#cdbfae;display:block;line-height:1.3}
+.o kbd{font:700 23px/1 Handjet;background:var(--gold);color:#2a1a10;padding:5px 0;text-align:center}
+.o em{font:700 23px/1 Handjet;color:var(--gold);font-style:normal}
+#job{background:var(--dark);padding:12px 14px;display:none}
+#job b{font-size:16px;line-height:1.3;display:block}#job small{font-size:13.5px;color:#cdbfae}
+.bar{height:9px;background:#43364a;margin-top:9px}.bar i{display:block;height:100%;background:#5bb24a}
+#msg{left:50%;top:92px;transform:translateX(-50%);background:var(--dark);font-size:27px;line-height:1.15;padding:9px 20px;text-align:center;max-width:min(620px,92vw);opacity:0;transition:opacity .2s}
+#msg.on{opacity:1}#msg.bad{background:var(--red);color:#fff}#msg.good{background:#2c7a3c;color:#fff}
+#spd{right:16px;bottom:16px;text-align:right;font-size:52px;line-height:.8;color:var(--ink);text-shadow:3px 3px 0 #211a26}
+#spd small{display:block;font:500 13.5px/1.4 "Be Vietnam Pro";margin-top:12px;text-shadow:1px 1px 0 #211a26,0 0 4px #211a26}
+#hint{left:50%;bottom:22px;transform:translateX(-50%);background:var(--gold);color:#2a1a10;font-size:25px;line-height:1.1;padding:7px 16px;text-align:center}
+#arrow{left:0;top:0;width:46px;height:46px;margin:-23px}
+.b{position:absolute;left:0;top:0;pointer-events:none;background:#fdf3da;color:#2a1a10;font:700 20px/1.05 Handjet;padding:4px 9px;white-space:nowrap}
+.b.p{background:#c8321f;color:#fff}.b.m{background:none;color:var(--gold);font-size:30px;text-shadow:2px 2px 0 #211a26}
+#tool{right:236px;top:14px;display:flex;gap:6px}#tool button{background:var(--dark);min-width:44px;height:44px;padding:0 10px;font-size:20px}
+/* màn hình mở đầu */
+#start{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,440px) 1fr;pointer-events:none}
+#panel{pointer-events:auto;background:#b92d1d;padding:clamp(18px,4vh,40px) clamp(18px,3vw,36px);display:flex;flex-direction:column;justify-content:center;gap:14px;overflow:auto;touch-action:pan-y}
+#start h1{font:800 clamp(58px,10vh,92px)/.8 Handjet;color:var(--gold);letter-spacing:-.01em}
+#start p{max-width:38ch}
+#start h3{font:700 22px/1 Handjet;color:#ffe9c4}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.row button{background:#7f1c13;padding:0 12px;height:44px;font-weight:700}
+.row button[aria-pressed=true]{background:#fdf3da;color:#2a1a10}
+.row .sw{width:44px;padding:0;border:4px solid #7f1c13}.row .sw[aria-pressed=true]{border-color:#fdf3da}
+#go{background:var(--gold);color:#2a1a10;font:800 32px/1 Handjet;padding:15px;width:100%}
+#go:hover{background:#ffe27a}
+#keys{font-size:13.5px;color:#ffdccb}
+#cv{position:absolute;right:26px;bottom:24px;background:var(--dark);font-size:26px;line-height:1.1;padding:8px 15px}
+/* cảm ứng */
+#touch{display:none}
+#joy{position:absolute;left:22px;bottom:22px;width:128px;height:128px;border-radius:50%;background:#211a2699;border:4px solid #fdf3da88;pointer-events:auto;touch-action:none}
+#joy i{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:var(--ink)}
+.tb{position:absolute;width:72px;height:72px;border-radius:50%;background:#211a26cc!important;border:4px solid #fdf3da88!important;font:700 19px/1 Handjet!important;touch-action:none}
+@media(pointer:coarse){#touch.on{display:block;position:absolute;inset:0;pointer-events:none}#touch .tb{pointer-events:auto}#orders{bottom:auto;top:118px;width:min(290px,calc(100vw - 32px))}#hint{bottom:172px}#spd{bottom:176px;font-size:38px}#spd small{display:none}#keys{display:none}}
+@media(max-width:760px){#start{grid-template-columns:1fr}#panel{align-self:end;max-height:74vh;justify-content:flex-start;gap:11px}#start h1{font-size:58px}#cv{display:none}#mapw canvas{width:120px;height:80px}#tool{right:142px;top:14px;flex-direction:column}#top{flex-direction:column;gap:5px;right:200px;left:10px;top:10px}#street,#stat{font-size:19px;padding:3px 9px;width:max-content;max-width:100%}#mapw{right:10px;top:10px}#msg{top:auto;bottom:270px;font-size:22px;width:max-content}#go{position:sticky;bottom:0;flex:none}}
+@media(max-height:560px) and (min-width:761px){#panel{justify-content:flex-start}#start h1{font-size:50px}}
+</style>
+</head>
+<body>
+<canvas id="v"></canvas>
+<div id="fx"></div>
+<svg id="arrow" class="hud" viewBox="0 0 46 46" hidden><path d="M23 3 39 37 23 29 7 37Z" fill="#ffd24a" stroke="#211a26" stroke-width="4"/></svg>
+<div id="ui" hidden>
+  <div id="top" class="hud px"><div id="street">Đường Hùng Vương</div><div id="stat"><span id="money">0đ</span><span id="clock">06:30</span></div></div>
+  <div id="tool" class="hud px"><button id="bz" aria-label="Đổi mức phóng">Zoom</button><button id="bm" aria-label="Tắt mở tiếng">Tiếng</button></div>
+  <div id="mapw" class="hud"><canvas id="map" width="210" height="140"></canvas></div>
+  <div id="orders" class="hud"><div id="list"><h2 class="px">Đơn đang chờ</h2><div id="ol"></div></div><div id="job"><b id="jt"></b><small id="js"></small><div class="bar"><i id="jb"></i></div></div></div>
+  <div id="spd" class="hud px"><span id="kmh">0</span> km/h<small>W A S D lái, Space thắng, F xuống xe, H bóp kèn, Z phóng</small></div>
+  <div id="hint" class="hud px" hidden></div>
+  <div id="touch"><div id="joy"><i></i></div><button class="tb" id="t1" style="right:24px;bottom:98px">THẮNG</button><button class="tb" id="t2" style="right:104px;bottom:36px">KÈN</button><button class="tb" id="t3" style="right:24px;bottom:16px">XUỐNG</button></div>
+</div>
+<div id="msg" class="hud px"></div>
+<div id="start">
+  <div id="panel">
+    <h1>Mỹ Tho City</h1>
+    <p>Chạy xe công nghệ giữa phố xá Mỹ Tho: giao hủ tiếu, chở khách, né kẹt xe và nhớ dừng đèn đỏ khi có CSGT.</p>
+    <h3>Hãng của bạn</h3><div class="row" id="pb"></div>
+    <h3>Dòng xe</h3><div class="row" id="pm"></div>
+    <h3>Màu sơn</h3><div class="row" id="pc"></div>
+    <button id="go" disabled>Đang dựng phố…</button>
+    <p id="keys">Bàn phím: W A S D hoặc phím mũi tên. Chuột: giữ để chạy về phía con trỏ.</p>
+  </div>
+  <div id="cv" class="px"></div>
+</div>
+<script type="module" src="js/game.js"></script>
+</body>
+</html>
