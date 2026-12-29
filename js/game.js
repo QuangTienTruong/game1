@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { View, makeMat, U } from './render.js';
 import { BOUNDS, D, nodes, segs, pos, signal, locate, kind, onRoad, streetAt, hitAt, addPost, drawPolys } from './net.js';
-import { planCity, initCity, stream, boatGeo, spots, labels, lampSpots, depot } from './city.js';
+import { planCity, initCity, stream, boatGeo, spots, labels, lampSpots, depot, shaded } from './city.js';
 import { Traffic, flow } from './traffic.js';
 import { JOBS, ACCS, MODELS, BikeView, WalkView, playerLook } from './actors.js';
 import * as snd from './audio.js';
@@ -59,7 +59,7 @@ const HOME = { taixe: 'food', yte: 'Bệnh viện Đa khoa', giaovien: 'Trườn
 let step = 1; const base = {};
 // đứng cạnh xe trên vỉa hè trước nơi làm việc
 function stage() {
-  const h = HOME[save.job], t = spots.find(s => s.name.startsWith(h) || s.tag === h), g = t.g; let b = null; for (let i = 0; i < 135 && !b; i++) { const s = t.s + (i % 2 ? 1 : -1) * Math.ceil(i % 45 / 2) * 1.2, q = pos(g, s, g.half + 2.9, {}); if (s > g.boxA + 2 && s < g.L - g.boxB - 2 && kind(q.x, q.z) === 3 && !hitAt(q.x, q.z, i < 90 ? 2.5 : 1.4) && (i > 44 || !hitAt(q.x + 3.4, q.z - .4, 3.2)) && !(g === depot.g && s > depot.s0 - 9 && s < depot.s1 + 7)) b = { q, s }; } if (!b) b = { q: pos(g, t.s, g.half + 2.7, {}), s: t.s };
+  const h = HOME[save.job], t = spots.find(s => s.name.startsWith(h) || s.tag === h), g = t.g; let b = null; for (let i = 0; i < 135 && !b; i++) { const s = t.s + (i % 2 ? 1 : -1) * Math.ceil(i % 45 / 2) * 1.2, q = pos(g, s, g.half + 2.9, {}); if (s > g.boxA + 2 && s < g.L - g.boxB - 2 && kind(q.x, q.z) === 3 && !hitAt(q.x, q.z, i < 90 ? 2.5 : 1.4) && (i > 44 || !hitAt(q.x + 3.4, q.z - .4, 3.2)) && (i > 89 || !shaded(q.x, q.z)) && !(g === depot.g && s > depot.s0 - 9 && s < depot.s1 + 7)) b = { q, s }; } if (!b) b = { q: pos(g, t.s, g.half + 2.7, {}), s: t.s };
   base.g = g; base.s = b.s; base.x = b.q.x; base.z = b.q.z; P.x = b.q.x; P.z = b.q.z; P.y = .15; $('cv').textContent = J().name + ', ' + t.name; stream(P.x, P.z, true); traffic.flow = flow(clock); traffic.populate(P.x, P.z, true); dress();
 }
 function dress() { P.view.set({ ...rig(), rider: null }); P.walk.set(walkO()); P.walk.g.visible = P.view.g.visible = true; }
@@ -301,7 +301,7 @@ function hud(dt) {
 }
 function frame(dt) {
   if (ui.open) { T += dt; { const w = view.h * (innerWidth <= 760 ? .105 : .2) * (lens.close ? 1.9 : 1); view.ppm = dt ? view.ppm + (w - view.ppm) * Math.min(1, dt * 9) : w; } mirror(dt, $('shp'), P.x, P.z, !P.foot); } let r = big.on || ui.open ? 0 : dt; while (r > 0) { const s = Math.min(r, 1 / 30); tick(s); r -= s; }
-  if (!ui.open) view.ppm = playing ? zooms[zi] : view.h * (innerWidth <= 760 ? .092 : .185); U.uCut.value = playing && !ui.open ? 70 : view.ppm * 1.9; stream(P.x, P.z, false, traffic.max < 100 ? 80 : 104); view.setTime(clock); bulbs.heads.forEach((h, i) => { const s = signal(h.s.b, h.s.grp, traffic.time); bulbs.setColorAt(i * 3, s === 'r' ? RED : OFF); bulbs.setColorAt(i * 3 + 1, s === 'y' ? YEL : OFF); bulbs.setColorAt(i * 3 + 2, s === 'g' ? GRN : OFF); }); bulbs.instanceColor.needsUpdate = true;
+  if (!ui.open) view.ppm = playing ? zooms[zi] : view.h * (innerWidth <= 760 ? .092 : .185); U.uMenu.value = playing && !ui.open ? 0 : 1; U.uCut.value = playing && !ui.open ? 70 : view.ppm * 1.9; stream(P.x, P.z, false, traffic.max < 100 ? 80 : 104); view.setTime(clock); bulbs.heads.forEach((h, i) => { const s = signal(h.s.b, h.s.grp, traffic.time); bulbs.setColorAt(i * 3, s === 'r' ? RED : OFF); bulbs.setColorAt(i * 3 + 1, s === 'y' ? YEL : OFF); bulbs.setColorAt(i * 3 + 2, s === 'g' ? GRN : OFF); }); bulbs.instanceColor.needsUpdate = true;
   if (playing) room.tick(dt); crowd.update(dt || .001, T, (x, z) => onRoad(x, z) ? 0 : .15); view.render(T); if (!ui.open) hud(dt); if (playing) snd.engine(Math.abs(P.v), P.thr || 0, !P.foot && !ui.open);
 }
 function loop(now) { const dt = Math.min(.1, (now - last) / 1000); last = now; if (!window.__manual) frame(dt); requestAnimationFrame(loop); }

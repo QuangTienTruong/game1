@@ -2,11 +2,11 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { nodes, samples, signal, pos, kind as gk, hitAt, findNode, postsNear } from './net.js';
 import { depot } from './city.js';
-import { BikeView, WalkView, randomRig, carGeo, baGacGeo, BRANDS, brandRider, MODELS, PEDS, POLICE } from './actors.js';
+import { BikeView, WalkView, footShadow, randomRig, carGeo, baGacGeo, BRANDS, brandRider, MODELS, PEDS, POLICE } from './actors.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const angd = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
-const CARS = ['#e8e8e6', '#2a2c34', '#b9bcc4', '#7a1f28', '#2fa35a'];
+const CARS = ['#e8e8e6', '#2f343f', '#c4282f', '#2b6fc4', '#2fa35a'];
 let uid = 1;
 const pt = (g, s, off) => pos(g, s, off, {});
 // đường cong mềm từ (x0,z0,hướng d0) tới (x1,z1,hướng d1)
@@ -39,7 +39,7 @@ export class Traffic {
     const car = kind !== 'bike', a = { id: uid++, kind, seg, s, mode: 'seg', v: 5, w: kind === 'car' ? .92 : car ? .7 : .37, l: kind === 'car' ? 2.05 : car ? 1.7 : 1.02, v0: car ? rnd(5.5, 7.5) : rnd(6, 10.5), climber: !car && Math.random() < .3, creep: Math.random() < .45 ? rnd(.6, 3.4) : 0, off: 0, tOff: 0, think: Math.random() * .3, stuck: 0, lean: 0, steer: 0, yaw: 0, y: 0, ghost: 0 };
     this.route(a); a.off = a.tOff = clamp(a.pref, ...this.range(a)); this.place(a); a.yaw = Math.atan2(a.dx, a.dz);
     if (kind === 'bike') a.view = new BikeView(this.scene, this.mat, rig || randomRig());
-    else { const m = new THREE.Mesh(kind === 'car' ? carGeo(CARS[a.id % 5], a.id % 5 === 4) : baGacGeo(), this.mat); m.castShadow = m.receiveShadow = true; this.scene.add(m); a.view = { g: m, pose: (x, y, z, yaw) => { m.position.set(x, y, z); m.rotation.y = Math.round(yaw * 32 / Math.PI) * Math.PI / 32; } }; }
+    else { const m = new THREE.Mesh(kind === 'car' ? carGeo(CARS[a.id % 5], a.id % 5 === 4) : baGacGeo(), this.mat); m.castShadow = m.receiveShadow = true; footShadow(m, kind === 'car' ? 2.5 : 1.7, kind === 'car' ? 5 : 3.4); this.scene.add(m); a.view = { g: m, pose: (x, y, z, yaw) => { m.position.set(x, y, z); m.rotation.y = Math.round(yaw * 32 / Math.PI) * Math.PI / 32; } }; }
     this.list.push(a); return a;
   }
   kill(a) { this.scene.remove(a.view.g); a.dead = true; }

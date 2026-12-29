@@ -69,6 +69,16 @@ Muốn chỉnh thì sửa bảng `FLOW` trong `js/traffic.js`.
 
 Giữ chuột để chạy về phía con trỏ. Trên điện thoại có cần lái cảm ứng.
 
+## Hình ảnh
+
+![Tường rào trường học trên đường Hùng Vương](docs/truong-hoc.png)
+
+- Cảnh dựng bằng khối 3D, vẽ ở độ phân giải thấp rồi thêm viền tối và giảm bậc màu để ra pixel art góc nhìn isometric.
+- Đường, vỉa hè, cây cỏ dùng tông trầm. Xe, quần áo, bích họa, biển hiệu giữ màu đậm.
+- Gạch đồng tâm, nhựa đường, vỏ cây, tường vôi là hoa văn pixel lặp lại, có viên vỡ, vết ố, đường nứt, mảng rêu.
+- Mặt tiền nhà, kệ hàng, cửa sắt, bích họa được vẽ tay bằng canvas trong `js/city.js`.
+- Bóng đổ mềm bán trong suốt, cùng một hướng nắng, có thêm bóng mờ sát chân người và xe.
+
 ## Bản đồ
 
 Hình dạng và tên đường, vòng xoay, sông rạch và vị trí công trình lấy từ dữ liệu mở của **© OpenStreetMap contributors** (giấy phép ODbL) qua **Overture Maps Foundation**, bản 2026-12-16.0. Dòng ghi nguồn này phải được giữ trong game. Dữ liệu dẫn xuất `js/mapdata.js` cũng theo giấy phép ODbL.

@@ -14,6 +14,7 @@ export function col(hex) {
 const flat = g => (g.index ? g.toNonIndexed() : g);
 const BOX = flat(new THREE.BoxGeometry(1, 1, 1));
 const BLOB = flat(new THREE.IcosahedronGeometry(1, 1)); BLOB.setAttribute('normal', BLOB.attributes.position.clone());
+const BUD = flat(new THREE.IcosahedronGeometry(1, 0)); BUD.setAttribute('normal', BUD.attributes.position.clone());
 const BALL = flat(new THREE.IcosahedronGeometry(1, 2)); BALL.setAttribute('normal', BALL.attributes.position.clone());
 const DOME = flat(new THREE.SphereGeometry(1, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2));
 const cylCache = new Map();
@@ -91,6 +92,12 @@ export class Builder {
     q.setFromEuler(e.set(rx, ry, rz));
     return this.geo(BOX, new THREE.Matrix4().compose(P.set(x, y + h / 2, z), q, S.set(w, h, d)), hex, mat);
   }
+  // khối hộp thuôn: đáy w x d, đỉnh tw x td, đỉnh lệch oz
+  trap(x, y, z, w, h, d, tw, td, oz, hex, mat = 0) {
+    const k = [w, h, d, tw, td, oz].join(); let g = rboxCache.get(k);
+    if (!g) { g = BOX.clone(); const a = g.attributes.position; for (let i = 0; i < a.count; i++) { const t = a.getY(i) > 0; a.setXYZ(i, a.getX(i) * (t ? tw : w), t ? h : 0, a.getZ(i) * (t ? td : d) + (t ? oz : 0)); } g.deleteAttribute('normal'); g.computeVertexNormals(); rboxCache.set(k, g); }
+    return this.geo(g, new THREE.Matrix4().makeTranslation(x, y, z), hex, mat);
+  }
   prism(x, y, z, w, h, d, hex, mat = M.ROOF, ry = 0) {
     q.setFromEuler(e.set(0, ry, 0));
     return this.geo(PRISM, new THREE.Matrix4().compose(P.set(x, y, z), q, S.set(w, h, d)), hex, mat);
@@ -104,7 +111,7 @@ export class Builder {
     return this.geo(cylGeo(taper, seg), new THREE.Matrix4().compose(P.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2), q, S.set(r, L, r)), hex, mat);
   }
   blob(x, y, z, rx, ry, rz, hex, mat = 0, fine = false) {
-    return this.geo(fine ? BALL : BLOB, new THREE.Matrix4().compose(P.set(x, y, z), q.identity(), S.set(rx, ry, rz)), hex, mat);
+    return this.geo(fine ? BALL : mat === M.LEAF && rx < .2 ? BUD : BLOB, new THREE.Matrix4().compose(P.set(x, y, z), q.identity(), S.set(rx, ry, rz)), hex, mat);
   }
   dome(x, y, z, rx, ry, rz, hex, mat = 0) {
     return this.geo(DOME, new THREE.Matrix4().compose(P.set(x, y, z), q.identity(), S.set(rx, ry, rz)), hex, mat);
@@ -119,6 +126,7 @@ export class Builder {
     this.tube(x1, y1, z1, x2, y2, z2, r1, hex, mat, r2 / r1, 10);
     this.blob(x1, y1, z1, r1, r1, r1, hex, mat); return this.blob(x2, y2, z2, r2, r2, r2, hex, mat);
   }
+  rod(x1, y1, z1, x2, y2, z2, r1, r2, hex, mat = 0) { return this.tube(x1, y1, z1, x2, y2, z2, r1, hex, mat, r2 / r1, 5); } // que mảnh, không bịt đầu
   lathe(x, y, z, prof, sx, sz, hex, mat = 0, rx = 0) {
     q.setFromEuler(e.set(rx, 0, 0));
     return this.geo(latheGeo(prof), new THREE.Matrix4().compose(P.set(x, y, z), q, S.set(sx, 1, sz)), hex, mat);
@@ -158,8 +166,8 @@ export class Builder {
     g.setAttribute('normal', new THREE.BufferAttribute(this.n.done(), 3));
     g.setAttribute('color', new THREE.BufferAttribute(this.c.done(), 3));
     g.setAttribute('aMat', new THREE.BufferAttribute(this.m.done(), 1));
-    g.computeBoundingSphere();
-    return g;
+    const a = g.attributes.position.array, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < a.length; i += 3) for (let k = 0; k < 3; k++) { const t = a[i + k]; if (t < lo[k]) lo[k] = t; if (t > hi[k]) hi[k] = t; }
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2), a.length ? Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2 : 0); return g;
   }
 }
 export function roundRect(x0, z0, x1, z1, r) {
