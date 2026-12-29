@@ -284,7 +284,7 @@ export class BikeView {
   pose(x, y, z, yaw, steer, lean, pitch = 0) {
     this.pon.visible = U.uRain.value > this.pk * .8;
     const p = this.g.position, dx = x - p.x, dz = z - p.z, d = Math.min(1, Math.hypot(dx, dz)), mv = Math.min(1, d * 12); if (d) this.roll += (dx * Math.sin(yaw) + dz * Math.cos(yaw) < 0 ? -d : d) / this.r / SCALE; this.wr.rotation.x = this.wf.rotation.x = this.roll % 6.2832; // bánh lăn đúng quãng đường
-    if (Math.abs(y - p.y) > .01) this.jolt = 1; this.jolt *= .9; this.t += .13; this.lean.position.y = (Math.sin(this.t * 1.7) * .006 + Math.sin(this.t * 4.3) * .004) * mv + Math.sin(this.t * 6) * .03 * this.jolt; pitch += this.jolt * Math.sin(this.t * 5) * .02; p.set(x, y, z); this.g.rotation.y = snap(yaw); this.lean.rotation.set(pitch, 0, lean); this.front.rotation.y = Math.max(-.75, Math.min(.75, steer)); const r = this.rider; r.rotation.set(-pitch * 1.6, steer * .12, -lean * .3); r.position.y = Math.sin(this.t) * .008; }
+    if (Math.abs(y - p.y) > .028) this.jolt = 1; this.jolt *= .9; this.t += .13; this.lean.position.y = (Math.sin(this.t * 1.7) * .006 + Math.sin(this.t * 4.3) * .004) * mv + Math.sin(this.t * 6) * .03 * this.jolt; pitch += this.jolt * Math.sin(this.t * 5) * .02; p.set(x, y, z); this.g.rotation.y = snap(yaw); this.lean.rotation.set(pitch, 0, lean); this.front.rotation.y = Math.max(-.75, Math.min(.75, steer)); const r = this.rider; r.rotation.set(-pitch * 1.6, steer * .12, -lean * .3); r.position.y = Math.sin(this.t) * .008; }
 }
 export class WalkView {
   constructor(scene, mat, o) {

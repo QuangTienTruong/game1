@@ -93,7 +93,7 @@ export class Social {
     }
     if (GAME[S.k]) { const L = a.g ? a.g.split('.') : []; S.theirR = a.r; S.theirN = L.length; if (a.r === S.r) { const s = this.state(); if (L.length === S.log.length + 1 && !s.end && s.turn !== this.me01() && S.log.every((m, i) => m === L[i]) && GAME[S.k].play(L, S.n, S.r)) { S.log = L; this.c.snd.card(); this.send(); this.after(); } } this.draw(); }
   }
-  fxHit(o) { this.c.snd.punch(1); this.c.float(o, ['BỐP!', 'BỤP!', 'BINH!'][Math.floor(Math.random() * 3)], 'p', .8); for (let i = 0; i < 7; i++) { const a = i * .9; this.c.part.add({ x: o.x, y: 1.6, z: o.z, vx: Math.cos(a) * 2, vy: 1.4, vz: Math.sin(a) * 2, g: 5, s: .09, t: .45, col: i % 2 ? '#ffd24a' : '#fff6df' }); } }
+  fxHit(o) { this.c.snd.punch(1); this.c.float(o, ['BỐP!', 'BỤP!', 'BINH!'][Math.floor(Math.random() * 3)], 'p', .8); for (let i = 0; i < 7; i++) { const a = i * .9; this.c.part.add({ x: o.x, y: 1.6 + (o.up ? o.y : 0), z: o.z, vx: Math.cos(a) * 2, vy: 1.4, vz: Math.sin(a) * 2, g: 5, s: .09, t: .45, col: i % 2 ? '#ffd24a' : '#fff6df' }); } }
   tick(dt) {
     this.t += dt; const S = this.S, P = this.c.P; if (this.wipe > 0 && (this.wipe -= dt) <= 0 && !S) { this.c.room.a = null; this.c.room.t = 0; } if (P.ko > 0) P.ko -= dt; if (P.cheer > 0) P.cheer -= dt;
     if (this.inv && ((this.inv.t -= dt) <= 0 || !this.c.crowd.all.has(this.inv.u.id))) { if (this.inv.t <= 0) this.no.set(this.inv.u.id, { n: this.inv.a.n, t: this.t + 5 }); this.inv = null; this.bar(); }
@@ -104,7 +104,7 @@ export class Social {
     if (S.k === 'dau' && d > 11) { this.leave(true); this.c.say('Hai người đi xa quá, nghỉ đấu', '', 2.4); }
     if (S.k === 'tay' && d > 9 && S.t > 3) this.leave();
   }
-  love(n) { const P = this.c.P, u = this.u; for (let i = 0; i < n; i++) for (const q of [P, u]) if (q) this.c.part.add({ x: q.x + (Math.random() - .5) * .7, y: 1.9 + Math.random() * .3, z: q.z + (Math.random() - .5) * .7, vy: .7 + Math.random() * .4, s: .11, t: 1.3, fl: .3, col: i % 2 ? '#ff6f9f' : '#e2342b' }); this.c.float(P, '♥', 'h', 1.6); }
+  love(n) { const P = this.c.P, u = this.u; for (let i = 0; i < n; i++) for (const q of [P, u]) if (q) this.c.part.add({ x: q.x + (Math.random() - .5) * .7, y: 1.9 + (q.up ? q.y : 0) + Math.random() * .3, z: q.z + (Math.random() - .5) * .7, vy: .7 + Math.random() * .4, s: .11, t: 1.3, fl: .3, col: i % 2 ? '#ff6f9f' : '#e2342b' }); this.c.float(P, '♥', 'h', 1.6); }
 
   /* ---------- dáng người: chạy sau khi mọi nhân vật đã đứng vào chỗ ---------- */
   pose(dt) {

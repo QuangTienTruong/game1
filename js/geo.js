@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 
 // Mã chất liệu, vẽ bằng hoa văn pixel trong shader (xem render.js)
 export const M = { PLAIN: 0, ROOF: 1, BRICK: 2, LEAF: 3, BARK: 4, METAL: 5, WALL: 6, GLASS: 7, LAMP: 8, GLOW: 9,
-  ROAD: 10, WALK: 11, GRASS: 12, PAVER: 13, WATER: 14, TACTILE: 15, WOOD: 16, SOLID: 17, FLOWER: 18, GLOSS: 19, GUTTER: 20, CURB: 21, STONE: 22, PUDDLE: 23, FROND: 24, CLOTH: 25 };
+  ROAD: 10, WALK: 11, GRASS: 12, PAVER: 13, WATER: 14, TACTILE: 15, WOOD: 16, SOLID: 17, FLOWER: 18, GLOSS: 19, GUTTER: 20, CURB: 21, STONE: 22, PUDDLE: 23, FROND: 24, CLOTH: 25, RGB: 26, SIGN: 27, FLOOD: 28, LED: 29 };
 
 const cols = new Map();
 export function col(hex) {

@@ -22,7 +22,7 @@ export const U = {
 // gió: tán lá, tàu dừa, cỏ đung đưa theo từng đợt; cờ và đồ phơi phần phật. m: 3 lá, 24 tàu lá và cỏ, 25 vải
 const SWAY = /* glsl */`
 uniform float uWind,uTime;
-vec3 sway(vec3 p, float m){ float lf=step(2.5,m)*step(m,3.5), fr=step(23.5,m)*step(m,24.5), cl=step(24.5,m); if(lf+fr+cl<.5) return vec3(0.);
+vec3 sway(vec3 p, float m){ float lf=step(2.5,m)*step(m,3.5), fr=step(23.5,m)*step(m,24.5), cl=step(24.5,m)*step(m,25.5); if(lf+fr+cl<.5) return vec3(0.);
   float t=uTime, g=.55+.45*sin(t*.42+p.x*.045+p.z*.06)+.3*sin(t*.9+p.x*.09), h=clamp((p.y-.15)*.16,0.,1.4);
   float a=sin(t*1.35+p.x*.32+p.z*.27), b=sin(t*3.1+p.x*1.7+p.z*2.1+p.y*1.4), c=sin(t*2.3-p.x*1.3+p.z*1.6);
   vec3 o=vec3(.8,0.,-.45)*(h*(.09+.17*a)*g)+vec3(b,.55*c,-b*.6)*(lf*.05+fr*.06)*(.5+.7*g)*min(1.,.25+h*2.);
@@ -64,6 +64,7 @@ vec3 pat(vec3 c, float m, vec3 wp, vec3 n){
     float ck=abs(vn(t*.9+140.)-.5+.12*(vn(t*4.)-.5)); if(ck<.008&&a>.55) o*=.6; return o; }
   if(m<7.5){ vec2 k=floor(wp.xz*.45)+floor(wp.y*.4); float on=step(.42,h21(k+7.));
     glow+=vec3(1.,.68,.3)*uNight*on*1.1; return c*(fract((uv.x+uv.y)*.9)<.16?1.5:1.); }
+  if(m>9.5&&m<10.5&&wp.y>.6&&uNight>.01){ vec2 d=wp.xz-vec2(-769.,43.); float k=dot(d,vec2(.2099,.9777)), o=dot(d,vec2(.9777,-.2099)), q=(k-14.)/21., i=floor(q+.5); vec2 e=vec2((q-i)*21.,o-(mod(i,2.)<.5?3.:-3.)); glow+=vec3(1.,.62,.28)*uNight*.34*exp(-dot(e,e)*vec2(.05).x); } // vệt đèn vàng trên mặt cầu Rạch Miễu
   if(m<8.5){ glow+=vec3(1.,.8,.48)*uNight*2.2; return c; }
   if(m<9.5){ glow+=c*.8; return c; }
   if(m<10.5){ // nhựa đường: hạt đá li ti, mảng vá cũ mới, đường nứt, vết dầu
@@ -98,6 +99,14 @@ vec3 pat(vec3 c, float m, vec3 wp, vec3 n){
     float a=vn(t*2.3), b=h21(floor(wp.xz*20.)); return b<.2+a*.38?c*.48:b>.93?c*1.5:c*(.82+.35*a); }
   if(m>20.5&&m<21.5){ // bó vỉa: c.x là vị trí dọc, c.y là bề ngang
     float s=c.x, j=step(fract(s/1.25),.035), e=h21(vec2(floor(s/1.25),4.)), a=vn(vec2(s*2.2,c.y*6.)); float k=c.y<.22?.6:c.y<.46?1.18:c.y<.86?.94:.7; k*=(.88+.2*e)*(.9+.2*a); if(j>.5) k*=.45; if(a>.8) k*=.82; return vec3(.5,.49,.45)*k*(.96+.08*r); }
+  if(m>25.5){
+    if(m<26.5){ float h=dot(wp.xz,vec2(.045,.03))-uTime*.09; vec3 k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.); float d=step(.3,fract((wp.x+wp.z)*1.6)); glow+=k*k*(.35+1.25*d)*uNight; return mix(c*.8,k*.25,uNight); } // dải đèn đổi màu chạy dọc bờ kè
+    if(m<27.5){ // chữ MỸ THO CITY: sáng dần từng chữ, chớp cả hàng, rồi chạy màu
+      float i=floor(c.r*9.), f=step(.6,c.g), q=mod(uTime,16.), on=1.; vec3 k=vec3(1.,.72,.12);
+      if(q<4.5) on=step(i*.45,q); else if(q<8.) on=step(.45,fract((q-4.5)*1.4)); else { float h=i*.11-uTime*.22; k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.); k=mix(vec3(1.),k,.85); k*=k; on=.8+.2*sin(uTime*3.+i); }
+      float d=.72+.5*step(length(fract(vec2(wp.x,wp.y)*3.4)-.5),.3); glow+=k*uNight*(.06+on*(f>.5?1.35*d:.3)); vec3 b=f>.5?vec3(.93,.60,.06):vec3(.42,.20,.03); return b*mix(1.,.35,uNight)*(.95+.08*r); }
+    if(m<28.5){ glow+=c*vec3(1.,.78,.5)*uNight*(.34+.1*vn(wp.xz*.3+wp.y*.2)); return c*(.95+.08*r); }
+    glow+=c*uNight*(1.15+.45*sin(uTime*1.7+wp.y*1.2+wp.x*.4)); return c; }
   if(m>23.5) return c*(.96+.08*r);
   if(m>22.5){ float a=vn(vec2((wp.x-wp.z)*.7,(wp.x+wp.z)*2.)); return c*(a>.6?1.5:a<.35?.75:1.)*(1.-uNight*.4); }
   if(m>21.5){ // đá hộc xây chân tường
@@ -121,7 +130,7 @@ export function makeMat({ dyn = false, map = null, transparent = false } = {}) {
         varying float vMat; varying vec3 vWP; varying vec3 vWN;
         uniform float uTime,uNight,uCut,uMenu; uniform vec2 uPS; uniform vec3 uPP,uTo,uSun; uniform float uMax,uRain,uWet,uPT; uniform sampler2D uPud; float pud=0.;${PATTERN}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        ${dyn ? '' : `if(uCut>0. && vWP.y>1.1 && dot(vWP-uPP,uTo)>1.){ vec2 d=(gl_FragCoord.xy-uPS)*vec2(1.,.9); float q=length(d)/uCut;
+        ${dyn ? '' : `if(uCut>0. && vWP.y>uPP.y+.8 && dot(vWP-uPP,uTo)>1.){ vec2 d=(gl_FragCoord.xy-uPS)*vec2(1.,.9); float q=length(d)/uCut;
           if(q<1. && bay(gl_FragCoord.xy)<mix(1.05,.35,q*q)) discard; }
           ${map ? 'if(uMenu>.5 && vWP.y>.4 && vWN.y<.5 && dot(vWP-uPP,uTo)>1. && dot(vWP-uPP,uTo)<40. && vWP.y<3. && abs(vWN.x-vWN.z)<.01) discard;' : `if(uMenu>.5&&vMat>2.5&&vMat<4.5&&vWP.y>.155&&dot(vWP-uPP,uTo)>-.6) discard; if(vMat>2.5&&vMat<3.5){ float fr=dot(normalize(vWN),uTo); if(fr<.62){ vec2 lf=floor(vec2((vWP.x-vWP.z)*.707,vWP.y*.866-(vWP.x+vWP.z)*.354)*17.); if(h21(floor(lf/2.)+3.)*.6+h21(lf)*.4>fr*1.25+.2) discard; } }`}`}
         ${dyn ? `if(vMat>7.5&&vMat<8.5) glow+=diffuseColor.rgb*(.2+uNight*1.6); else if(vMat>8.5&&vMat<9.5) glow+=diffuseColor.rgb*.7;`
@@ -236,7 +245,7 @@ export class View {
     // bóng đổ đi theo camera
     const R = Math.max(hw, hh * 2) + 12, sc = this.sun.shadow.camera;
     if (sc.right !== R) { sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 1; sc.far = 220; sc.updateProjectionMatrix(); }
-    this.sun.target.position.set(Math.round(this.ct.x / 2) * 2, 0, Math.round(this.ct.z / 2) * 2);
+    this.sun.target.position.set(Math.round(this.ct.x / 2) * 2, Math.round(t.y / 2) * 2, Math.round(this.ct.z / 2) * 2);
     this.sun.position.copy(this.sun.target.position).addScaledVector(this.sunDir, 110);
     const [px, py] = this.project(U.uPP.value.x, U.uPP.value.y + .8, U.uPP.value.z);
     U.uPS.value.set(px / this.scale, this.h - py / this.scale);

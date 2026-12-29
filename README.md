@@ -95,6 +95,12 @@ Giữ chuột để chạy về phía con trỏ. Trên điện thoại có cần
 - **Thú**: bồ câu ở công viên, quảng trường, chợ, nhà thờ, chùa bay lên khi xe tới gần hoặc nghe kèn. Chó, mèo dạo trên vỉa hè, xuống xe lại gần thì chó chạy tới mừng. Đàn cò bay ngang trời.
 - **Lối đi ven nước**: đường sát sông, hồ, Giếng Nước và hai bên cầu có hành lang đi bộ trên trụ, kèm lan can (lớp `deck` trong `js/mapdata.js`).
 
+## Công trình dựng theo ngoài đời
+
+- **Cầu Rạch Miễu** (`js/bridge.js`): nhịp 117 + 270 + 117 m, trụ chữ A cao 65,9 m trên mặt cầu, hai mặt phẳng dây cách nhau 9 m theo [hồ sơ của TEDI](https://tedi.vn/project/cau-rach-mieu-tien-giang/). Hướng và vị trí trụ theo bản đồ, nhịp và bề đứng thu còn 0,6. Chạy xe qua được, bên kia là cồn Thới Sơn.
+- **Bờ kè Mỹ Tho City** (`js/landmarks.js`): nằm trên bờ sông thật cách chân cầu khoảng 500 m. Chữ sáng dần, chớp chậm rồi đổi màu, chu kỳ 16 giây (chất liệu `SIGN` trong `js/render.js`). Chưa có ảnh chụp đúng bảng chữ này nên kiểu chữ và chỗ đặt là phỏng theo thiết kế chiếu sáng của thành phố.
+- Nhà thờ Chánh Tòa, chùa Vĩnh Tràng, tượng Di Lặc, cảng du thuyền, khách sạn Mekong, biểu tượng vòng xoay và quảng trường dựng theo ảnh báo chí, chỉ dùng để tham khảo, không chép ảnh vào game.
+
 ## Âm thanh
 
 `js/audio.js` tổng hợp mọi tiếng bằng Web Audio, không dùng tệp ghi âm. Hàm `scene` trộn tiếng nền theo nơi người chơi đứng: xe gần có tiếng máy riêng và lệch trái phải, đường đông thì ù hơn, có mưa, sấm xa, gió lá, chim ban ngày, dế ban đêm, ếch sau mưa, tiếng xì xào ở chợ, nước vỗ gần sông, chuông gần nhà thờ. Tiếng nền nhỏ lại khi mở bảng hay bản đồ.
@@ -120,6 +126,7 @@ python tools/dung_ban_do.py /tmp/ov js/mapdata.js
 | --- | --- |
 | `js/mapdata.js`, `js/net.js` | Dữ liệu bản đồ, mạng đường, đèn tín hiệu, tra cứu mặt đất, vật cản |
 | `js/city.js` | Đặt nhà cửa và công trình, dựng hình theo từng ô quanh người chơi |
+| `js/bridge.js`, `js/landmarks.js` | Cầu Rạch Miễu, cồn Thới Sơn; bờ kè, nhà thờ, chùa và các công trình riêng |
 | `js/actors.js` | Nghề, trang phục, phụ kiện, mẫu xe, nhân vật |
 | `js/traffic.js` | Lượng xe theo giờ, dòng xe không theo làn, vòng xoay, CSGT, bãi xe, người đi bộ |
 | `js/game.js` | Người chơi, đơn hàng, chỉ đường, luật phạt, giao diện |
