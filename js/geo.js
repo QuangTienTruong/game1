@@ -185,7 +185,7 @@ export class Builder {
       v.set(nx, ny, nz).transformDirection(this.mat); this.n.push(v.x, v.y, v.z);
       this.c.push(c.r, c.g, c.b); this.m.push(mat);
     };
-    for (let i = 1; i < pts.length - 1; i++) for (const k of [0, i, i + 1]) put(pts[k][0], y1, pts[k][1], 0, 1, 0);
+    for (let i = 1; i < pts.length - 1; i++) for (const k of [0, i, i + 1]) put(pts[k][0], y1 + (pts[k][2] || 0), pts[k][1], 0, 1, 0);
     if (y1 > y0) for (let i = 0; i < pts.length; i++) {
       const a = pts[i], b = pts[(i + 1) % pts.length], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l;
       for (const [p, y] of [[a, y0], [b, y0], [b, y1], [a, y0], [b, y1], [a, y1]]) put(p[0], y, p[1], nx, 0, nz);

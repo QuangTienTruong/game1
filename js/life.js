@@ -4,6 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { Builder } from './geo.js';
 import { footShadow } from './actors.js';
 import { kind, hitAt, pos, segs } from './net.js';
+import { lift } from './spans.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], cache = new Map(), INK = '#17161b';
 const memo = (k, f) => { if (!cache.has(k)) { const b = new Builder(true); f(b); cache.set(k, b.build()); } return cache.get(k); };
@@ -48,7 +49,7 @@ class Pet { // chó hoặc mèo dạo quanh một góc vỉa hè
     if (this.st === 'go') { const X = this.tx - this.x, Z = this.tz - this.z, D = Math.hypot(X, Z), s = this.v * dt; if (D < .1 || this.t < 0 || !this.ok(this.x + X / D * .3, this.z + Z / D * .3)) { this.st = pick(['sit', 'stand', 'lie']); this.t = rnd(2, 7); } else { this.x += X / D * Math.min(s, D); this.z += Z / D * Math.min(s, D); this.yaw = Math.atan2(X, Z); this.sh += s * (this.cat ? 5 : 3.6); } p = Math.floor(this.sh) % 2 ? 'a' : 'b'; }
     else if (this.st === 'happy') { p = Math.floor(this.t * 7) % 2 ? 'wag' : 'stand'; if (this.t < 0) this.st = 'sit'; }
     else if (this.t < 0) { if (Math.random() < .55) { const a = Math.random() * 6.28, r = rnd(1.5, 4), x = this.hx + Math.cos(a) * r, z = this.hz + Math.sin(a) * r; if (this.ok(x, z)) this.go(x, z, this.cat ? .9 : 1.2); else this.t = 1; } else { this.st = pick(['sit', 'lie', 'stand']); this.t = rnd(3, 9); } p = this.st === 'go' ? 'a' : this.st; }
-    const geo = beast(this.cat, this.c, p === 'happy' ? 'wag' : p); if (this.m.geometry !== geo) this.m.geometry = geo; this.g.position.set(this.x, .15 + (this.st === 'go' && this.v > 3 ? Math.abs(Math.sin(this.sh * 1.5)) * .12 : 0), this.z); this.g.rotation.y = Math.round(this.yaw * 8 / Math.PI) * Math.PI / 8;
+    const geo = beast(this.cat, this.c, p === 'happy' ? 'wag' : p); if (this.m.geometry !== geo) this.m.geometry = geo; this.g.position.set(this.x, .15 + lift(this.x, this.z) + (this.st === 'go' && this.v > 3 ? Math.abs(Math.sin(this.sh * 1.5)) * .12 : 0), this.z); this.g.rotation.y = Math.round(this.yaw * 8 / Math.PI) * Math.PI / 8;
   }
 }
 export class Life {

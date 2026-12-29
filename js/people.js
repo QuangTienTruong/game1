@@ -4,6 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { Builder, M } from './geo.js';
 import { WalkView } from './actors.js';
 import { kind, hitAt } from './net.js';
+import { lift } from './spans.js';
 import { places } from './city.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], cache = new Map(), memo = (k, f) => { if (!cache.has(k)) { const b = new Builder(true); f(b); cache.set(k, b.build()); } return cache.get(k); };
@@ -74,6 +75,11 @@ function park(p, h) {
   if (day(h, 5, 22.5)) R.push([JOG[i0 % 2], hw * .3, v + .8, 90, '', { r: 9, sp: 2.4, rest: .1 }], [COOK, hw * .62, v, 0, 'gio', { h: i0 % 2 ? 'h_bong' : 'h_keo', s: ['Bong bóng, kẹo bông đây!'] }], [TOTS[0], hw * .62 - 1, v + .9, 40, 'nhay', { k: .62, s: S_.tot }], [TOTS[1], 1, v + .5, 0, '', { k: .62, r: 4, sp: 2, s: S_.tot }], [FOLK[(i0 + 2) % 6], 2.2, v + .4, 200, 'noi', {}], [TOUR[1], -1, v + .4, 20, 'xem', { s: S_.tour }], [FOLK[(i0 + 3) % 6], -2.6, v + .7, 0, '', { r: 6, sp: .9 }]);
   if (big && day(h, 6, 20)) R.push([TOTS[2], -3, -9, 0, '', { k: .66, r: 5, sp: 2.4 }], [TOUR[0], 4, -4, 180, 'xem', { s: S_.tour }], [TOUR[2], 5, -4.6, 200, 'gio', {}]); return [day(h, 4.5, 8.2) || day(h, 16.5, 19) ? 'tap' : day(h, 5, 22.5) ? 'ngay' : 'dem', R];
 }
+const WORK = [['#f0a020', '#ffd23c'], ['#3f6fa8', '#f4f4ee'], ['#5a6a4a', '#ffd23c'], ['#4a5a78', '#e2452b']].map(([c, h], i) => ({ shirt: c, pants: '#3a3f4a', hard: h, vest: '#f07a1c', reflect: '#f4f4c0', sleeve: true, gloves: '#e8e4da', skin: 1 + i % 2, shoes: '#3a2f24' }));
+function site(p, h) { // thợ xây trong công trường
+  if (!day(h, 6, 18)) return ['dem', [[GUARD, 1, 12.4, 0, 'xem', { s: ['Công trường, không vô được nha!'] }]]]; const S = ['Coi chừng cây sắt!', 'Đổ bê tông chỗ này nè!', 'Tới giờ cơm chưa ta?', 'Đội nón vô đi em!'];
+  return ['ngay', [[WORK[0], -4.5, 4, 180, 'day', { s: S }], [WORK[1], 2, 6.4, 20, 'quet', { h: 'h_choi', s: S }], [WORK[2], 12.5, 10, 200, 'vay', { s: S }], [WORK[3], -11, 6.4, 0, 'xach', { r: 4, sp: 1, s: S }], [WORK[0], 6, 3.4, 90, 'xach', { r: 5, sp: 1.1 }], [WORK[1], -16.5, 3.4, 150, 'xem', { h: 'h_ho', s: S }], [CLERK[0], -15.6, 3.8, -40, 'noi', { s: ['Năm sau là khai trương rồi!'] }], [WORK[2], 17, 11, 0, 'cam', {}]]];
+}
 function holy(p, h) {
   const ch = p.t === 'church', d = Math.min(p.d * .24, 5.4), R = []; if (!day(h, 5, 20.5)) return ['dem', [[GUARD, 2.4, -.6, 0, 'xem', {}]]]; if (ch) R.push([FOLK[4], -5, -3.2, 180, 'vai', {}], [FOLK[2], -4, -3, 180, 'vai', {}], [fem({ shirt: W, pants: W, aodai: true }), 5.4, -2.6, 0, 'xem', { s: ['Chụp với nhà thờ một tấm!'] }]); else R.push([p.name.length % 2 ? MONK : NUN, -3.2, -d * .7, 30, 'quet', { h: 'h_choi', r: 2.5, sp: .4 }], [MONK, 1.6, -d, 0, '', { r: 2.4, sp: .6 }], [FOLK[5], .4, -d * .8, 180, 'vai', { h: 'h_nhang' }], [FOLK[2], 1.4, -d * .75, 180, 'vai', { h: 'h_nhang' }]);
   R.push([TOUR[0], 3, 1.6, 200, 'xem', { s: S_.tour }], [TOUR[1], 4, 1.9, 190, 'noi', { s: S_.tour }], [BABA[p.name.length % 4], -4.6, 1.6, 0, 'ban', { g: 'hoa', s: ['Hoa cúng nè con!'] }], [SELL_M, 6.4, 2.2, 0, 'cam', { h: 'h_veso', r: 4, sp: .8, s: ['Mua giúp chú tờ vé số!'] }]); return ['ngay', R];
@@ -91,7 +97,7 @@ const small = (p, h) => { // tiệm, quán, nhà, cơ quan, bến xe, bến tàu
   if (/Cung Thiếu nhi|thi đấu/.test(p.name)) return day(h, 6, 20) ? ['ngay', [...[0, 1, 2, 3].map(n => [n % 2 ? TOTS[n % 3] : GYM[0], -3 + n * 2, -2.4, 0, n % 2 ? 'nhay' : 'theduc', { k: .72, s: S_.kid }]), [COACH, 0, -.4, 180, 'theduc', { f: 0 }]]] : ['dem', []];
   return day(h, 7, 17.5) ? ['ngay', [[GUARD, 2.6, -.7, 0, 'xem', {}], [CLERK[i % 2], -1, -3, 0, 'xach', { r: 4, sp: 1.2 }], [CLERK[(i + 1) % 2], 1, -4, 200, 'noi', {}], [FOLK[i % 6], -.2, 1.4, 180, 'cam', { h: 'h_ho' }]]] : ['dem', [[GUARD, 2.6, -.7, 0, 'xem', {}]]];
 };
-const CAST = { school, ndc: school, hospital, market, garden: park, plaza: park, church: holy, temple: holy, pagoda: holy, dilac: holy };
+const CAST = { school, ndc: school, hospital, market, garden: park, lachong: park, plaza: park, xaydung: site, church: holy, temple: holy, pagoda: holy, dilac: holy };
 const cast = (p, h) => (CAST[p.t] || small)(p, h);
 
 /* ---------- diễn viên ---------- */
@@ -108,7 +114,7 @@ class Actor {
     if (pl && D < (pl.isBus ? 2.6 : 1.25) && Math.abs(pl.v) > .8) { const q = 3.4 * dt / (D || 1), x = this.x + dx * q, z = this.z + dz * q; if (this.ok(x, z)) { this.x = x; this.z = z; } else if (this.ok(this.x - dz * q, this.z + dx * q)) { this.x -= dz * q; this.z += dx * q; } this.fl = 1.4; if (this.cool < 0 && Math.abs(pl.v) > 2.5) { say(this, pick(['Ui da!', 'Coi chừng!', 'Chạy xe gì vô đây!', 'Hết hồn!'])); this.cool = 6; } }
     this.fl -= dt; let go = null; if (this.fl > 0) sp = .8; else if (e.r) { this.wait -= dt; if (this.tx === null && this.wait < 0) { for (let i = 0; i < 6; i++) { const a = rnd(0, 6.28), r = rnd(.4, 1) * e.r, x = this.hx + Math.cos(a) * r, z = this.hz + Math.sin(a) * r; let g = true; for (let q = .34; q < 1.01; q += .33) if (!this.ok(this.x + (x - this.x) * q, this.z + (z - this.z) * q)) g = false; if (g) { this.tx = x; this.tz = z; break; } } if (this.tx === null) this.wait = 1; } if (this.tx !== null) go = [this.tx, this.tz, e.sp || 1]; } else if (Math.hypot(this.hx - this.x, this.hz - this.z) > .12) go = [this.hx, this.hz, 1.1];
     if (go) { const X = go[0] - this.x, Z = go[1] - this.z, d = Math.hypot(X, Z), s = go[2] * dt; if (d <= s + .02) { this.x = go[0]; this.z = go[1]; this.tx = null; this.wait = rnd(.6, 4.5) * (e.rest || 1); } else { const ex = this.x + X / d * s, ez = this.z + Z / d * s; if (e.r && !this.ok(ex, ez)) { this.tx = null; this.wait = .4; } else { this.x = ex; this.z = ez; this.yaw = Math.atan2(X, Z); sp = go[2]; } } } else if (!e.r) this.yaw = this.fy;
-    const y = kind(this.x, this.z) === 1 ? 0 : .15; this.v.pose(this.x, y, this.z, this.yaw, sp > .05 ? sp : 0, dt); const mv = sp > .05, a = this.act; this.v.life(mv ? (['cam', 'xach', 'day', 'gio'].includes(a) ? a : null) : a || (e.r && !mv && this.f > 3.4 ? 'noi' : null), t, this.f); if (!a && !mv) this.v.life(null);
+    const y = (kind(this.x, this.z) === 1 ? 0 : .15) + lift(this.x, this.z); this.v.pose(this.x, y, this.z, this.yaw, sp > .05 ? sp : 0, dt); const mv = sp > .05, a = this.act; this.v.life(mv ? (['cam', 'xach', 'day', 'gio'].includes(a) ? a : null) : a || (e.r && !mv && this.f > 3.4 ? 'noi' : null), t, this.f); if (!a && !mv) this.v.life(null);
     if (this.h.visible) this.h.rotation.x = /bong|keo|tui|com|vali|nhang/.test(e.h) ? -this.v.aR.rotation.x : 0;
     if (this.gr.visible) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); if (e.wheel) { this.gr.position.set(this.x + Math.sin(this.v.yaw) * .92, y, this.z + Math.cos(this.v.yaw) * .92); this.gr.rotation.y = this.v.yaw; const p = this.pa; if (p) { p.x = this.gr.position.x; p.z = this.gr.position.z; p.v.pose(p.x + s * .05, y, p.z + c * .05, this.v.yaw, 0, dt); p.v.life('xe', t, 1); } } else if (e.g === 'truyen') { this.gr.position.set(this.x, y, this.z); this.gr.rotation.y = this.v.yaw; } else { this.gr.position.set(this.hx, y, this.hz); this.gr.rotation.y = this.fy; } }
     this.talk -= dt; if (this.talk < 0) { this.talk = rnd(9, 22); if (e.s && D < 13) say(this, pick(e.s)); }

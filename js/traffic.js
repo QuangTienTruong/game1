@@ -1,6 +1,7 @@
 // Dòng xe không theo làn: mỗi xe tự tìm khe trống theo phương ngang, kẹt thì leo lề.
 import * as THREE from '../vendor/three.module.min.js';
 import { nodes, samples, signal, pos, kind as gk, hitAt, findNode, postsNear } from './net.js';
+import { lift, grade } from './spans.js';
 import { depot } from './city.js';
 import { BikeView, WalkView, CarView, randomRig, carGeo, baGacGeo, BRANDS, brandRider, MODELS, PEDS, POLICE } from './actors.js';
 
@@ -64,12 +65,12 @@ export class Traffic {
     const g = a.seg, h = g.half, e = pt(g, g.L, 0); let o = g.b.out.filter(s => s !== g.rev); if (!o.length) o = [g.rev];
     const D = o.map(s => { const q = pt(s, 0, 0); return [q.dx * e.dx + q.dz * e.dz, q.dx * e.rx + q.dz * e.rz]; }), w = o.map((s, i) => (D[i][0] > .5 ? 3.4 : D[i][1] > 0 ? 1.7 : 1.3) * (s.half - 3));
     let k = Math.random() * w.reduce((x, y) => x + y, 0), i = 0; while (i < w.length - 1 && (k -= w[i]) > 0) i++;
-    a.next = o[i]; const r = D[i][1]; a.turn = g.b.round ? 2 : a.next === g.rev ? -1 : r > .5 ? 1 : r < -.5 ? -1 : 0; a.pref = a.turn === 1 ? rnd(h * .62, h - .7) : a.turn < 0 ? rnd(.8, h * .42) : rnd(1, h - .8);
+    a.next = o[i]; const r = D[i][1]; a.turn = g.b.round ? 2 : a.next === g.rev ? -1 : r > .5 ? 1 : r < -.5 ? -1 : 0; a.pref = a.turn === 1 ? rnd(h * .62, h - .7) : a.turn < 0 ? rnd(.8 + g.med, h * .42) : rnd(1 + g.med, h - .8);
   }
-  range(a) { const h = a.seg.half, m = a.w + .28; return [m, h - m]; }
+  range(a) { const h = a.seg.half, m = a.w + .28; return [m + a.seg.med, h - m]; }
   place(a) { if (a.mode === 'seg') pos(a.seg, a.s, a.off, a); else along(a.path, a.s, a); }
   startTurn(a) {
-    const g = a.seg, n = a.next, h = n.half, lo = a.w + .3; let o2 = clamp(a.turn === 1 ? rnd(h * .5, h - .9) : a.turn < 0 ? rnd(h * .2, h * .7) : a.turn === 2 ? rnd(h * .3, h - .8) : a.off * h / g.half, lo, h - lo);
+    const g = a.seg, n = a.next, h = n.half, lo = a.w + .3 + n.med; let o2 = clamp(a.turn === 1 ? rnd(h * .5, h - .9) : a.turn < 0 ? rnd(h * .2, h * .7) : a.turn === 2 ? rnd(h * .3, h - .8) : a.off * h / g.half, lo, h - lo);
     for (let t = 0; t < 4; t++) { const q = pt(n, n.boxA, o2); a.path = g.b.round ? ring(g.b, a.x, a.z, a.dx, a.dz, q.x, q.z, q.dx, q.dz, clamp(6 - a.off * .5 + t, 1.8, 6)) : curve(a.x, a.z, a.dx, a.dz, q.x, q.z, q.dx, q.dz); if (!a.path.p.some(([x, z]) => gk(x, z) !== 1)) break; o2 = Math.max(lo, o2 * .72); }
     a.path.o2 = o2; a.mode = 'turn'; a.s = 0;
   }
@@ -108,7 +109,7 @@ export class Traffic {
     let gap, vmax = a.v0;
     if (seg) {
       let [lo, hi] = this.range(a); const walk = g.half + 2.9;
-      if (a.climb) { lo = g.half + 2.2; hi = g.half + 3.4; if (a.s > stopS - 2.5 || gk(a.x + dx * 3 + rx * (walk - a.off), a.z + dz * 3 + rz * (walk - a.off)) !== 3) { a.climb = false; lo = .6; hi = walk; } }
+      if (a.climb) { lo = g.half + 2.2; hi = g.half + 3.4; if (a.s > stopS - 2.5 || gk(a.x + dx * 3 + rx * (walk - a.off), a.z + dz * 3 + rz * (walk - a.off)) !== 3) { a.climb = false; lo = .6 + g.med; hi = walk; } }
       if (a.slotGo) { lo = 0; hi = 99; }
       a.think -= dt;
       if (a.think <= 0) {
@@ -136,7 +137,7 @@ export class Traffic {
       if (a.slotGo) { const r = a.slotGo.s - a.s; a.tOff = r < 9 ? a.slotGo.off : g.half - .7; vmax = clamp(r * .9, .9, 6); if (r < 9) gap = Math.max(gap, r); if (r < .12) { a.v = 0; a.off += (a.slotGo.off - a.off) * Math.min(1, dt * 5); if (Math.abs(a.off - a.slotGo.off) < .12) { this.arrive(a); return; } } }
       // giữ khoảng cách hai bên hông
       for (const n of near) if (Math.abs(n.lg) < n.len * .8 && Math.abs(n.lt) < n.wid + .06 && Math.abs(n.lt) > .02 && !a.slotGo) a.off -= Math.sign(n.lt) * dt * .45;
-      if (!a.climb && !a.slotGo && a.off < g.half) a.off = clamp(a.off, .5, g.half - .4);
+      if (!a.climb && !a.slotGo && a.off < g.half) a.off = clamp(a.off, .5 + g.med, g.half - .4);
       const rate = Math.max(crossing || a.slotGo ? .9 : 0, Math.min(1.7, a.v * .4)); a.off += clamp(a.tOff - a.off, -rate * dt, rate * dt);
     } else { gap = free(0); vmax = a.turn ? 5.4 : a.v0; a.ghost -= dt; }
     const want = Math.min(vmax, gap <= .3 ? 0 : Math.sqrt(2 * 3.2 * (gap - .3))), pv = a.v;
@@ -151,7 +152,7 @@ export class Traffic {
     const d = angd(ty, a.yaw), turn = clamp(d, -2.6 * dt, 2.6 * dt) * Math.min(1, .25 + a.v / 3); a.yaw += turn;
     a.steer += (clamp(d * 2.4, -.7, .7) - a.steer) * Math.min(1, dt * 9); a.lean += (clamp(-turn / dt * a.v * .055, -.45, .45) - a.lean) * Math.min(1, dt * 6);
     const up = a.mode === 'seg' && a.off > a.seg.half ? .15 : 0; a.y += (up - a.y) * Math.min(1, dt * 12);
-    a.view.pose(a.x, a.y, a.z, a.yaw, a.steer, a.lean, clamp((pv - a.v) / dt * .012, -.05, .07));
+    a.view.pose(a.x, a.y + lift(a.x, a.z), a.z, a.yaw, a.steer, a.lean, clamp((pv - a.v) / dt * .012, -.05, .07) - grade(a.x, a.z, a.dx, a.dz));
   }
 
   /* ---- CSGT ---- */
@@ -229,7 +230,7 @@ export class Traffic {
         }
       }
       p.dx = q.dx; p.dz = q.dz; let sx = 0; for (const c of postsNear(q.x, q.z)) if (c.r) { const X = c.x - q.x, Z = c.z - q.z, lg = X * p.dx + Z * p.dz, lt = -X * p.dz + Z * p.dx; if (lg > -c.r - .4 && lg < c.r + 1.2 && Math.abs(lt) < c.r + .35) { sx = lt > 0 ? lt - c.r - .4 : lt + c.r + .4; break; } }
-      p.sx += (sx - p.sx) * Math.min(1, dt * 3); p.x = q.x - p.dz * p.sx; p.z = q.z + p.dx * p.sx; p.v = v; p.view.pose(p.x, gk(p.x, p.z) === 1 ? 0 : .15, p.z, Math.atan2(p.dx, p.dz), v, dt);
+      p.sx += (sx - p.sx) * Math.min(1, dt * 3); p.x = q.x - p.dz * p.sx; p.z = q.z + p.dx * p.sx; p.v = v; p.view.pose(p.x, (gk(p.x, p.z) === 1 ? 0 : .15) + lift(p.x, p.z), p.z, Math.atan2(p.dx, p.dz), v, dt);
     }
     this.pedInit = [cx, cz];
   }

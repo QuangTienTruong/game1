@@ -298,7 +298,8 @@ export class WalkView {
     const k = this.k, s = Math.sin(this.t), c = Math.cos(this.t), br = Math.sin(this.t * .9) * .012 * (1 - k);
     this.tL.rotation.x = -s * .55 * k; this.tR.rotation.x = s * .55 * k; this.sL.rotation.x = Math.max(0, c) * .85 * k; this.sR.rotation.x = Math.max(0, -c) * .85 * k;
     this.aL.rotation.set(s * .5 * k, 0, -.09 - br); this.aR.rotation.set(-s * .5 * k, 0, .09 + br); if (this.pole) this.aR.rotation.x = -2.2;
-    this.body.rotation.set(.05 * k, s * .09 * k, 0); this.hip.position.y = .74 + Math.abs(c) * .035 * k + br * .6; this.hip.rotation.z = s * .03 * k;
+    if (speed > 3.4) { const r = Math.min(1, (speed - 3.4) * 2) * k; this.tL.rotation.x *= 1 + .5 * r; this.tR.rotation.x *= 1 + .5 * r; this.sL.rotation.x *= 1 + .5 * r; this.sR.rotation.x *= 1 + .5 * r; this.aL.rotation.x = s * 1.15 * r - .25; this.aR.rotation.x = -s * 1.15 * r - .25; }
+    this.body.rotation.set((speed > 3.4 ? .22 : .05) * k, s * .09 * k, 0); this.hip.position.y = .74 + Math.abs(c) * .035 * k + br * .6; this.hip.rotation.z = s * .03 * k;
     this.g.position.set(x, y, z); this.g.rotation.y = this.yaw;
   }
 }
@@ -322,6 +323,14 @@ WalkView.prototype.life = function (k, t, f = 0) {
   else if (k === 'xach') { aL.rotation.x *= .3; aR.rotation.x *= .3; }
   else if (k === 'nhay') { const u = Math.abs(w(t * 5 + f)); hip.position.y += u * .16; aL.rotation.set(-.5, 0, -.8 - u * .4); aR.rotation.set(-.5, 0, .8 + u * .4); }
   else if (k === 'ho') { const u = (t * .3 + f) % 1; aR.rotation.set(-1.9, -.7, 0); body.rotation.x = .12 + (u < .25 ? Math.abs(w(u * 38)) * .12 : 0); }
+};
+// nghỉ: 1 ngồi bệt, 2 nằm ngửa gối đầu lên tay, 3 ngồi ghế; đổi dáng từ từ, 0 là đứng dậy
+WalkView.prototype.rest = function (k, t, dt = .03) {
+  const { aL, aR, tL, tR, sL, sR, body, hip } = this; this.rs = k ? Math.min(1, (this.rk === k ? this.rs || 0 : 0) + dt * 4) : 0; this.rk = k; if (!k) { if (this.rested) { hip.rotation.x = 0; tL.rotation.z = tR.rotation.z = 0; this.rested = false; } return; } this.rested = true;
+  const e = this.rs * this.rs * (3 - 2 * this.rs), mix = (a, b) => a + (b - a) * e, br = Math.sin(t * 1.5) * .012, set = (o, x, y, z) => o.rotation.set(mix(o.rotation.x, x), mix(o.rotation.y, y), mix(o.rotation.z, z));
+  if (k === 1) { hip.position.y = mix(hip.position.y, .14 + br * .3); set(tL, -1.95, 0, -.22); set(tR, -1.62, 0, .3); set(sL, 1.5, 0, 0); set(sR, .55, 0, 0); set(body, -.1 + br, 0, 0); set(aL, -1.05, .1, .05); set(aR, .62, 0, .32); }
+  else if (k === 2) { hip.position.y = mix(hip.position.y, .15); hip.rotation.x = -1.52 * e; set(tL, -.85, 0, -.06); set(sL, 1.45, 0, 0); set(tR, .02, 0, .14); set(sR, .04, 0, 0); set(body, br * .6, 0, 0); set(aL, -2.75, .5, -.35); set(aR, -2.75, -.5, .35); }
+  else { hip.position.y = mix(hip.position.y, .5 + br * .3); set(tL, -1.5, 0, -.1); set(tR, -1.5, 0, .1); set(sL, 1.5, 0, 0); set(sR, 1.42, 0, 0); set(body, .03 + br, 0, 0); set(aL, -.62, .1, -.1); set(aR, -.62, -.1, .1); }
 };
 // dáng tương tác, đặt chồng lên dáng đi
 WalkView.prototype.at = function (x, y, z, yaw) { this.g.position.x = x; this.g.position.z = z; this.yaw = yaw; this.g.rotation.y = yaw; };
