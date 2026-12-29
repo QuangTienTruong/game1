@@ -65,7 +65,7 @@ Muốn chỉnh thì sửa bảng `FLOW` trong `js/traffic.js`.
 | F | Xuống xe, lên xe |
 | H | Bóp kèn |
 | Z hoặc lăn chuột | Phóng to, thu nhỏ |
-| M | Tắt, mở tiếng |
+| M | Đổi mức tiếng: vừa, nhỏ, tắt |
 
 Giữ chuột để chạy về phía con trỏ. Trên điện thoại có cần lái cảm ứng.
 
@@ -88,6 +88,10 @@ Giữ chuột để chạy về phía con trỏ. Trên điện thoại có cần
 - **Vũng nước** phản chiếu xe, người, cây. Xe chạy qua thì nước bắn.
 - **Mưa rào** mỗi ngày hai cơn theo đồng hồ trong game: 13:36 đến 15:36 và 3:36 đến 5:00. Đường ướt, vũng nước lan rộng, thắng dài hơn, người đi xe mặc áo mưa. Sửa giờ mưa ở `rainOf` trong `js/game.js`.
 - **Thú**: bồ câu ở công viên, quảng trường, chợ, nhà thờ, chùa bay lên khi xe tới gần hoặc nghe kèn. Chó, mèo dạo trên vỉa hè, xuống xe lại gần thì chó chạy tới mừng. Đàn cò bay ngang trời.
+
+## Âm thanh
+
+`js/audio.js` tổng hợp mọi tiếng bằng Web Audio, không dùng tệp ghi âm. Hàm `scene` trộn tiếng nền theo nơi người chơi đứng: xe gần có tiếng máy riêng và lệch trái phải, đường đông thì ù hơn, có mưa, sấm xa, gió lá, chim ban ngày, dế ban đêm, ếch sau mưa, tiếng xì xào ở chợ, nước vỗ gần sông, chuông gần nhà thờ. Tiếng nền nhỏ lại khi mở bảng hay bản đồ.
 
 ## Bản đồ
 
