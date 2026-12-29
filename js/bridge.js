@@ -4,6 +4,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { M } from './geo.js';
 import { kind, addBox, addPost, hitAt } from './net.js';
+import { lift } from './spans.js';
 
 const K = .6, AX = -769, AZ = 43, YAW = Math.atan2(.21, .978), DX = Math.sin(YAW), DZ = Math.cos(YAW);
 export const LEN = 736, MID = LEN / 2, HALF = 4.7, TOW = [MID - 135 * K, MID + 135 * K]; // hai trụ tháp
@@ -16,12 +17,14 @@ export const slope = s => (deckY(s + .5) - deckY(s - .5));
 
 /* ---------- cồn Thới Sơn ở đầu bên kia ---------- */
 export const [IX, IZ] = at(LEN + 13); // tâm vòng quay đầu
+// bến xe buýt trên cồn: mép ngoài phía tây của vòng quay đầu (hệ s dọc cầu, o ngang cầu)
+export const RING = LEN + 13, busStop = (() => { const [x, z] = at(RING, -15), [wx, wz] = at(RING, -12.6), [px, pz] = at(RING + 3.2, -12.5); return { x, z, wx, wz, px, pz, ry: Math.atan2(DZ, -DX) }; })();
 const ISLE = Array.from({ length: 26 }, (_, i) => { const a = -i / 26 * 6.283, r = 1 + .07 * Math.sin(i * 1.7) + .05 * Math.cos(i * 2.9); return [IX + 22 + Math.cos(a) * 118 * r, IZ + 30 + Math.sin(a) * 56 * r]; });
 const inIsle = (x, z, k = 1) => { let c = false; const cx = IX + 22, cz = IZ + 30; x = cx + (x - cx) / k; z = cz + (z - cz) / k; for (let i = 0, j = ISLE.length - 1; i < ISLE.length; j = i++) { const [a, b] = ISLE[i], [e, f] = ISLE[j]; if ((b > z) !== (f > z) && x < (e - a) * (z - b) / (f - b) + a) c = !c; } return c; };
 export const onIsle = (x, z) => z > 600 && inIsle(x, z);
 export const isleRoad = (x, z) => { const { s, o } = along(x, z); return Math.hypot(x - IX, z - IZ) < 11.5 || (Math.abs(o) < HALF && s < LEN + 6); };
 // chỗ đứng của người chơi: up là đang ở trên mặt cầu
-export const ground = (x, z, up) => up ? deckY(along(x, z).s) : onIsle(x, z) ? (isleRoad(x, z) ? .17 : .15) : kind(x, z) === 1 ? 0 : .15;
+export const ground = (x, z, up) => up ? deckY(along(x, z).s) : onIsle(x, z) ? (isleRoad(x, z) ? .17 : .15) : (kind(x, z) === 1 ? 0 : .15) + lift(x, z);
 export const blockedUp = (x, z, r) => Math.abs(along(x, z).o) > HALF - r;
 export const blockedIsle = (x, z, r) => !inIsle(x, z, .93) || hitAt(x, z, r);
 export function track(P) { // lên cầu, xuống cầu
@@ -42,10 +45,10 @@ export function plan(put, take, spots, labels) {
   for (let s = 14, i = 0; s < LEN - 8; s += 21, i++) deckLamps.push([s, i % 2 ? 1 : -1]);
   labels.push({ name: 'Cầu Rạch Miễu', x: at(MID)[0], z: at(MID)[1], t: 'bridge' }, { name: 'Cồn Thới Sơn', x: IX + 30, z: IZ + 22, t: 'garden' });
   // cồn: vườn dừa, nhà lá, sạp trái cây
-  const rn = (() => { let v = 91; return () => (v = v * 16807 % 2147483647) / 2147483647; })(), far = (x, z) => !isleRoad(x, z) && Math.hypot(x - IX, z - IZ) > 14 && Math.abs(along(x, z).o) > 7;
+  const rn = (() => { let v = 91; return () => (v = v * 16807 % 2147483647) / 2147483647; })(), far = (x, z) => !isleRoad(x, z) && Math.hypot(x - IX, z - IZ) > 14 && Math.abs(along(x, z).o) > 7 && Math.hypot(x - busStop.x, z - busStop.z) > 5;
   const hut = [[IX + 20, IZ + 9, .5], [IX - 19, IZ + 12, .9], [IX + 48, IZ + 20, .6]]; for (const [x, z, r] of hut) { put({ k: 'hut', x, z, ry: r }); addBox(x, z, 6.4, 5, r); }
   for (let i = 0; i < 330; i++) { const x = IX + 22 + (rn() - .5) * 236, z = IZ + 30 + (rn() - .5) * 112; if (!inIsle(x, z, .95) || !far(x, z) || hut.some(h => Math.hypot(h[0] - x, h[1] - z) < 7) || hitAt(x, z, 1.8)) continue; put({ k: 'tree', x, z, t: rn() < .72 ? 'palm' : 'round', s: .9 + rn() * .4 }); addPost(x, z, .3); }
-  for (const [a, b, n] of [[-13.5, 5, 4], [14.5, -3, 6]]) { put({ k: 'cart', x: IX + a, z: IZ + b, ry: a < 0 ? Math.PI * .5 : -.3, n }); addPost(IX + a, IZ + b, 1); } put({ k: 'fruit', x: IX + 5, z: IZ + 14.5, ry: .2 }); addPost(IX + 5, IZ + 14.5, 1.1); put({ k: 'isgn', x: IX, z: IZ }); addPost(IX, IZ, 4.6);
+  for (const [a, b, n] of [[-7.5, 13.5, 4], [14.5, -3, 6]]) { put({ k: 'cart', x: IX + a, z: IZ + b, ry: a < 0 ? 0 : -.3, n }); addPost(IX + a, IZ + b, 1); } put({ k: 'fruit', x: IX + 5, z: IZ + 14.5, ry: .2 }); addPost(IX + 5, IZ + 14.5, 1.1); put({ k: 'isgn', x: IX, z: IZ }); addPost(IX, IZ, 4.6);
   for (let i = 0; i < ISLE.length; i++) { const [a, b] = ISLE[i], [c, d] = ISLE[(i + 1) % ISLE.length]; for (let t = 0; t < 1; t += .22) if (rn() < .8 && Math.abs(along(a + (c - a) * t, b + (d - b) * t).o) > 8) put({ k: 'tree', x: a + (c - a) * t, z: b + (d - b) * t, t: 'nipa', s: 1 }); }
 }
 
@@ -83,9 +86,10 @@ export function fixed(b) {
 /* ---------- xe chạy trên cầu ---------- */
 export class Flow {
   constructor(make, n) { this.list = Array.from({ length: n }, (_, i) => { const big = i % 4 === 3, a = make(big ? 'car' : 'bike'); a.d = i % 2 ? 1 : -1; a.bs = 20 + (LEN - 40) * i / n; a.vm = (big ? 9 : 7) + Math.random() * 2.5; a.v = a.vm; a.lane = big ? 1.7 : 2.6 + Math.random() * 1.2; a.kind = big ? 'car' : 'bike'; a.id = 1e6 + i; a.w ||= .37; a.l ||= 1.02; a.w0 = a.w; a.x = a.z = 1e6; a.dx = DX; a.dz = DZ; return a; }); }
-  update(dt, P, x, z, flow) {
+  update(dt, P, x, z, flow, bus) { // bus: xe buýt đang trên cầu { s, d, v }; xe cùng chiều phía trước chạy nhanh hơn, xe sau giữ khoảng cách
     const me = along(x, z), near = me.s > -70 && me.s < LEN + 70 && Math.abs(me.o) < 90; for (const [i, a] of this.list.entries()) { const on = near && i < this.list.length * (.35 + flow * .65); a.view.g.visible = a.on = on; if (!on) { a.x = a.z = 1e6; continue; }
       let v = a.vm; const o = -a.d * a.lane; for (const c of [...this.list, P && P.up ? P : null]) { if (!c || c === a || c !== P && !c.on) continue; const q = c === P ? along(P.x, P.z) : { s: c.bs, o: -c.d * c.lane }; if (Math.abs(q.o - o) > (c === P ? a.w + .5 : 1.3) || c === P && a.wait > 1.5) continue; const g = (q.s - a.bs) * a.d; if (g > (c === P ? 1 : 0) && g < 9) v = Math.min(v, Math.max(0, (g - 3.4) * 1.6)); }
+      if (bus && bus.d === a.d) { const g = (a.bs - bus.s) * a.d; if (Math.abs(g) < 5) a.bs -= a.d * 12; else if (g > 0 && g < 30) { v = Math.max(v, bus.v + 3); a.v = Math.max(a.v, Math.min(v, bus.v + 1)); } else if (g < 0 && g > -16) v = Math.min(v, Math.max(0, (-g - 6) * 1.6)); }
       a.v += Math.max(-9 * dt, Math.min(3 * dt, v - a.v)); a.bs += a.d * a.v * dt; a.wait = a.v < .4 ? (a.wait || 0) + dt : Math.max(0, (a.wait || 0) - dt); const c = Math.max(0, Math.min(LEN, me.s)); while (a.bs - c > 125) a.bs -= 250; while (c - a.bs > 125) a.bs += 250; const hid = a.bs < 3 || a.bs > LEN - 3; a.view.g.visible = !hid; if (hid) { a.x = a.z = 1e6; continue; }
       [a.x, a.z] = at(a.bs, o); a.y = deckY(a.bs); a.dx = DX * a.d; a.dz = DZ * a.d; a.view.pose(a.x, a.y, a.z, Math.atan2(a.dx, a.dz), 0, 0, -Math.atan(slope(a.bs)) * a.d); }
   }

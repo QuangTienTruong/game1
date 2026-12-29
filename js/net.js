@@ -8,7 +8,7 @@ export const segs = [];
 for (const e of D.edges) {
   const pair = [];
   for (const rev of [false, true]) {
-    const p = rev ? [...e.p].reverse() : e.p, n = p.length, g = { id: segs.length, a: nodes[rev ? e.b : e.a], b: nodes[rev ? e.a : e.b], name: e.n, k: e.k, half: D.half[e.k], p, cum: [0], nx: [], nz: [] };
+    const p = rev ? [...e.p].reverse() : e.p, n = p.length, g = { id: segs.length, a: nodes[rev ? e.b : e.a], b: nodes[rev ? e.a : e.b], name: e.n, k: e.k, half: D.half[e.k], med: e.k === 5 && e.n === 'Hùng Vương' ? 1 : 0, p, cum: [0], nx: [], nz: [] };
     for (let i = 1; i < n; i++) g.cum.push(g.cum[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
     for (let i = 0; i < n; i++) { const a = p[Math.max(0, i - 1)], b = p[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; g.nx.push(-(b[1] - a[1]) / l); g.nz.push((b[0] - a[0]) / l); } // pháp tuyến phải
     g.L = g.cum[n - 1]; segs.push(g); pair.push(g); g.a.out.push(g);
@@ -53,7 +53,7 @@ const PX = 1.6, W = Math.ceil((BOUNDS[2] - BOUNDS[0]) * PX), H = Math.ceil((BOUN
 export function drawPolys(c, list) { for (const poly of list) { c.beginPath(); for (const r of poly) { for (let i = 0; i < r.length; i += 2) i ? c.lineTo(r[i], r[i + 1]) : c.moveTo(r[0], r[1]); c.closePath(); } c.fill('evenodd'); } }
 const kinds = (() => {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d', { willReadFrequently: true }); c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.scale(PX, PX); c.translate(-BOUNDS[0], -BOUNDS[1]);
-  c.fillStyle = '#00f'; drawPolys(c, D.water); c.fillStyle = '#0f0'; drawPolys(c, D.walk); c.fillStyle = '#0f6'; drawPolys(c, D.deck); c.fillStyle = '#f00'; drawPolys(c, D.road);
+  c.fillStyle = '#00f'; drawPolys(c, D.water); c.fillStyle = '#0f0'; drawPolys(c, D.walk); c.fillStyle = '#0f6'; drawPolys(c, D.deck); drawPolys(c, D.spand); c.fillStyle = '#f00'; drawPolys(c, D.road); drawPolys(c, D.spanr);
   const d = c.getImageData(0, 0, W, H).data, k = new Uint8Array(W * H); for (let i = 0; i < k.length; i++) { const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2]; k[i] = r > 127 ? 1 : b > 127 ? 2 : g > 100 ? 3 : 0; if (k[i] === 3 && b > 60) k[i] = 7; } return k;
 })();
 export const kind = (x, z) => kind8(x, z) & 3, deckAt = (x, z) => kind8(x, z) === 7; // 7: vỉa hè trên mặt nước
