@@ -178,7 +178,7 @@ const CARGO = {
   books(b, c) { b.rbox(0, .84, -.74, .42, .3, .32, .06, c.c); b.rbox(0, 1.13, -.74, .3, .05, .24, .015, '#fdf8ea'); b.rbox(.02, 1.18, -.74, .28, .05, .23, .015, '#2f7fb8'); },
   luggage(b, c) { b.rbox(0, .84, -.76, .5, .38, .3, .08, c.c); b.limb(-.1, 1.25, -.76, .1, 1.25, -.76, .02, .02, '#33343c'); b.limb(.3, .8, -.95, .3, 1.75, -.95, .015, .015, '#cdd2da'); b.rbox(.3, 1.5, -1.09, .02, .22, .28, .01, '#ffd24a'); },
 };
-const riders = new Map(), keep = (k, g) => { riders.set(k, g); if (riders.size > 170) riders.delete(riders.keys().next().value); };
+const riders = new Map(), keep = (k, g) => { riders.set(k, g); if (riders.size > 280) riders.delete(riders.keys().next().value); };
 const lb = (b, x1, y1, z1, x2, y2, z2, r1, r2, c, m) => b.limb(x1, y1, z1, x2, y2, z2, r1 * .8, r2 * .8, c, m); // tay chân thon
 // sọc đôi chạy dọc một đoạn tay chân, lệch ra ngoài
 function duo(b, c, x1, y1, z1, x2, y2, z2, off) { for (const d of [-.016, .016]) b.limb(x1 + off, y1, z1 + d, x2 + off * .85, y2, z2 + d, .008, .008, c); }
@@ -302,6 +302,27 @@ export class WalkView {
     this.g.position.set(x, y, z); this.g.rotation.y = this.yaw;
   }
 }
+// dáng sinh hoạt của người trong phố, đặt chồng lên dáng đi. t: thời gian riêng, f: pha riêng
+WalkView.prototype.life = function (k, t, f = 0) {
+  const { aL, aR, tL, tR, sL, sR, body, hip } = this, w = Math.sin, sit = (h, a, b, lean = .04) => { hip.position.y = h + w(t * 1.4 + f) * .004; tL.rotation.x = tR.rotation.x = a; sL.rotation.x = sR.rotation.x = b; tL.rotation.z = -.12; tR.rotation.z = .12; body.rotation.set(lean, 0, 0); aL.rotation.set(-.62, .1, -.12); aR.rotation.set(-.62, -.1, .12); };
+  if (this.sat && k !== 'ngoi' && k !== 'xom' && k !== 'ban' && k !== 'xe') { tL.rotation.z = tR.rotation.z = 0; this.sat = false; } if (!k) return;
+  if (k === 'ngoi') { sit(.47, -1.5, 1.5); this.sat = true; if (w(t * .5 + f) > .6) aR.rotation.x = -1.5 + w(t * 7) * .12; }
+  else if (k === 'xe') { sit(.56, -1.45, 1.3, -.06); this.sat = true; }
+  else if (k === 'xom' || k === 'ban') { sit(.36, -1.85, 2.0, .16); this.sat = true; const c = t * 1.1 + f, r = k === 'ban' ? Math.max(0, w(c)) : 0; aL.rotation.set(-1 - r * .5, .1, -.1); aR.rotation.set(-1 - (k === 'ban' ? Math.max(0, w(c * 2)) * .7 : 0), -.1, .15); body.rotation.x = .16 + r * .12; }
+  else if (k === 'theduc') { const p = Math.floor(t / 4.8) % 3, u = t * 2.6, a = (1 - Math.cos(u)) / 2; if (p === 0) { aL.rotation.set(0, 0, -.1 - 2.8 * a); aR.rotation.set(0, 0, .1 + 2.8 * a); hip.position.y += a * .03; } else if (p === 1) { aL.rotation.set(-1.5 - a * 1.4, 0, 0); aR.rotation.set(-1.5 - a * 1.4, 0, 0); body.rotation.x = .5 * (1 - a) - .05; } else { aL.rotation.set(0, 0, -1.55); aR.rotation.set(0, 0, 1.55); body.rotation.set(0, w(u) * .7, 0); } }
+  else if (k === 'thaicuc') { const u = t * .8 + f * .1; aL.rotation.set(-1.3 + w(u) * .5, .5 * w(u * .5), -.3 + w(u) * .3); aR.rotation.set(-1.3 - w(u) * .5, -.5 * w(u * .5), .3 + w(u) * .3); hip.position.y -= .05 + .03 * w(u); tL.rotation.x = -.35; sL.rotation.x = .5; tR.rotation.x = .15; sR.rotation.x = .35; body.rotation.y = w(u * .5) * .5; }
+  else if (k === 'vai') { const u = (t * .45 + f) % 3, b = u < 1 ? w(u * Math.PI) : 0; aL.rotation.set(-1.45, .55, .1); aR.rotation.set(-1.45, -.55, -.1); body.rotation.x = .08 + b * .75; }
+  else if (k === 'quet') { const u = w(t * 2.6 + f); aL.rotation.set(-.75, 0, .25 + u * .25); aR.rotation.set(-.95, 0, .05 + u * .3); body.rotation.set(.2, u * .3, 0); }
+  else if (k === 'vay') { aR.rotation.set(0, 0, 2.6 + w(t * 8) * .3); }
+  else if (k === 'noi') { const u = t * 1.7 + f, g = Math.max(0, w(u * .6)); aR.rotation.set(-1.1 * g + w(u * 3) * .12 * g, -.3 * g, .12); body.rotation.y = w(u * .3) * .12; }
+  else if (k === 'day') { aL.rotation.set(-1.02, .1, 0); aR.rotation.set(-1.02, -.1, 0); body.rotation.x = .12; }
+  else if (k === 'cam') { aR.rotation.set(-1.05, -.15, .1); }
+  else if (k === 'gio') { aR.rotation.set(-2.75, 0, .15); }
+  else if (k === 'xem') { aL.rotation.set(-1.15, .45, 0); aR.rotation.set(-1.25, -.4, 0); body.rotation.x = .08; }
+  else if (k === 'xach') { aL.rotation.x *= .3; aR.rotation.x *= .3; }
+  else if (k === 'nhay') { const u = Math.abs(w(t * 5 + f)); hip.position.y += u * .16; aL.rotation.set(-.5, 0, -.8 - u * .4); aR.rotation.set(-.5, 0, .8 + u * .4); }
+  else if (k === 'ho') { const u = (t * .3 + f) % 1; aR.rotation.set(-1.9, -.7, 0); body.rotation.x = .12 + (u < .25 ? Math.abs(w(u * 38)) * .12 : 0); }
+};
 // dáng tương tác, đặt chồng lên dáng đi
 WalkView.prototype.at = function (x, y, z, yaw) { this.g.position.x = x; this.g.position.z = z; this.yaw = yaw; this.g.rotation.y = yaw; };
 WalkView.prototype.act = function (k, t = 0, s = 1, b = 0) {

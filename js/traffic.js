@@ -12,16 +12,16 @@ function pickCar() { let r = Math.random() * CT; for (const [k, [w, ...cs]] of O
 let uid = 1;
 const pt = (g, s, off) => pos(g, s, off, {});
 // đường cong mềm từ (x0,z0,hướng d0) tới (x1,z1,hướng d1)
-function curve(x0, z0, d0x, d0z, x1, z1, d1x, d1z) {
+export function curve(x0, z0, d0x, d0z, x1, z1, d1x, d1z) {
   const D = Math.hypot(x1 - x0, z1 - z0), dt = d0x * d1z - d0z * d1x; let cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, p = [];
   if (Math.abs(dt) > .2) { const t = ((x1 - x0) * d1z - (z1 - z0) * d1x) / dt; if (t > 0 && t < D * 1.5) { cx = x0 + d0x * t; cz = z0 + d0z * t; } }
   const uturn = d0x * d1x + d0z * d1z < -.7; if (uturn) { cx += d0x * D * .9; cz += d0z * D * .9; }
   for (let i = 0; i <= 14; i++) { const t = i / 14, u = 1 - t; p.push([u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * z0 + 2 * u * t * cz + t * t * z1]); } return line(p);
 }
-function line(p) { const cum = [0]; for (let i = 1; i < p.length; i++) cum.push(cum[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return { p, cum, len: cum[cum.length - 1] }; }
-function along(L, s, o) { let i = 0; while (i < L.p.length - 2 && L.cum[i + 1] < s) i++; const a = L.p[i], b = L.p[i + 1], l = L.cum[i + 1] - L.cum[i] || 1, t = clamp((s - L.cum[i]) / l, 0, 1); o.x = a[0] + (b[0] - a[0]) * t; o.z = a[1] + (b[1] - a[1]) * t; o.dx = (b[0] - a[0]) / l; o.dz = (b[1] - a[1]) / l; return o; }
+export function line(p) { const cum = [0]; for (let i = 1; i < p.length; i++) cum.push(cum[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return { p, cum, len: cum[cum.length - 1] }; }
+export function along(L, s, o) { let i = 0; while (i < L.p.length - 2 && L.cum[i + 1] < s) i++; const a = L.p[i], b = L.p[i + 1], l = L.cum[i + 1] - L.cum[i] || 1, t = clamp((s - L.cum[i]) / l, 0, 1); o.x = a[0] + (b[0] - a[0]) * t; o.z = a[1] + (b[1] - a[1]) * t; o.dx = (b[0] - a[0]) / l; o.dz = (b[1] - a[1]) / l; return o; }
 // đi vòng xoay ngược chiều kim đồng hồ quanh đảo
-function ring(n, x0, z0, d0x, d0z, x1, z1, d1x, d1z, lane) {
+export function ring(n, x0, z0, d0x, d0z, x1, z1, d1x, d1z, lane) {
   const a0 = Math.atan2(z0 - n.z, x0 - n.x); let sw = a0 - Math.atan2(z1 - n.z, x1 - n.x); sw = ((sw % 6.2832) + 6.2832) % 6.2832; if (sw < .3) sw += 6.2832; const r = n.round.r + lane, m = Math.min(.55, sw * .45), A = a0 - m, B = a0 - sw + m, on = a => [n.x + Math.cos(a) * r, n.z + Math.sin(a) * r], [ex, ez] = on(A), [fx, fz] = on(B), p = [...curve(x0, z0, d0x, d0z, ex, ez, Math.sin(A), -Math.cos(A)).p], k = Math.ceil((A - B) * 6);
   for (let i = 1; i < k; i++) p.push(on(A - (A - B) * i / k)); p.push(...curve(fx, fz, Math.sin(B), -Math.cos(B), x1, z1, d1x, d1z).p); return line(p.filter((q, i) => !i || Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) > .02));
 }
@@ -49,13 +49,13 @@ export class Traffic {
     const R = this.radius;
     for (const a of this.list) if (!a.slot && Math.hypot(a.x - cx, a.z - cz) > R + 14) this.kill(a);
     this.list = this.list.filter(a => !a.dead);
-    if (!this.near || first || Math.hypot(cx - this.nx, cz - this.nz) > 8) { this.nx = cx; this.nz = cz; this.near = samples.filter(q => Math.hypot(q.x - cx, q.z - cz) < R && q.s > q.g.boxA + 2 && q.s < q.g.L - q.g.boxB - 8); this.cap = Math.min(this.max, this.near.reduce((n, q) => n + DENS[q.g.k], 0)) * .55; }
+    if (!this.near || first || Math.hypot(cx - this.nx, cz - this.nz) > 8) { this.nx = cx; this.nz = cz; this.near = samples.filter(q => Math.hypot(q.x - cx, q.z - cz) < R && q.s > q.g.boxA + 2 && q.s < q.g.L - q.g.boxB - 8); this.cap = Math.min(this.max, this.near.reduce((n, q) => n + DENS[q.g.k], 0)) * .3; }
     const lim = Math.max(1, Math.round(this.cap * this.flow)); if (this.list.length > lim * 1.08 + 1) { let n = 0; for (const a of this.list) if (n < 2 && !a.slot && !a.fine && Math.hypot(a.x - cx, a.z - cz) > R - 16) { this.kill(a); n++; } if (n) this.list = this.list.filter(a => !a.dead); }
     if (this.near.length) for (let t = 0; t < (first ? 900 : 8) && this.list.length < lim; t++) {
       const q = this.near[Math.floor(Math.random() * this.near.length)], seg = q.g; if (Math.random() * 3.8 > DENS[seg.k]) continue;
       const s = q.s + rnd(0, 6), { x, z, dx, dz } = pt(seg, s, 0), d = Math.hypot(x - cx, z - cz);
       if (d > R || (!first && d < R - 14)) continue; if (!first && (x - cx) * dx + (z - cz) * dz > 0 && Math.random() < .75) continue;
-      const r = Math.random(), kind = r < .1 && seg.k > 1 ? 'car' : r < .12 ? 'bagac' : 'bike';
+      const r = Math.random(), kind = r < .15 && seg.k > 1 ? 'car' : r < .18 ? 'bagac' : 'bike';
       if (this.list.some(o => Math.hypot(o.x - x, o.z - z) < (kind === 'bike' ? 3.2 : 6))) continue;
       this.addAt(seg, s, kind);
     }
@@ -78,7 +78,7 @@ export class Traffic {
   /* ---- bước mô phỏng ---- */
   update(dt, player, cx, cz) {
     this.time += dt; this.populate(cx, cz);
-    const all = this.list, extra = player ? [player] : []; let jam = 0, climb = 0;
+    const all = this.list, extra = player ? [player] : []; if (this.bus) extra.push(this.bus); let jam = 0, climb = 0;
     for (const n of nodes) n.jam = 0; for (const a of all) if (a.mode === 'turn' && a.stuck > .8) a.seg.b.jam++; // nút đang kẹt thì chờ sau vạch
     for (const a of all) this.step(a, dt, all, extra, player);
     for (const a of all) { if (a.v < .6) jam++; if (a.climb) climb++; }
@@ -211,7 +211,7 @@ export class Traffic {
   }
   updatePeds(dt, player, cx, cz) {
     const R = 56;
-    const act = Math.round(this.peds.length * (.18 + .55 * this.flow)); let pi = 0;
+    const act = Math.round(this.peds.length * Math.min(1, .16 + 1.1 * this.flow)); let pi = 0;
     for (const p of this.peds) {
       if (pi++ >= act) { if (p.g && Math.hypot(p.x - cx, p.z - cz) < 34) ; else { p.g = null; p.x = p.z = 1e6; p.view.g.visible = false; continue; } }
       if (!p.g || Math.hypot(p.x - cx, p.z - cz) > R + 6) { // sinh lại ở mép tầm nhìn

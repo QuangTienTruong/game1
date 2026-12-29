@@ -66,6 +66,7 @@ export const whoosh = () => puff(0, .13, 500, 1500, .05, .8);
 export const punch = (k = 1) => { tone(150, 0, .13, 'sine', .2 * k, 55); puff(0, .08, 1400, 500, .16 * k, .7); };
 export const clap = () => { puff(0, .07, 1700, 1100, .3, .8); puff(.012, .12, 1200, 900, .12, .8); };
 export const kiss = () => { tone(700, 0, .07, 'sine', .05, 1500); puff(.05, .05, 2600, 3400, .1, 2); };
+export const door = () => { puff(0, .5, 2600, 900, .14, .6); tone(880, .3, .12, 'triangle', .05); tone(1175, .44, .16, 'triangle', .05); };
 export const card = () => puff(0, .06, 2400, 1300, .12, .9);
 // 2 vừa, 1 nhỏ, 0 tắt
 export const level = () => lev;

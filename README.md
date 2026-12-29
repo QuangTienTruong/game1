@@ -65,7 +65,8 @@ Muốn chỉnh thì sửa bảng `FLOW` trong `js/traffic.js`.
 | Q | Mở, thu nhỏ khung nhiệm vụ |
 | I | Balo |
 | C | Nhân vật |
-| E | Vào tiệm khi đứng gần |
+| E | Vào tiệm, đón xe buýt khi đứng gần |
+| X | Bảng chọn điểm đến xe buýt |
 | F | Xuống xe, lên xe |
 | H | Bóp kèn |
 | T | Rủ người chơi đứng gần |
@@ -94,6 +95,13 @@ Giữ chuột để chạy về phía con trỏ. Trên điện thoại có cần
 - **Mưa rào** mỗi ngày hai cơn theo đồng hồ trong game: 13:36 đến 15:36 và 3:36 đến 5:00. Đường ướt, vũng nước lan rộng, thắng dài hơn, người đi xe mặc áo mưa. Sửa giờ mưa ở `rainOf` trong `js/game.js`.
 - **Thú**: bồ câu ở công viên, quảng trường, chợ, nhà thờ, chùa bay lên khi xe tới gần hoặc nghe kèn. Chó, mèo dạo trên vỉa hè, xuống xe lại gần thì chó chạy tới mừng. Đàn cò bay ngang trời.
 - **Lối đi ven nước**: đường sát sông, hồ, Giếng Nước và hai bên cầu có hành lang đi bộ trên trụ, kèm lan can (lớp `deck` trong `js/mapdata.js`).
+
+## Xe buýt và người trong phố
+
+![Trạm xe buýt trước chợ Mỹ Tho](docs/xe-buyt.png)
+
+- **Xe buýt** (`js/bus.js`): 25 trạm trước chợ, bệnh viện, trường học, công viên, bến xe, vòng xoay. Tới trạm, chọn nơi muốn đến, xe chạy đúng đường tới đó và chở luôn xe máy. Bấm "Tới nơi luôn" để bỏ qua chặng đường. Danh sách trạm là `TRAMS` trong `js/city.js`.
+- **Người theo từng nơi** (`js/people.js`): học trò vào lớp, ra chơi, tập thể dục, tan trường theo giờ; bác sĩ, y tá, bệnh nhân; tiểu thương và người đi chợ; người tập dưỡng sinh, khách du lịch, nhà sư, người bán vé số. Mỗi nơi là một hàm trả về danh sách vai.
 
 ## Công trình dựng theo ngoài đời
 
