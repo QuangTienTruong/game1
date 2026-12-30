@@ -1,6 +1,6 @@
 // Dòng xe không theo làn: mỗi xe tự tìm khe trống theo phương ngang, kẹt thì leo lề.
 import * as THREE from '../vendor/three.module.min.js';
-import { nodes, samples, signal, pos, kind as gk, hitAt, findNode, postsNear } from './net.js';
+import { nodes, samples, signal, pos, kind as gk, hitAt, findNode, postsNear, VH, quaRao } from './net.js';
 import { lift, grade } from './spans.js';
 import { depot } from './city.js';
 import { BikeView, WalkView, CarView, randomRig, carGeo, baGacGeo, BAGAC, artCar, OTO, BRANDS, brandRider, MODELS, PEDS, POLICE } from './actors.js';
@@ -192,7 +192,7 @@ export class Traffic {
   arrive(a) { const sl = a.slot; a.parked = true; a.slotGo = null; a.v = 0; sl.st = 'off'; sl.t = 1.1; a.view.pose(a.x, .15, a.z, a.yaw, .3, 0); }
   updateDepot(dt, cx, cz) {
     for (const sl of this.slots) {
-      const g = sl.seg, a = sl.a; sl.t -= dt; const dq = pt(g, depot.s0 + 4 + sl.i * .4, g.half + 5.7), door = [dq.x, dq.z], bx = a ? a.x + a.rx * .75 : 0, bz = a ? a.z + a.rz * .75 : 0;
+      const g = sl.seg, a = sl.a; sl.t -= dt; const dq = pt(g, depot.s0 + 4 + sl.i * .4, g.half + VH + .1), door = [dq.x, dq.z], bx = a ? a.x + a.rx * .75 : 0, bz = a ? a.z + a.rz * .75 : 0;
       const go = (x, z) => { const X = x - sl.wx, Z = z - sl.wz, D = Math.hypot(X, Z), k = Math.min(1, 1.5 * dt / (D || 1)); sl.wx += X * k; sl.wz += Z * k; if (D > .05) sl.wyaw = Math.atan2(X, Z); sl.wv.pose(sl.wx, .15, sl.wz, sl.wyaw || 0, D > .08 ? 1.5 : 0, dt); return D < .1; };
       if (sl.st === 'parked' && sl.t < 0) { sl.st = 'out'; [sl.wx, sl.wz] = door; sl.wv.set(sl.walkO); sl.wv.g.visible = true; }
       else if (sl.st === 'out') { if (go(bx, bz)) { sl.st = 'helmet'; sl.t = 1.1; } }
@@ -217,7 +217,7 @@ export class Traffic {
       if (pi++ >= act) { if (p.g && Math.hypot(p.x - cx, p.z - cz) < 34) ; else { p.g = null; p.x = p.z = 1e6; p.view.g.visible = false; continue; } }
       if (!p.g || Math.hypot(p.x - cx, p.z - cz) > R + 6) { // sinh lại ở mép tầm nhìn
         p.view.g.visible = false; if (!this.near.length) continue; const far = this.pedInit !== undefined && Math.hypot(cx - this.pedInit[0], cz - this.pedInit[1]) < 40; let ok = false;
-        for (let t = 0; t < 4 && !ok; t++) { const q = this.near[Math.floor(Math.random() * this.near.length)], o = q.g.half + 2.9 + rnd(-.7, .6), e = pt(q.g, q.s, o), d = Math.hypot(e.x - cx, e.z - cz); if (d > R || (far && d < 38) || gk(e.x, e.z) !== 3 || hitAt(e.x, e.z, .4)) continue; Object.assign(p, { g: q.g, s: q.s, d: Math.random() < .5 ? 1 : -1, o: o - q.g.half, path: null, x: e.x, z: e.z, sx: 0 }); ok = true; } if (!ok) { p.g = null; p.x = 1e6; continue; } p.view.g.visible = true;
+        for (let t = 0; t < 4 && !ok; t++) { const q = this.near[Math.floor(Math.random() * this.near.length)], o = q.g.half + rnd(2.3, VH - 1.9), e = pt(q.g, q.s, o), d = Math.hypot(e.x - cx, e.z - cz); if (d > R || (far && d < 38) || gk(e.x, e.z) !== 3 || hitAt(e.x, e.z, .4)) continue; Object.assign(p, { g: q.g, s: q.s, d: Math.random() < .5 ? 1 : -1, o: o - q.g.half, path: null, x: e.x, z: e.z, sx: 0 }); ok = true; } if (!ok) { p.g = null; p.x = 1e6; continue; } p.view.g.visible = true;
       }
       p.wait -= dt; if (Math.random() < dt * .03) p.wait = rnd(1, 4);
       if (player && Math.hypot(player.x - p.x, player.z - p.z) < 1.5 && player.v > 1 && p.wait < .3) { p.wait = 1.4; this.events('scare', p); }
@@ -225,13 +225,16 @@ export class Traffic {
       if (p.path) { p.t += v * dt; q = along(p.path, p.t, {}); if (p.t >= p.path.len) { p.g = p.ng; p.s = p.ns; p.path = null; } }
       else {
         const g = p.g; p.s += p.d * v * dt; q = pt(g, p.s, g.half + p.o); q.dx *= p.d; q.dz *= p.d;
+        if (v && !p.lui && this.chan(p.x, p.z, q.x + q.dx * .5, q.z + q.dz * .5)) { p.d *= -1; p.lui = 1.2; p.wait = rnd(.3, 1); q.dx *= -1; q.dz *= -1; } p.lui = Math.max(0, (p.lui || 0) - dt);
         if (p.d > 0 ? p.s > g.L - g.cutB - 1 : p.s < g.cutA + 1) { // tới góc phố thì rẽ theo vỉa hè
           const n = p.d > 0 ? g.b : g.a, F = n.fan, i = F.indexOf(p.d > 0 ? g.rev : g), h = p.d > 0 ? F[(i - 1 + F.length) % F.length] : F[(i + 1) % F.length].rev; p.ng = h; p.ns = p.d > 0 ? h.cutA + 1.2 : h.L - h.cutB - 1.2; const e = pt(h, p.ns, h.half + p.o); p.path = curve(q.x, q.z, q.dx, q.dz, e.x, e.z, e.dx * p.d, e.dz * p.d); p.t = 0;
+          let a = q; for (let t = .5; t < p.path.len; t += .5) { const c = along(p.path, t, {}); if (this.chan(a.x, a.z, c.x, c.z)) { p.path = null; p.d *= -1; p.lui = 1.2; p.s += p.d * .6; q.dx *= -1; q.dz *= -1; break; } a = c; } // góc này vướng lan can hay mép nước thì quay lại
         }
       }
       p.dx = q.dx; p.dz = q.dz; let sx = 0; for (const c of postsNear(q.x, q.z)) if (c.r) { const X = c.x - q.x, Z = c.z - q.z, lg = X * p.dx + Z * p.dz, lt = -X * p.dz + Z * p.dx; if (lg > -c.r - .4 && lg < c.r + 1.2 && Math.abs(lt) < c.r + .35) { sx = lt > 0 ? lt - c.r - .4 : lt + c.r + .4; break; } }
-      p.sx += (sx - p.sx) * Math.min(1, dt * 3); p.x = q.x - p.dz * p.sx; p.z = q.z + p.dx * p.sx; p.v = v; p.view.pose(p.x, (gk(p.x, p.z) === 1 ? 0 : .15) + lift(p.x, p.z), p.z, Math.atan2(p.dx, p.dz), v, dt);
+      p.sx += (sx - p.sx) * Math.min(1, dt * 3); if (p.sx && this.chan(q.x, q.z, q.x - p.dz * p.sx, q.z + p.dx * p.sx)) p.sx = 0; p.x = q.x - p.dz * p.sx; p.z = q.z + p.dx * p.sx; p.v = v; p.view.pose(p.x, (gk(p.x, p.z) === 1 ? 0 : .15) + lift(p.x, p.z), p.z, Math.atan2(p.dx, p.dz), v, dt);
     }
     this.pedInit = [cx, cz];
   }
+  chan(ax, az, bx, bz) { return gk(bx, bz) === 2 || quaRao(ax, az, bx, bz); }
 }

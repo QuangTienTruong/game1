@@ -13,7 +13,7 @@ export const CANH = [
   { n: 'Chùa Vĩnh Tràng', a: [510, -318], b: [524, -330], h: 7.4, z: 1 },
   { n: 'Chợ Mỹ Tho', a: [290, -118], b: [306, -130], h: 16.9, z: 1 },
   { n: 'Cầu Rạch Miễu', a: [-716, 322], b: [-716, 350], h: 17.9, z: 1 },
-  { n: 'Nhà thờ Chánh Tòa', a: [196, -300], b: [210, -308], h: 19.6, z: 1 },
+  { n: 'Nhà thờ Chánh Tòa', a: [203, -304], b: [217, -312], h: 19.6, z: 1 },
 ];
 export const DAI = 11; // mỗi cảnh bao nhiêu giây
 

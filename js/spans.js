@@ -1,8 +1,8 @@
 // Cầu Quay và Cầu Nguyễn Trãi: cầu vồng cao bắc dài qua rạch Bảo Định. Người, xe trên cầu lấy cao độ từ lift(x, z).
 import { M, col } from './geo.js';
-import { segs, pos, addBox } from './net.js';
+import { segs, pos, addBox, VH } from './net.js';
 
-const H = 3.1, UP = 21, DOWN = 27, EDGE = 5.35, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sm = t => (t = clamp(t, 0, 1)) * t * (3 - 2 * t);
+const H = 3.1, UP = 21, DOWN = 27, EDGE = VH - .25, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sm = t => (t = clamp(t, 0, 1)) * t * (3 - 2 * t);
 const find = (road, x, z) => segs.filter(g => g.name === road && g.L > 150).sort((a, b) => Math.hypot(a.a.x - x, a.a.z - z) - Math.hypot(b.a.x - x, b.a.z - z))[0];
 export const SPANS = [['Cầu Quay', 'Đinh Bộ Lĩnh', 323, -74, 10, 42, 1], ['Cầu Nguyễn Trãi', 'Nguyễn Văn Giác', 352, -283, 16, 48, 0]].map(([name, road, x, z, w0, w1, steel]) => {
   const g = find(road, x, z), a = g.cutA + 1, b = Math.max(a + UP + 12, w1) + DOWN, S = []; for (let s = a; s <= b; s += 2) S.push({ s, ...pos(g, s, 0, {}) });
@@ -23,7 +23,7 @@ export const inSpan = (g, s) => SPANS.some(p => g === p.g ? s > p.a && s < p.b :
 export function plan(put, take) {
   for (const p of SPANS) {
     const { g } = p, q = {}; for (let s = p.a; s < p.b - .1; s += 4) { const e = Math.min(p.b, s + 4), m = (s + e) / 2; pos(g, m, 0, q); put({ k: 'span', x: q.x, z: q.z, p, s0: s, s1: e }); const ry = Math.atan2(q.dx, q.dz); for (const o of [-1, 1]) { pos(g, m, o * (g.half + EDGE - .15), q); addBox(q.x, q.z, .5, e - s + .3, ry); if (rise(p, m) > .3) { pos(g, m, o * (g.half + EDGE + 2.4), q); take(q.x, q.z, 5, e - s + 1, ry, 1); } } }
-    for (const [s, o] of [[p.a + 5, 1], [p.b - 7, -1]]) { const c = [1, -1].map(k => pos(g, s, k * (g.half + EDGE - .9), {})).sort((u, v) => v.rx * 0 + (u.x + u.z) - (v.x + v.z))[0]; put({ k: 'spanname', x: c.x, z: c.z, n: p.name, y: rise(p, s) }); }
+    for (const [s, o] of [[p.a + 5, 1], [p.b - 7, -1]]) { const c = [1, -1].map(k => { const q = pos(g, s, k * (g.half + EDGE - .7), {}); q.ry = Math.atan2(-k * q.rx, -k * q.rz); return q; }).sort((u, v) => v.rx * 0 + (u.x + u.z) - (v.x + v.z))[0]; put({ k: 'spanname', ry: c.ry, x: c.x, z: c.z, n: p.name, y: rise(p, s) }); }
   }
 }
 function quad(b, A, B, C, D, hex, mat, n) { // tứ giác bất kỳ, n là hướng nhìn thấy
@@ -49,5 +49,5 @@ export const DRAWS = sign => ({
       if (Math.round((s - p.a) / 2) % 7 === 2) { const k = Math.round((s - p.a) / 14) % 2 ? 1 : -1, q = pos(g, s + 1, k * (E - .75), {}), y = (y0 + y1) / 2 + .17; b.push(q.x, y, q.z, Math.atan2(-q.rx * k, -q.rz * k)); b.cyl(0, 0, 0, .16, .5, '#3a4a52'); b.cyl(0, .4, 0, .075, 5, '#3a4a52', M.METAL, .8); b.limb(0, 5.35, 0, 0, 5.75, 1.5, .06, .05, '#3a4a52'); b.box(0, 5.66, 1.55, .32, .1, .8, '#3a4a52'); b.box(0, 5.6, 1.55, .24, .07, .66, '#fff0c4', M.LAMP); b.pop(); }
     }
   },
-  spanname(b, { x, z, y, n }) { b.push(x, y + .17, z, Math.PI / 4); const w = n.length * .36 + 1; for (const o of [-1, 1]) b.rbox(o * (w / 2 + .16), 0, 0, .3, 2.5, .3, .05, '#d8d1c0', M.WALL); b.rbox(0, 1.35, 0, w + .1, 1.1, .16, .04, '#17609a'); sign(b, n.toUpperCase(), 0, 1.41, .095, w, .98, '#17609a', '#ffffff', '#ffffff'); b.pop(); },
+  spanname(b, { x, z, y, n, ry }) { b.push(x, y + .17, z, ry); const w = n.length * .24 + .5; for (const o of [-1, 1]) b.rbox(o * (w / 2 + .1), 0, 0, .16, 2.1, .18, .03, '#d8d1c0', M.WALL); b.rbox(0, 1.2, 0, w + .1, .8, .12, .03, '#17609a'); sign(b, n.toUpperCase(), 0, 1.25, .07, w, .7, '#17609a', '#ffffff', '#ffffff'); b.pop(); },
 });

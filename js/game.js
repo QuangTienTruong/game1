@@ -1,7 +1,7 @@
 // Vòng lặp chính: người chơi, đơn hàng, luật giao thông, giao diện.
 import * as THREE from '../vendor/three.module.min.js';
 import { PX, View, makeMat, U, pudAt } from './render.js';
-import { BOUNDS, D, nodes, segs, pos, signal, locate, kind, onRoad, streetAt, hitAt, addPost, drawPolys } from './net.js';
+import { BOUNDS, D, nodes, segs, pos, signal, locate, kind, onRoad, streetAt, hitAt, quaRao, addPost, drawPolys } from './net.js';
 import * as BR from './bridge.js';
 import { Tour, GATE, FARE as VE } from './thuyen.js';
 import { TET, Lan, Phao, LAN } from './tet.js';
@@ -292,7 +292,7 @@ function busBar() {
 function skipBus() { if (tour.busy) { if (tour.st === 'cho') { tour.sail(); return; } const f = $('fade'); f.classList.add('on'); setTimeout(() => { tour.skip(); setTimeout(() => f.classList.remove('on'), 350); }, 320); return; } if (bus.want) { bus.want = null; busBar(); if (pin && pin.t === 'tram') { pin = null; way = null; P.way.count = 0; } return; } if (bus.st !== 'chay') return; const f = $('fade'); f.classList.add('on'); setTimeout(() => { bus.skip(); if (bus.riding) { P.x = bus.x; P.z = bus.z; } setTimeout(() => f.classList.remove('on'), 350); }, 320); }
 
 /* ---------- lái xe ---------- */
-function blocked(x, z, r) { if (P.up && BR.along(x, z).s > .4 && BR.along(x, z).s < BR.LEN - .4) return BR.blockedUp(x, z, r); if (z > 600) return BR.blockedIsle(x, z, r); return x < BOUNDS[0] + 3 || x > BOUNDS[2] - 3 || z < BOUNDS[1] + 3 || z > BOUNDS[3] - 3 || kind(x, z) === 2 || hitAt(x, z, r); }
+function blocked(x, z, r) { if (P.up && BR.along(x, z).s > .4 && BR.along(x, z).s < BR.LEN - .4) return BR.blockedUp(x, z, r); if (z > 600) return BR.blockedIsle(x, z, r); return x < BOUNDS[0] + 3 || x > BOUNDS[2] - 3 || z < BOUNDS[1] + 3 || z > BOUNDS[3] - 3 || kind(x, z) === 2 || hitAt(x, z, r) || Math.abs(x - P.x) + Math.abs(z - P.z) < 6 && quaRao(P.x, P.z, x + (x - P.x) * .01, z + (z - P.z) * .01); }
 const wall = { on: false, x: 0, z: 0 }; // mặt vật cản vừa chạm, hướng ra ngoài
 function normal(x, z, r) {
   const o = P.up || z > 600 ? null : hitAt(x, z, r); let nx = 0, nz = 0;
