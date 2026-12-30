@@ -1,6 +1,7 @@
 // Quần áo, phụ kiện, làm đẹp, balo và hồ sơ nhân vật. Chỉ có dữ liệu và phép tính, không đụng tới màn hình,
 // nên sau này máy chủ nhiều người chơi có thể dùng lại nguyên tệp này để kiểm tra giao dịch.
 
+import { fixCa } from './ca.js';
 export const SLOTS = [['top', 'Áo'], ['pants', 'Quần'], ['shoes', 'Giày'], ['hat', 'Nón'], ['helmet', 'Nón bảo hiểm'], ['bag', 'Balo'], ['phone', 'Điện thoại'], ['eyes', 'Kính'], ['face', 'Khẩu trang'], ['neck', 'Cổ'], ['hands', 'Tay']];
 export const SLOT = { ...Object.fromEntries(SLOTS), tet: 'Đồ Tết' };
 // hai nhãn thể thao hư cấu: Hai Sọc (sọc dọc tay áo, ống quần) và Sóng (dấu lượn sóng)
@@ -63,7 +64,7 @@ export const ITEMS = Object.fromEntries(LIST.map(i => [i.id, i]));
 export const SHOPS = {
   quanao: { name: 'Quần áo', slots: ['tet', 'top', 'pants', 'shoes', 'hat'] },
   phukien: { name: 'Phụ kiện', slots: ['bag', 'phone', 'shoes', 'helmet', 'hat', 'eyes', 'face', 'neck', 'hands'] },
-  lamdep: { name: 'Làm đẹp' },
+  lamdep: { name: 'Làm đẹp' }, cauca: { name: 'Tiệm câu', slots: ['can'] }, vuaca: { name: 'Vựa cá', slots: ['ca'] },
 };
 export const stock = slot => LIST.filter(i => slot === 'tet' ? i.id.startsWith('tet-') : i.slot === slot);
 
@@ -82,6 +83,7 @@ export const salonCost = (a, b) => SALON.reduce((s, g) => s + ((a[g.k] || '') !=
 /* ---------- balo và hồ sơ ---------- */
 export const POCKET = 6, MAXPT = 12;
 export function fixGear(p) { // bổ sung dữ liệu mới cho bản lưu cũ, bỏ món không còn bán
+  fixCa(p);
   p.inv = (Array.isArray(p.inv) ? p.inv : []).filter(x => x && ITEMS[x.id]); p.eq = p.eq && typeof p.eq === 'object' ? p.eq : {}; for (const k in p.eq) if (!p.eq[k] || !ITEMS[p.eq[k].id]) delete p.eq[k];
   p.body = p.body && typeof p.body === 'object' ? p.body : {}; p.rec = Array.isArray(p.rec) ? p.rec : []; for (const k of ['xp', 'km', 'earned', 'fined', 'late']) p[k] = +p[k] || 0; p.day = p.day || 1; p.pt = Number.isFinite(p.pt) ? p.pt : MAXPT; p.nick = String(p.nick || '').slice(0, 16);
   if (!(p.gift >= 2)) { p.gift = 2; p.money = Math.max(0, +p.money || 0) + 1e7; } return p; // vốn mua sắm ban đầu; bản lưu cũ cũng được tặng một lần
