@@ -256,7 +256,7 @@ export class View {
     const [px, py] = this.project(U.uPP.value.x, U.uPP.value.y + .8, U.uPP.value.z);
     U.uPS.value.set(px / this.scale, this.h - py / this.scale);
     // người và xe luôn đứng đúng ô điểm ảnh, nên hình không rung hay đổi nét khi di chuyển
-    for (const g of this.scene.children) if (g.userData.spr && g.visible) { const p = g.position, u = p.dot(RIGHT) / s, v = p.dot(UPV) / s; p.addScaledVector(RIGHT, (Math.round(u) - u) * s).addScaledVector(UPV, (Math.round(v) - v) * s); g.updateMatrixWorld(); g.userData.draw?.(); }
+    for (const g of this.scene.children) if (g.userData.spr && g.visible) { const p = g.position, u = p.dot(RIGHT) / s, v = p.dot(UPV) / s; p.addScaledVector(RIGHT, (Math.round(u) - u) * s).addScaledVector(UPV, (Math.round(v) - v) * s); g.updateMatrixWorld(); if (g.userData.draw) { const e = 3.4, X = p.dot(RIGHT) - a, Y = p.dot(UPV) - b; if (Math.abs(X) < hw + e && Math.abs(Y) < hh + e || !g.userData.ve) { g.userData.ve = 1; g.userData.draw(); } } }
     this.r.setRenderTarget(this.rt); this.r.render(this.scene, cam); this.r.setRenderTarget(null); this.r.render(this.pscene, this.pcam);
   }
 }

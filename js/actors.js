@@ -110,7 +110,7 @@ const v3 = (x, y, z) => new THREE.Vector3(x, y, z), Q = new THREE.Vector3(), Z1 
 // ngồi trên xe: hông trên yên, tay với tới tay lái, chân đặt lên sàn hoặc gác chân
 function ride(fig, G, y, z, lean, hand, foot, side = .17) {
   const M4 = G.matrixWorld, w = (x, a, b) => v3(x, a, b).applyMatrix4(M4), d = (x, a, b) => v3(x, a, b).transformDirection(M4), f = d(0, 0, 1); fig.k = 1; fig.face(f.x, f.z);
-  const A = [-1, 1].map(s => ({ to: w(s * hand[0], hand[1], hand[2]), pole: d(s * .8, -1, -.35) })), F = [-1, 1].map(s => ({ to: w(s * foot[0], foot[1], foot[2]), pole: d(s * .35, .6, 1) })); fig.solve(w(0, y, z), d(0, Math.cos(lean), Math.sin(lean)), A, F, { side: d(1, 0, 0) });
+  const A = [-1, 1].map(s => ({ to: w(s * hand[0], hand[1], hand[2]), pole: d(s * .8, -1, -.35) })), F = [-1, 1].map(s => ({ to: w(s * foot[0], foot[1], foot[2]), pole: d(s * .35, .6, 1) })); fig.solve(w(0, y, z), d(0, Math.cos(lean), Math.sin(lean)), A, F, d(1, 0, 0), d(1, 0, 0), true);
 }
 export class BikeView {
   constructor(scene, mat, rig) {
@@ -155,18 +155,22 @@ export class WalkView {
     this.tL.position.set(-.082, .02, 0); this.tR.position.set(.082, .02, 0); this.sL.position.y = this.sR.position.y = -.33; this.set(o); footShadow(this.g, .8, .7); scene.add(this.g); this.t = Math.random() * 6; this.k = 0; this.yaw = null;
   }
   set(o) { this.pole = o.pole; const { phone, wide, carry, wand, pole, ...q } = o; this.fig.set(q); for (const [h, s] of [[this.hL, -1], [this.hR, 1]]) { const g = heldGeo(o, s); h.visible = !!g; if (g) h.geometry = g; } this.ganh.visible = !!pole; if (pole) this.ganh.geometry = poleGeo(); const w = o.fem ? .155 : .178; this.aL.position.set(-w, .5, 0); this.aR.position.set(w, .5, 0); }
+  // t đếm theo vòng bước chân (một vòng 2π): đi càng nhanh thì đổi khung càng mau, nên chân không trượt trên đường
   pose(x, y, z, yaw, speed, dt) {
-    this.t += dt * (speed > .05 ? 2.6 + speed * 3 : 1.6); this.k += ((speed > .05 ? Math.min(1, .55 + speed * .25) : 0) - this.k) * Math.min(1, dt * 9); if (this.yaw === null) this.yaw = yaw; let d = Math.atan2(Math.sin(yaw - this.yaw), Math.cos(yaw - this.yaw)); this.yaw += d * Math.min(1, dt * 10);
-    const k = this.k, s = Math.sin(this.t), c = Math.cos(this.t), br = Math.sin(this.t * .9) * .012 * (1 - k);
-    this.tL.rotation.x = -s * .55 * k; this.tR.rotation.x = s * .55 * k; this.sL.rotation.x = Math.max(0, c) * .85 * k; this.sR.rotation.x = Math.max(0, -c) * .85 * k;
-    this.aL.rotation.set(s * .5 * k, 0, -.09 - br); this.aR.rotation.set(-s * .5 * k, 0, .09 + br); this.fL.rotation.x = -.34 - Math.max(0, -s) * .5 * k; this.fR.rotation.x = -.34 - Math.max(0, s) * .5 * k; if (this.pole) { this.aR.rotation.x = -1.7; this.fR.rotation.x = -1; }
-    if (speed > 3.4) { const r = Math.min(1, (speed - 3.4) * 2) * k; this.tL.rotation.x *= 1 + .5 * r; this.tR.rotation.x *= 1 + .5 * r; this.sL.rotation.x *= 1 + .5 * r; this.sR.rotation.x *= 1 + .5 * r; this.aL.rotation.x = s * 1.15 * r - .25; this.aR.rotation.x = -s * 1.15 * r - .25; this.fL.rotation.x = this.fR.rotation.x = -.34 - 1.15 * r; }
-    this.body.rotation.set((speed > 3.4 ? .22 : .05) * k, s * .09 * k, 0); this.hip.position.y = .74 + Math.abs(c) * .035 * k + br * .6; this.hip.rotation.z = s * .03 * k;
-    this.g.position.set(x, y, z); this.g.rotation.y = snap(this.yaw);
+    const mv = speed > .05, run = speed > 3.4, sm = Math.min(1.12, .72 + speed * .18), len = run ? 2.7 : 1.32 * sm; this.t += dt * (mv ? speed / len * Math.PI * 2 : 1.6); this.k += ((mv ? 1 : 0) - this.k) * Math.min(1, dt * 14); if (this.yaw === null) this.yaw = yaw; let d = Math.atan2(Math.sin(yaw - this.yaw), Math.cos(yaw - this.yaw)); this.yaw += d * Math.min(1, dt * 14);
+    const q = Math.PI / 4, e = Math.atan2(Math.sin(this.yaw - (this.y8 ?? 99)), Math.cos(this.yaw - (this.y8 ?? 99))); if (this.y8 === undefined || Math.abs(e) > q * .6) this.y8 = Math.round(this.yaw / q) * q;
+    const k = this.k > .5 ? 1 : 0, B = run ? CHAY : DI, i = Math.floor(this.t / Math.PI * 4) & 7, j = (i + 4) & 7, a = k * (run ? 1 : sm), br = !k && Math.sin(this.t * .9) > .2 ? .022 : 0, R = Math.PI / 180;
+    this.tL.rotation.x = -B.h[i] * a * R; this.tR.rotation.x = -B.h[j] * a * R; this.sL.rotation.x = B.g[i] * k * R; this.sR.rotation.x = B.g[j] * k * R;
+    this.aL.rotation.set(-B.v[j] * a * R, 0, -.1); this.aR.rotation.set(-B.v[i] * a * R, 0, .1); this.fL.rotation.x = k ? -B.k[j] * R : -.16; this.fR.rotation.x = k ? -B.k[i] * R : -.16; if (this.pole) { this.aR.rotation.x = -1.7; this.fR.rotation.x = -1; }
+    this.body.rotation.set((run ? .24 : .05) * k, (i < 4 ? 1 : -1) * (i % 4 === 0 || i % 4 === 1 ? .12 : 0) * k, 0); this.hip.position.y = .74 + B.y[i] * k + br; this.hip.rotation.z = 0;
+    this.g.position.set(x, y, z); this.g.rotation.y = this.y8;
   }
 }
+// bảng khung hình, mỗi vòng 8 khung: chạm gót, dồn lực, trụ thẳng, vượt, đẩy mũi chân, nhấc, co gối, vươn. h: đùi ra trước, g: gập gối, v: vung tay, k: gập khuỷu, y: nhún
+const DI = { h: [27, 21, 6, -10, -24, -15, 14, 30], g: [4, 17, 8, 5, 14, 50, 60, 26], v: [28, 22, 8, -10, -24, -20, -4, 16], k: [30, 26, 18, 12, 10, 12, 18, 26], y: [-.03, -.045, .015, .01, -.03, -.045, .015, .01] };
+const CHAY = { h: [36, 20, -8, -34, -30, 2, 38, 48], g: [18, 40, 30, 16, 62, 104, 96, 48], v: [48, 34, 4, -34, -46, -30, 4, 36], k: [96, 92, 84, 74, 72, 78, 88, 96], y: [-.01, -.07, -.03, .06, -.01, -.07, -.03, .06] };
 // dáng sinh hoạt của người trong phố, đặt chồng lên dáng đi. t: thời gian riêng, f: pha riêng
-WalkView.prototype.life = function (k, t, f = 0) {
+WalkView.prototype.life = function (k, t, f = 0) { t = Math.floor(t * 9) / 9; // đổi dáng theo khung, 9 khung mỗi giây
   const { aL, aR, tL, tR, sL, sR, body, hip } = this, w = Math.sin, sit = (h, a, b, lean = .04) => { hip.position.y = h * SEAT + w(t * 1.4 + f) * .004; tL.rotation.x = tR.rotation.x = a; sL.rotation.x = sR.rotation.x = b; tL.rotation.z = -.12; tR.rotation.z = .12; body.rotation.set(lean, 0, 0); aL.rotation.set(-.62, .1, -.12); aR.rotation.set(-.62, -.1, .12); };
   if (this.sat && k !== 'ngoi' && k !== 'xom' && k !== 'ban' && k !== 'xe') { tL.rotation.z = tR.rotation.z = 0; this.sat = false; } if (!k) return;
   if (k === 'ngoi') { sit(.47, -1.5, 1.5); this.sat = true; if (w(t * .5 + f) > .6) aR.rotation.x = -1.5 + w(t * 7) * .12; }
@@ -196,7 +200,7 @@ WalkView.prototype.rest = function (k, t, dt = .03) {
 };
 // dáng tương tác, đặt chồng lên dáng đi
 WalkView.prototype.at = function (x, y, z, yaw) { this.g.position.x = x; this.g.position.z = z; this.yaw = yaw; this.g.rotation.y = yaw; };
-WalkView.prototype.act = function (k, t = 0, s = 1, b = 0) {
+WalkView.prototype.act = function (k, t = 0, s = 1, b = 0) { t = Math.floor(t * 14) / 14;
   const { aL, aR, body, hip } = this, up = Math.min(1, t * 3.2), sm = v => v * v * (3 - 2 * v); if (!k) { if (this.acted) { this.fL.rotation.set(0, 0, 0); this.fR.rotation.set(0, 0, 0); hip.rotation.set(0, 0, 0); body.position.set(0, 0, 0); this.acted = false; } return; } this.acted = true; for (const f of [this.fL, this.fR]) f.rotation.y = f.rotation.z = 0; hip.rotation.set(0, 0, 0); body.position.set(0, 0, 0);
   if (k === 'tay') { const sw = Math.sin(this.t) * .22 * this.k; (s > 0 ? aR : aL).rotation.set(sw - .1, 0, (s > 0 ? 1 : -1) * .42); }
   else if (k === 'om') { const e = sm(up), w = Math.sin(t * 1.7) * .05; aL.rotation.set(-.85 * e, .15 * e, -.05 * e); aR.rotation.set(-.6 * e, -.15 * e, .05 * e); this.fL.rotation.set(-.95 * e, 0, 0); this.fR.rotation.set(-.95 * e, 0, 0); body.rotation.set(.1 * e, 0, w); hip.position.y -= .01 * e; }

@@ -45,7 +45,7 @@ Người xem phải đăng nhập và được chủ trang chia sẻ. Chạy t�
 
 ![Tour sông Tiền](docs/tour-song-tien.png)
 
-Tới quầy vé cạnh bến du thuyền, bấm E để mua vé 60.000đ. Tàu chạy một vòng khoảng 3 phút dọc bờ kè, dưới cầu Rạch Miễu rồi về bến, tài công giới thiệu cảnh hai bên. Trên tàu đi lại, ngồi, nằm được. Bạn bè tới bến lúc tàu còn đợi thì lên chung một chuyến. Mã nằm ở `js/thuyen.js`.
+Tới quầy vé cạnh bến du thuyền, bấm E để mua vé 60.000đ. Du thuyền trắng ba tầng chạy một vòng khoảng 3 phút dọc bờ kè, dưới cầu Rạch Miễu rồi về bến, tài công giới thiệu cảnh hai bên. Trên tàu đi lại, ngồi, nằm được. Bạn bè tới bến lúc tàu còn đợi thì lên chung một chuyến. Mã nằm ở `js/thuyen.js`.
 
 ## Tết
 
@@ -109,6 +109,9 @@ Giữ chuột để chạy về phía con trỏ. Trên điện thoại có cần
 - Gạch đồng tâm, nhựa đường, vỏ cây, tường vôi là hoa văn pixel lặp lại, mặt đường và tường sạch, kính phản chiếu trời mây, tối thì sáng đèn từng ô.
 - Nhà phố có sáu kiểu mặt tiền hiện đại, cao ốc, quán cà phê, trung tâm thương mại nằm ở `js/modern.js`. Gian hàng sau vách kính vẽ bằng canvas (`store`).
 - Bóng đổ mềm bán trong suốt, cùng một hướng nắng, có thêm bóng mờ sát chân người và xe.
+
+- **Nhân vật** (`js/nguoi.js`): mỗi dáng được chấm thành khung hình 64 ô, một ô bằng hai điểm của cảnh. Có tám hướng nhìn, ba bậc màu, viền đậm. Dáng đi và chạy theo bảng 8 khung `DI`, `CHAY` trong `js/actors.js`. Tóc, mặt, nón chấm riêng cho từng góc trong hàm `head`.
+- **Du thuyền** (`js/anh.js`, tấm hình `js/hinh/tau.png`): hình vẽ sẵn hai góc, dựng nổi để xoay theo hướng tàu chạy.
 
 ## Thành phố sống động
 
@@ -178,6 +181,6 @@ python tools/dung_ban_do.py /tmp/ov js/mapdata.js
 
 ## Hình người và xe
 
-`js/hinh/xe.png` và `js/hinh/nguoi.png` được cắt từ bộ hình của chủ dự án: bảy xe máy, hai xe hơi, dáng người, tóc, nón, quần áo, giày. Chữ và logo trên xe đã được xóa. `js/xe2d.js`, `js/nguoi2d.js` ghi vị trí từng món trong hình.
+`js/hinh/xe.png` và `js/hinh/tau.png` được cắt từ bộ hình của chủ dự án: bảy xe máy, hai xe hơi, hai du thuyền. Chữ và logo trên xe đã được xóa. `js/xe2d.js`, `js/nguoi2d.js` ghi vị trí từng món trong hình.
 
-`js/anh.js` dựng hình xe thành khối nổi để xoay được mọi hướng, `js/nguoi.js` ghép trang phục thành từng khúc tay chân rồi đặt theo xương. Độ trong suốt của điểm ảnh cho biết phần nào đổi màu được: sơn xe, da, tóc, vải chính, vải phụ. Muốn thêm món đồ mới thì thêm hình vào `nguoi.png`, khai vị trí trong `nguoi2d.js` và nối trong hàm `dress` của `js/nguoi.js`.
+`js/anh.js` dựng hình xe thành khối nổi để xoay được mọi hướng, `js/nguoi.js` chấm nhân vật và trang phục thành khung hình pixel theo bộ xương. Độ trong suốt của điểm ảnh cho biết phần nào đổi màu được: sơn xe, da, tóc, vải chính, vải phụ. Muốn thêm món đồ mới thì thêm hình vào `nguoi.png`, khai vị trí trong `nguoi2d.js` và nối trong hàm `dress` của `js/nguoi.js`.
