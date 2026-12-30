@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { Builder } from './geo.js';
 import { footShadow } from './actors.js';
-import { kind, hitAt, pos, segs } from './net.js';
+import { kind, hitAt, pos, segs, VH, quaRao } from './net.js';
 import { lift } from './spans.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], cache = new Map(), INK = '#17161b';
@@ -37,8 +37,8 @@ function beast(cat, c, p) {
 }
 class Pet { // chó hoặc mèo dạo quanh một góc vỉa hè
   constructor(scene, mat, cat, i) { this.cat = cat; this.c = (cat ? CATS : DOGS)[i % 4]; this.m = new THREE.Mesh(beast(cat, this.c, 'stand'), mat); this.m.castShadow = this.m.receiveShadow = true; this.g = new THREE.Group(); this.g.add(this.m); footShadow(this.g, .6, 1); this.g.scale.setScalar(1.05); scene.add(this.g); this.x = this.z = 1e6; this.st = 'sit'; this.t = 1; this.yaw = 0; this.sh = 0; this.k = 0; this.g.visible = false; }
-  ok(x, z) { return kind(x, z) === 3 && !hitAt(x, z, .3); }
-  place(cx, cz, first) { for (let t = 0; t < 14; t++) { const g = pick(segs); let s, q; const near = segs.filter(e => Math.hypot(e.a.x - cx, e.a.z - cz) < 80 || Math.hypot(e.b.x - cx, e.b.z - cz) < 80), e = near.length ? pick(near) : g; s = rnd(e.cutA + 2, Math.max(e.cutA + 3, e.L - e.cutB - 2)); q = pos(e, s, e.half + rnd(3.2, 4.9), {}); const d = Math.hypot(q.x - cx, q.z - cz); if (d > 46 || (!first && d < 26) || !this.ok(q.x, q.z)) continue; this.x = this.hx = q.x; this.z = this.hz = q.z; this.g.visible = true; this.st = pick(['sit', 'lie', 'stand']); this.t = rnd(2, 6); this.yaw = Math.PI / 4 + rnd(-1, 1); return true; } this.g.visible = false; this.x = 1e6; return false; }
+  ok(x, z) { return kind(x, z) === 3 && !hitAt(x, z, .3) && !(this.g.visible && quaRao(this.x, this.z, x, z)); }
+  place(cx, cz, first) { for (let t = 0; t < 14; t++) { const g = pick(segs); let s, q; const near = segs.filter(e => Math.hypot(e.a.x - cx, e.a.z - cz) < 80 || Math.hypot(e.b.x - cx, e.b.z - cz) < 80), e = near.length ? pick(near) : g; s = rnd(e.cutA + 2, Math.max(e.cutA + 3, e.L - e.cutB - 2)); q = pos(e, s, e.half + rnd(3.2, VH - .8), {}); const d = Math.hypot(q.x - cx, q.z - cz); if (d > 46 || (!first && d < 26) || !this.ok(q.x, q.z)) continue; this.x = this.hx = q.x; this.z = this.hz = q.z; this.g.visible = true; this.st = pick(['sit', 'lie', 'stand']); this.t = rnd(2, 6); this.yaw = Math.PI / 4 + rnd(-1, 1); return true; } this.g.visible = false; this.x = 1e6; return false; }
   go(x, z, v) { this.st = 'go'; this.tx = x; this.tz = z; this.v = v; this.t = 6; }
   flee(px, pz) { const a = Math.atan2(this.x - px, this.z - pz); for (let i = 0; i < 9; i++) { const b = a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .4, x = this.x + Math.sin(b) * 5, z = this.z + Math.cos(b) * 5; if (this.ok(x, z) && this.ok((x + this.x) / 2, (z + this.z) / 2)) { this.go(x, z, this.cat ? 5.5 : 4.6); return; } } }
   update(dt, pl, say) {

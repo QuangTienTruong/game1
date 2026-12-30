@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { Builder, M } from './geo.js';
 import { WalkView, CAO } from './actors.js';
-import { kind, hitAt } from './net.js';
+import { kind, hitAt, quaRao } from './net.js';
 import { lift } from './spans.js';
 import { places } from './city.js';
 
@@ -110,7 +110,7 @@ class Actor {
     const [o, , , deg, act, e] = ro; this.site = site; this.v.set(o); this.v.yaw = null; this.x = this.hx = x; this.z = this.hz = z; this.fy = site.p.ry + deg * Math.PI / 180; this.yaw = this.fy; this.act = act; this.e = e; this.f = e.f ?? rnd(0, 6); this.k = e.k || 1; this.g.scale.set(1.1 * this.k, CAO * this.k, 1.1 * this.k); this.g.visible = true; this.wait = rnd(0, 2); this.tx = null; this.T = 0; this.talk = rnd(2, 14); this.v.k = 0;
     this.h.visible = !!e.h; if (e.h) { this.h.geometry = prop(e.h); this.h.position.y = -.27; } const gp = e.wheel ? 'xelan' : e.g; this.gr.visible = !!gp; if (gp) this.gr.geometry = prop(gp); this.gr.scale.setScalar(gp === 'xelan' ? 1.15 : 1.05); this.fl = 0; if (pa) { this.pa = pa; pa.site = site; pa.v.set(e.wheel); pa.g.visible = true; pa.g.scale.set(1.1, CAO, 1.1); pa.v.yaw = null; pa.h.visible = pa.gr.visible = false; pa.sitter = this; }
   }
-  ok(x, z) { const k = kind(x, z); return k !== 1 && k !== 2 && !hitAt(x, z, .3); }
+  ok(x, z) { const k = kind(x, z); return k !== 1 && k !== 2 && !hitAt(x, z, .3) && !quaRao(this.x, this.z, x, z); }
   update(dt, t, pl, say) {
     const e = this.e; this.T += dt; let sp = 0; const dx = pl ? this.x - pl.x : 99, dz = pl ? this.z - pl.z : 99, D = Math.hypot(dx, dz); this.cool = (this.cool || 0) - dt;
     if (pl && D < (pl.isBus ? 2.6 : 1.25) && Math.abs(pl.v) > .8) { const q = 3.4 * dt / (D || 1), x = this.x + dx * q, z = this.z + dz * q; if (this.ok(x, z)) { this.x = x; this.z = z; } else if (this.ok(this.x - dz * q, this.z + dx * q)) { this.x -= dz * q; this.z += dx * q; } this.fl = 1.4; if (this.cool < 0 && Math.abs(pl.v) > 2.5) { say(this, pick(['Ui da!', 'Coi chừng!', 'Chạy xe gì vô đây!', 'Hết hồn!'])); this.cool = 6; } }
@@ -125,7 +125,7 @@ class Actor {
 export class People {
   constructor(scene, mat, say, few) { this.say = say; this.pool = Array.from({ length: few ? 24 : 44 }, () => new Actor(scene, mat)); this.on = new Map(); this.q = []; this.t = 0; this.scan = 0; this.R = few ? 34 : 42; }
   get shown() { return this.pool.filter(a => a.site && !a.sitter); }
-  spot(p, u, v) { const c = Math.cos(p.ry), s = Math.sin(p.ry); for (let i = 0; i < 10; i++) { const r = i * .28, a = i * 2.4, x = p.x + (u + Math.cos(a) * r) * c + (v + Math.sin(a) * r) * s, z = p.z - (u + Math.cos(a) * r) * s + (v + Math.sin(a) * r) * c, k = kind(x, z); if (k !== 1 && k !== 2 && (p.t === 'tram' || !hitAt(x, z, .22))) return [x, z]; } return null; }
+  spot(p, u, v) { const c = Math.cos(p.ry), s = Math.sin(p.ry); for (let i = 0; i < 10; i++) { const r = i * .28, a = i * 2.4, x = p.x + (u + Math.cos(a) * r) * c + (v + Math.sin(a) * r) * s, z = p.z - (u + Math.cos(a) * r) * s + (v + Math.sin(a) * r) * c, k = kind(x, z); if (k !== 1 && k !== 2 && (p.t === 'tram' || !hitAt(x, z, .22)) && !quaRao(p.x, p.z, x, z)) return [x, z]; } return null; }
   drop(s) { for (const a of this.pool) if (a.site === s && !a.sitter) a.free(); this.q = this.q.filter(j => j.s !== s); this.on.delete(s.p); }
   update(dt, h, cx, cz, pl, first) {
     this.t += dt; this.scan -= dt;

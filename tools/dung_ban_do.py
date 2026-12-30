@@ -138,7 +138,8 @@ for a, b, p in E:
     vote.pop('', None); name = vote.most_common(1)[0][0] if vote else '#'; name = 'Đường nội ô' if name == '#' else name; k = cl.most_common(1)[0][0]
     if name == 'Hùng Vương': k = 5
     EDGES.append(dict(a=nid(a, q[0]), b=nid(b, q[-1]), n=name, k=k, p=[[round(x * S, 1), round(y * S, 1)] for x, y in q]))
-HALF = {5: 10.4, 4: 7.2, 3: 6.2, 2: 5.2, 1: 4.6}
+HALF = {5: 12.4, 4: 9, 3: 8, 2: 6.7, 1: 5.8}
+VH = 7.2 # bề rộng vỉa hè
 RB = [(-2151, -3246, 'Vòng xoay Trung Lương', 11), (675, -2778, 'Vòng xoay Quảng trường', 11), (226, -843, 'Vòng xoay Nam Kỳ Khởi Nghĩa', 6.5)]
 rnd = []
 for x, y, n, r in RB:
@@ -149,7 +150,7 @@ road = [LineString(e['p']).buffer(HALF[e['k']], cap_style=2) for e in EDGES]
 inc = collections.defaultdict(list)
 for e in EDGES: inc[e['a']].append(HALF[e['k']]); inc[e['b']].append(HALF[e['k']])
 road += [Point(NODES[i]).buffer(max(v) * 1.02) for i, v in inc.items()]
-road += [Point(NODES[r['node']]).buffer(r['r'] + 10.5) for r in rnd]
+road += [Point(NODES[r['node']]).buffer(r['r'] + 12) for r in rnd]
 road = unary_union(road).buffer(4.5).buffer(-4.5).simplify(.15)
 isl = unary_union([Point(NODES[r['node']]).buffer(r['r']) for r in rnd])
 road = road.difference(isl)
@@ -172,12 +173,12 @@ bridge = road.intersection(water)
 SAN = Polygon([(-420 + .942 * u + .3355 * v, 180.3 - .3355 * u + .942 * v) for u, v in ((-24, 5), (24, 5), (24, 20.5), (-24, 20.5))])
 # vườn hoa Lạc Hồng: dải công viên sát mé sông Tiền dọc đường 30 Tháng 4
 LH = box(243, 60, 315, 76)
-strip = road.buffer(5.6).union(SAN).union(LH).difference(road)
+strip = road.buffer(VH).union(SAN).union(LH).difference(road)
 deck = strip.intersection(water).buffer(.05) # vỉa hè vươn ra mặt nước: hành lang ven sông, hồ và hai bên cầu
 water = water.difference(strip).buffer(-.8).buffer(.8)
 walk = strip.buffer(-.05)
 # mặt đường và vỉa hè cũ nằm dưới Cầu Quay, Cầu Nguyễn Trãi: tách riêng để không vẽ, vì js/spans.js dựng cầu vồng cao ở đó
-SP = unary_union([LineString(e['p']).buffer(HALF[e['k']] + 5.7, cap_style=2) for e in EDGES if e['n'] in ('Đinh Bộ Lĩnh', 'Nguyễn Văn Giác') and min(q[0] for q in e['p']) < 360]).intersection(RN_).buffer(.05)
+SP = unary_union([LineString(e['p']).buffer(HALF[e['k']] + VH + .1, cap_style=2) for e in EDGES if e['n'] in ('Đinh Bộ Lĩnh', 'Nguyễn Văn Giác') and min(q[0] for q in e['p']) < 360]).intersection(RN_).buffer(.05)
 # lối dạo ven Giếng Nước, sông Tiền và rạch Bảo Định trong nội ô
 core = box(-90 * S, -960 * S, 1130 * S, 330 * S)
 shore = far.difference(land).difference(road)
@@ -196,7 +197,7 @@ line = max((LineString([(P(c)[0] * S, P(c)[1] * S) for c in f['geometry']['coord
 line = max(line.geoms, key=lambda g: g.length) if hasattr(line, 'geoms') else line
 sh = lambda x, z: (x + (rb(z) if 300 < x < 420 and -330 < z < 50 else 0), z)
 canal = [[round(v, 1) for v in sh(*line.interpolate(i * 8).coords[0])] for i in range(int(line.length // 8))]
-D = dict(canal=canal, scale=S, bounds=[round(v * S) for v in WX], nodes=NODES, edges=EDGES, rounds=rnd, half=HALF, road=rings(road), land=rings(land.simplify(.12)), walk=rings(walk.simplify(.12), 6), water=rings(water), deck=rings(deck.simplify(.12), 1), island=rings(isl), spanr=rings(spanr), spand=rings(spand))
+D = dict(canal=canal, scale=S, side=VH, bounds=[round(v * S) for v in WX], nodes=NODES, edges=EDGES, rounds=rnd, half=HALF, road=rings(road), land=rings(land.simplify(.12)), walk=rings(walk.simplify(.12), 6), water=rings(water), deck=rings(deck.simplify(.12), 1), island=rings(isl), spanr=rings(spanr), spand=rings(spand))
 json.dump(D, open(OUT + '.json', 'w'), ensure_ascii=False)
 open(OUT, 'w').write('// Tạo tự động bằng tools/dung_ban_do.py. Dữ liệu © OpenStreetMap contributors, Overture Maps Foundation (ODbL).\nexport default ' + json.dumps(D, ensure_ascii=False, separators=(',', ':')) + ';\n')
 print('nodes', len(NODES), 'edges', len(EDGES), 'km', round(sum(LineString(e['p']).length for e in EDGES) / 1000, 1), {k: len(D[k]) for k in ('road', 'land', 'walk', 'water')}, 'KB', len(open(OUT).read()) // 1024, 'shortest', sorted(round(LineString(e['p']).length) for e in EDGES)[:12])
