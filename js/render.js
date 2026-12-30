@@ -210,7 +210,10 @@ export class View {
     this.resize();
   }
   // rows: muốn thấy chừng bao nhiêu hàng điểm ảnh; mỗi điểm luôn chiếm trọn một số nguyên điểm màn hình
-  fit(rows) { if (rows) this.rows = rows; const dpr = window.devicePixelRatio || 1, k = Math.max(1, Math.round(innerHeight * dpr / this.rows)) + (this.eco || 0), key = k + '/' + innerWidth + '/' + innerHeight + '/' + dpr; if (key !== this.key) { this.key = key; this.k = k; this.resize(); } }
+  fit(rows) { this.rows = rows; this.nac(Math.max(1, Math.round(innerHeight * (window.devicePixelRatio || 1) / rows))); }
+  nac(k) { const dpr = window.devicePixelRatio || 1, key = k + '/' + innerWidth + '/' + innerHeight + '/' + dpr; if (key !== this.key) { this.key = key; this.k = k; this.resize(); } }
+  // m: mỗi đơn vị đường dài 27 × m điểm màn hình. Máy yếu (eco) thì vẽ thưa hơn nhưng khung nhìn giữ nguyên
+  zoom(m) { const min = !(m % 2) && !this.eco; this.ppm = min ? PX : PX / 2; this.nac(min ? m / 2 : m); }
   resize() {
     const dpr = window.devicePixelRatio || 1; this.k ||= 2; this.scale = this.k / dpr;
     this.w = Math.ceil(innerWidth / this.scale); this.h = Math.ceil(innerHeight / this.scale);

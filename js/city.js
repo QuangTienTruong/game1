@@ -432,7 +432,7 @@ export function stream(x, z, all, Rk = 104) {
   const a = Math.floor(x / CH), c = Math.floor(z / CH), n = Math.ceil(Rk / CH) + 1; let best = null, bd = 1e9;
   for (const [k, g] of live) { const [i, j] = k.split(',').map(Number); if (Math.hypot((i + .5) * CH - x, (j + .5) * CH - z) > Rk + 50) { for (const m of g.children) if (m.matrixAutoUpdate) m.geometry.dispose(); group.remove(g); live.delete(k); } }
   for (let i = a - n; i <= a + n; i++) for (let j = c - n; j <= c + n; j++) { const k = i + ',' + j; if (live.has(k) || !chunks.has(k)) continue; const d = Math.hypot((i + .5) * CH - x, (j + .5) * CH - z); if (d > Rk) continue; if (all) buildChunk(k); else if (d < bd) { bd = d; best = k; } }
-  if (best) buildChunk(best);
+  if (best) buildChunk(best); return !!best;
 }
 export function initCity(scene, ms, mapMat) {
   matS = ms; tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = tex.magFilter = THREE.LinearFilter; matM = mapMat(tex); group = new THREE.Group(); scene.add(group);
