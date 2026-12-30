@@ -1,5 +1,6 @@
 // Nhà cửa hiện đại: nhà phố kính, lam gỗ, tân cổ điển, văn phòng, quán cà phê, trung tâm thương mại.
 import { M } from './geo.js';
+import { TET, santhuong } from './tet.js';
 import { sign, quad, paint, pick, rr, tone, box2, el, pot, front, tree, flowers, bush, bench, yard, flag, FONT, umbrella } from './city.js';
 
 const { GLASS2: G2, PANEL, MARBLE } = M, INK = '#1b1820';
@@ -37,7 +38,7 @@ const ironRail = (b, w, y, z) => { for (let k = 0; k <= w / .26; k++) b.box(-w /
 const pane = (b, x, y, z, w, h, n = 2, c = GL[1], fr = BLACK) => { b.box(x, y, z, w, h, .06, c, G2); b.box(x, y + h, z + .03, w + .08, .07, .12, fr); b.box(x, y - .05, z + .03, w + .08, .07, .12, fr); for (let i = 0; i <= n; i++) b.box(x - w / 2 + i * w / n, y, z + .03, .06, h, .1, fr); };
 
 function roofTop(b, w, h, d, wall) { // sân thượng: lan can, sàn lát, giàn hoa, pin mặt trời
-  for (const e of [-1, 1]) b.box(e * (w / 2 - .1), h, -d / 2, .18, .75, d, wall, PANEL); b.box(0, h, -.1, w, .75, .18, wall, PANEL); b.box(0, h, -d + .1, w, .75, .18, wall, PANEL); b.flat(-w / 2 + .2, -d + .2, w / 2 - .2, -.2, h + .03, '#b9b4aa', M.PAVER); const k = rr();
+  for (const e of [-1, 1]) b.box(e * (w / 2 - .1), h, -d / 2, .18, .75, d, wall, PANEL); b.box(0, h, -.1, w, .75, .18, wall, PANEL); b.box(0, h, -d + .1, w, .75, .18, wall, PANEL); b.flat(-w / 2 + .2, -d + .2, w / 2 - .2, -.2, h + .03, '#b9b4aa', M.PAVER); const k = rr(); if (TET && w < 14) { b.push(0, h + .03, 0); santhuong(b, w, h, d); b.pop(); }
   b.box(w * .22, h, -d * .72, w * .42, 2.3, d * .3, wall, PANEL); b.box(w * .22, h + 2.3, -d * .72, w * .48, .14, d * .36, '#d9d6ce'); b.box(w * .22, h + .05, -d * .57 + .02, .9, 1.9, .05, '#5a4030', M.WOOD);
   if (k < .42) { for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { b.box(-w * .3 + i * w * .19, h + .55, -d * .3 - j * 2.1, w * .17, .06, 1.8, '#26406a', M.GLOSS, -.3); b.box(-w * .3 + i * w * .19, h + .58, -d * .3 - j * 2.1, .03, .06, 1.8, '#c9d2da', 0, -.3); } b.box(-w * .2, h, -d * .3, .08, .5, .08, '#8d9298'); }
   else if (k < .8) { const C = pick(TIMBER); for (const u of [-w * .4, w * .1]) for (const v of [-.9, -d * .45]) b.box(u, h, v, .12, 2.1, .12, C, M.WOOD); for (let i = 0; i < 8; i++) b.box(-w * .15, h + 2.1, -.7 - i * (d * .45) / 7, w * .62, .1, .09, C, M.WOOD); plants(b, -w * .44, w * .42, h + .05, -.5, 6); b.rbox(-w * .15, h + .05, -d * .3, 1, .5, .6, .06, '#d9d4c8'); for (let i = 0; i < 4; i++) b.blob(-w * .35 + i * w * .13, h + 2.24, -d * .25 + (i % 2) * .6, .42, .18, .4, pick(['#5f9a3c', '#c76f9c', '#73ab48']), M.LEAF); }

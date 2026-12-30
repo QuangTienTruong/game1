@@ -111,7 +111,8 @@ Giữ chuột để chạy về phía con trỏ. Trên điện thoại có cần
 - Bóng đổ mềm bán trong suốt, cùng một hướng nắng, có thêm bóng mờ sát chân người và xe.
 
 - **Nhân vật** (`js/nguoi.js`): mỗi dáng được chấm thành khung hình 64 ô, một ô bằng hai điểm của cảnh. Có tám hướng nhìn, ba bậc màu, viền đậm. Dáng đi và chạy theo bảng 8 khung `DI`, `CHAY` trong `js/actors.js`. Tóc, mặt, nón chấm riêng cho từng góc trong hàm `head`.
-- **Du thuyền** (`js/anh.js`, tấm hình `js/hinh/tau.png`): hình vẽ sẵn hai góc, dựng nổi để xoay theo hướng tàu chạy.
+- **Du thuyền** (`js/tauve.js`): tàu trắng ba tầng và tàu gỗ dựng bằng khối theo mẫu hình của chủ dự án, vẽ thẳng ở độ phân giải của game nên xoay hướng nào cũng sắc nét.
+- **Trang trí Tết trước nhà** (`js/tet.js`: `truocNha`, `santhuong`, `trangTri`): lồng đèn, câu đối, dải hoa, dây cờ, đèn nháy. Hết mùa thì tự gỡ.
 
 ## Thành phố sống động
 
@@ -181,6 +182,6 @@ python tools/dung_ban_do.py /tmp/ov js/mapdata.js
 
 ## Hình người và xe
 
-`js/hinh/xe.png` và `js/hinh/tau.png` được cắt từ bộ hình của chủ dự án: bảy xe máy, hai xe hơi, hai du thuyền. Chữ và logo trên xe đã được xóa. `js/xe2d.js`, `js/nguoi2d.js` ghi vị trí từng món trong hình.
+`js/hinh/xe.png` được cắt từ bộ hình của chủ dự án: bảy xe máy, hai xe hơi. Chữ và logo trên xe đã được xóa. `js/xe2d.js`, `js/nguoi2d.js` ghi vị trí từng món trong hình.
 
 `js/anh.js` dựng hình xe thành khối nổi để xoay được mọi hướng, `js/nguoi.js` chấm nhân vật và trang phục thành khung hình pixel theo bộ xương. Độ trong suốt của điểm ảnh cho biết phần nào đổi màu được: sơn xe, da, tóc, vải chính, vải phụ. Muốn thêm món đồ mới thì thêm hình vào `nguoi.png`, khai vị trí trong `nguoi2d.js` và nối trong hàm `dress` của `js/nguoi.js`.

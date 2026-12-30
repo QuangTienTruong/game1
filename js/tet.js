@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { Builder, M, bongMai } from './geo.js';
 import { segs, pos, kind, hitAt, addPost, addBox, onBridge, deckAt } from './net.js';
-import { sign, rr as R, pick, spots, labels } from './city.js';
+import { sign, quad, paint, FONT, rr as R, pick, spots, labels } from './city.js';
 import { lantern } from './landmarks.js';
 import { WalkView } from './actors.js';
 import { TOCAM } from './render.js';
@@ -18,9 +18,9 @@ export const SAN = { x: 250.3, z: -1071.3 }, LAN = { x: 240.5, z: -1064.5 }; // 
 const chau = (b, x, z, k, c) => { b.cyl(x, 0, z, .3 * k, .42 * k, c, M.GLOSS, 1.25, 12); b.cyl(x, .4 * k, z, .4 * k, .07 * k, c, M.GLOSS, 1, 12); b.cyl(x, .44 * k, z, .34 * k, .04 * k, '#4a3626', 0, 1, 10); b.box(x, .16 * k, z + .33 * k, .2 * k, .2 * k, .03, GOLD, 0, -.15); };
 export function cay(b, x, z, k = 1, t = 'mai') { // cây mai, đào, quất trong chậu
   chau(b, x, z, k, pick(['#b5391f', '#8a4a2a', '#2f5f8c', '#c98a2a'])); const C = t === 'dao' ? DAO : MAI, br = '#5a4334', y0 = .45 * k;
-  if (t === 'quat') { const n1 = Math.round(40 * NHE), n2 = Math.round(32 * NHE); for (let i = 0; i < n1; i++) { const u = i / n1, a = i * 2.4, r = (.52 - u * .38) * k; b.blob(x + Math.cos(a) * r, y0 + (.25 + u * 1.25) * k, z + Math.sin(a) * r, .17 * k, .14 * k, .17 * k, pick(['#3f7a2e', '#4f8f38', '#2f6426']), M.LEAF); } for (let i = 0; i < n2; i++) { const u = (i + .5) / n2, a = i * 2.4 + .7, r = (.62 - u * .42) * k; b.blob(x + Math.cos(a) * r, y0 + (.2 + u * 1.22) * k, z + Math.sin(a) * r, .065 * k, .065 * k, .065 * k, pick(['#f28a1c', '#ffa62e', '#e8741a'])); } return; }
-  if (t === 'cuc') { const n1 = Math.round(38 * NHE); for (let i = 0; i < n1; i++) { const a = i * 2.4, r = Math.sqrt(i / n1) * .56 * k; b.blob(x + Math.cos(a) * r, y0 + (.34 - (r / k) ** 2 * .7) * k, z + Math.sin(a) * r, .12 * k, .085 * k, .12 * k, i % 7 === 6 ? '#5f8f34' : pick(['#ffcf2e', '#f5b81e', '#ffdf6a'])); } return; }
-  b.limb(x, y0, z, x + .08 * k, y0 + .7 * k, z, .07 * k, .055 * k, br, M.BARK); for (let i = 0; i < 7; i++) { const a = i * 2.4, h = (.45 + (i % 4) * .2) * k, X = x + Math.cos(a) * .62 * k * (1 - i * .07), Z = z + Math.sin(a) * .62 * k * (1 - i * .07), Y = y0 + h + .55 * k; b.limb(x + .06 * k, y0 + h, z, X, Y, Z, .035 * k, .02 * k, br, M.BARK); const m = Math.round(9 * NHE); for (let j = 0; j < m; j++) { const q = R() * 6.28, d = R() * .3 * k; b.blob(X + Math.cos(q) * d, Y + (R() - .4) * .34 * k, Z + Math.sin(q) * d, .1 * k, .088 * k, .1 * k, j === m - 1 ? '#7fae3f' : pick(C)); } } b.blob(x + .1 * k, y0 + 1.5 * k, z, .2 * k, .16 * k, .2 * k, pick(C)); if (R() < .5) for (const e of [-1, 1]) b.box(x + e * .4 * k, y0 + .75 * k, z + .1, .05, .17, .02, RED);
+  if (t === 'quat') { const n1 = Math.round(40 * NHE), n2 = Math.round(32 * NHE); for (let i = 0; i < n1; i++) { const u = i / n1, a = i * 2.4, r = (.52 - u * .38) * k; b.blob(x + Math.cos(a) * r, y0 + (.25 + u * 1.25) * k, z + Math.sin(a) * r, .17 * k, .14 * k, .17 * k, pick(['#3f7a2e', '#4f8f38', '#2f6426']), M.LEAF); } for (let i = 0; i < n2; i++) { const u = (i + .5) / n2, a = i * 2.4 + .7, r = (.62 - u * .42) * k; b.nu(x + Math.cos(a) * r, y0 + (.2 + u * 1.22) * k, z + Math.sin(a) * r, .07 * k, pick(['#f28a1c', '#ffa62e', '#e8741a'])); } return; }
+  if (t === 'cuc') { const n1 = Math.round(38 * NHE); for (let i = 0; i < n1; i++) { const a = i * 2.4, r = Math.sqrt(i / n1) * .56 * k; b.nu(x + Math.cos(a) * r, y0 + (.34 - (r / k) ** 2 * .7) * k, z + Math.sin(a) * r, .125 * k, i % 7 === 6 ? '#5f8f34' : pick(['#ffcf2e', '#f5b81e', '#ffdf6a']), 0, .09 * k); } return; }
+  b.limb(x, y0, z, x + .08 * k, y0 + .7 * k, z, .07 * k, .055 * k, br, M.BARK); for (let i = 0; i < 7; i++) { const a = i * 2.4, h = (.45 + (i % 4) * .2) * k, X = x + Math.cos(a) * .62 * k * (1 - i * .07), Z = z + Math.sin(a) * .62 * k * (1 - i * .07), Y = y0 + h + .55 * k; b.limb(x + .06 * k, y0 + h, z, X, Y, Z, .035 * k, .02 * k, br, M.BARK); const m = Math.round(9 * NHE); for (let j = 0; j < m; j++) { const q = R() * 6.28, d = R() * .3 * k; b.nu(X + Math.cos(q) * d, Y + (R() - .4) * .34 * k, Z + Math.sin(q) * d, .108 * k, j === m - 1 ? '#7fae3f' : pick(C)); } } b.blob(x + .1 * k, y0 + 1.5 * k, z, .2 * k, .16 * k, .2 * k, pick(C)); if (R() < .5) for (const e of [-1, 1]) b.box(x + e * .4 * k, y0 + .75 * k, z + .1, .05, .17, .02, RED);
 }
 const dau = (b, x, y, z, k = 1) => { b.box(x, y, z, .34 * k, .34 * k, .03, RED, 0, 0, Math.PI / 4); b.box(x, y, z + .02, .22 * k, .22 * k, .02, GOLD, 0, 0, Math.PI / 4); };
 
@@ -29,11 +29,41 @@ export function treoCay(b, it, H, r) { const n = 3; for (let i = 0; i < n; i++) 
 export function treoDen(b, h, z0) { // phướn đỏ và lồng đèn trên cột đèn; b đang ở hệ tọa độ của cột
   b.box(.36, h - 1.75, z0, .56, 1.7, .03, RED); b.box(.36, h - .05, z0, .66, .05, .05, '#7c7f88'); b.box(.36, h - 1.82, z0, .56, .08, .035, GOLD); bongMai(b, .36, h - .62, z0, .25); bongMai(b, .36, h - 1.3, z0, .15); lantern(b, -.4, h - .55, z0, 1.05); b.box(-.22, h - .05, z0, .5, .05, .05, '#7c7f88');
 }
-export function truocNha(b, w, plain) { // trước cửa nhà: chậu hoa, đèn lồng, cờ; b đang ở hệ tọa độ của nhà
-  const v = R(); if (plain && v < .65) return; const e = w / 2 - .5, t = pick(['mai', 'mai', 'quat', 'dao', 'cuc']); if (v < .72) for (const s of [-1, 1]) cay(b, s * e, .95, .78, t); else if (v < .86) cay(b, -e, .95, 1, 'mai');
-  if (plain) return; if (v < .8) for (const s of [-1, 1]) { b.box(s * (w / 2 - .32), 2.72, .5, .05, .05, .9, '#5a3420'); lantern(b, s * (w / 2 - .32), 2.3, .86, 1); }
-  if (R() < .45) { b.rod(w / 2 - .1, 2.9, .1, w / 2 + .1, 4.3, 1.3, .025, .02, '#d8d2c4'); b.box(w / 2 + .1, 3.35, 1.3, .04, .75, 1.05, '#d8261c', M.CLOTH, .1); b.box(w / 2 + .125, 3.6, 1.3, .02, .28, .28, GOLD); }
+// các món nhỏ dùng chung cho mặt tiền
+const MAUDEN = ['#ff5a3c', '#ffd24a', '#6fe08a', '#ff8ac0', '#7ac8ff'], CHUC = [['AN KHANG', 'THỊNH VƯỢNG'], ['VẠN SỰ', 'NHƯ Ý'], ['TẤN TÀI', 'TẤN LỘC'], ['XUÂN AN', 'KHANG'], ['PHÚC LỘC', 'ĐẦY NHÀ']];
+const denNho = (b, x, y, z, k = 1, c = '#e2321f') => { b.nu(x, y, z, .21 * k, c, M.LED, .2 * k); b.box(x, y + .15 * k, z, .19 * k, .06 * k, .19 * k, GOLD); b.box(x, y - .4 * k, z, .06 * k, .24 * k, .06 * k, GOLD); };
+const dayDen = (b, x0, x1, y, z, k = .8, buoc = 1.1, vong = 0) => { const n = Math.max(2, Math.round((x1 - x0) / buoc)); b.box((x0 + x1) / 2, y + .28 * k, z, x1 - x0, .03, .03, '#5a1a14'); for (let i = 0; i < n; i++) { const t = (i + .5) / n; denNho(b, x0 + (x1 - x0) * t, y - vong * 4 * t * (1 - t), z, k, i % 2 ? '#ffb52e' : '#e2321f'); } };
+const vongHoa = (b, x0, x1, y, z, C, buoc = .27) => { const n = Math.round((x1 - x0) / buoc); for (let i = 0; i < n; i++) b.nu(x0 + (i + .5) * (x1 - x0) / n, y + (i % 2) * .07, z + (i % 3) * .04, .13 + (i % 3) * .02, i % 4 === 3 ? '#6f9f3a' : pick(C)); }; // dải hoa vắt trên bảng hiệu
+const nhay = (b, x0, z0, x1, z1, y, s = 0) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L / (NHE < .7 ? 1.05 : .62)); for (let i = 0; i < n; i++) { const t = (i + .5) / n; b.nu(x0 + (x1 - x0) * t, y - (i % 2) * .09, z0 + (z1 - z0) * t, .075, MAUDEN[(i + s) % 5], M.LED); } }; // đèn nháy
+const co5 = (b, x0, x1, y, z, vong = .35) => { const n = Math.round((x1 - x0) / .42), Y = t => y - vong * 4 * t * (1 - t); for (let i = 0; i < n; i++) { const t = (i + .5) / n; b.box(x0 + (x1 - x0) * t, Y(t) - .26, z, .24, .24, .025, i % 3 === 1 ? GOLD : i % 6 === 2 ? '#2f9a5f' : '#d8261c', 0, 0, 0, .785); } b.tube(x0, y, z, (x0 + x1) / 2, Y(.5), z, .02, '#5a1a14', 0, 1, 3); b.tube((x0 + x1) / 2, Y(.5), z, x1, y, z, .02, '#5a1a14', 0, 1, 3); }; // dây cờ
+const cauDoi = (b, x, y, z, i, e) => { const t = CHUC[i % CHUC.length][e].split(' '); b.box(x, y - .06, z - .03, .62, 2.02, .05, GOLD); quad(b, paint(.52, 1.9, (c, W, H) => { c.fillStyle = '#c4231c'; c.fillRect(0, 0, W, H); c.fillStyle = '#ffe27a'; c.fillRect(0, 0, W, 2); c.fillRect(0, H - 2, W, 2); c.textAlign = 'center'; c.textBaseline = 'middle'; t.forEach((w, k) => { let f = 15; c.font = `800 ${f}px ${FONT}`; const m = c.measureText(w).width; if (m > W * .92) c.font = `800 ${f * W * .92 / m}px ${FONT}`; c.fillText(w, W / 2, H * (k + .5) / t.length); }); }, 40, 'doi' + i % CHUC.length + e), x, y, z, .52, 1.9); }; // câu đối đỏ hai bên cửa
+const coTo = (b, x, y, z, k = 1) => { b.rod(x, y, z, x + .15, y + 1.5 * k, z + .95 * k, .03, .025, '#d8d2c4'); b.box(x + .15, y + .72 * k, z + .95 * k, .04, .72 * k, 1.05 * k, '#d8261c', M.CLOTH, .1); b.box(x + .175, y + .95 * k, z + .95 * k, .02, .28 * k, .28 * k, GOLD); };
+// mặt tiền nhà ngày Tết: chậu hoa, câu đối, lồng đèn, dải hoa, dây cờ, đèn nháy; b đang ở hệ tọa độ của nhà
+export function truocNha(b, w, plain, fl = 2, d = 8, thap = 0) {
+  const v = R(), C = R() < .6 ? MAI : DAO, e = w / 2 - .5, t = pick(['mai', 'mai', 'quat', 'dao', 'cuc']), H0 = thap ? 4.6 : plain ? 3.4 : 3.6, F = thap ? 3 : plain ? 3 : 3.1, H = plain && !thap ? .4 + fl * 3 : H0 + (fl - 1) * F, i0 = Math.floor(R() * 5);
+  if (!thap) { nhay(b, -w / 2, -d - .05, w / 2, -d - .05, H - .14, i0); for (const s of [-1, 1]) nhay(b, s * (w / 2 + .05), -d, s * (w / 2 + .05), 0, H - .14, i0 + 2); nhay(b, -w / 2, .1, w / 2, .1, H - .14, i0 + 1); }
+  if (plain && !thap) { // nhà trong hẻm: gọn hơn
+    if (v < .55) for (const s of [-1, 1]) cay(b, s * e, 1.5, .78, t); else cay(b, e, 1.5, .95, t); for (const s of [-1, 1]) denNho(b, s * (w * .48 - .3), 2.42, 1.08, 1.15); dayDen(b, -w * .3, w * .4, 2.45, 1.12, .7, .95); vongHoa(b, -w * .46, w * .46, 2.98, 1.16, C); for (const s of [0, 1]) if (w > 5.5) cauDoi(b, -w * .26 + (s ? .98 : -.98), .42, .12, i0, s); if (v > .35) coTo(b, w / 2 - .12, 3, .4); return;
+  }
+  if (v < .72) for (const s of [-1, 1]) cay(b, s * e, 1.25, .82, t); else for (const s of [-1, 1]) cay(b, s * e, 1.25, .95, s > 0 ? 'mai' : 'cuc');
+  for (const s of [0, 1]) cauDoi(b, (s ? 1 : -1) * (w / 2 - .5), .42, .22, i0, s); const y1 = thap ? 3.05 : 2.24, z1 = thap ? 2.1 : .86;
+  dayDen(b, -w / 2 + .3, w / 2 - .3, y1, z1, .82, 1.02); vongHoa(b, -w / 2 + .1, w / 2 - .1, thap ? 4.66 : 3.72, thap ? 2.1 : .36, C); for (const s of [-1, 1]) dau(b, s * (w / 2 - .3), thap ? 4.2 : 3.0, thap ? 2.24 : .4, 1.15);
+  if (thap) { nhay(b, -w / 2 + .3, .5, w / 2 - .3, .5, H + .8, i0); return; }
+  if (fl > 1) { const z2 = 1.12, y2 = H0 + F - .22; if (v < .5) co5(b, -w / 2 + .15, w / 2 - .15, y2, z2); else dayDen(b, -w / 2 + .3, w / 2 - .3, y2 - .1, z2, .85, 1.15, .3); if (i0 % 2 && w > 4.6) { b.box(0, H0 + 1.0, z2 - .02, 3.9, .66, .05, GOLD); sign(b, i0 > 2 ? 'CHÚC MỪNG NĂM MỚI' : 'XUÂN ĐINH MÙI 2027', 0, H0 + 1.05, z2 + .02, 3.8, .56, RED, '#ffe27a'); } }
+  coTo(b, w / 2 - .1, 2.9, .1, 1.1); if (fl > 2) co5(b, -w / 2 + .15, w / 2 - .15, H - .2, 1.12, .3);
 }
+// sân thượng: chậu mai, cờ, dây lồng đèn giăng chéo, thấy được từ mọi phía
+export function santhuong(b, w, h, d) { cay(b, w * .38, -.75, .8, 'mai'); const p = [[-w / 2 + .15, -.15], [w / 2 - .15, -d + .2]]; for (const [x, z] of p) b.box(x, 0, z, .07, 2.4, .07, '#b9281e'); const [a, c] = p; let q = null; for (let i = 0; i <= 8; i++) { const t = i / 8, x = a[0] + (c[0] - a[0]) * t, z = a[1] + (c[1] - a[1]) * t, y = 2.4 - 1.6 * t * (1 - t); if (q) b.tube(...q, x, y, z, .02, '#5a1a14', 0, 1, 3); q = [x, y, z]; if (i && i < 8) denNho(b, x, y - .28, z, .85, i % 2 ? '#e2321f' : '#ffb52e'); } }
+// quán lớn, chợ, trường, cơ quan: b ở hệ tọa độ của ranh đất, mép đường là z = 0
+export function trangTri(b, it) {
+  const w = it.w, x = Math.min(w / 2 - .8, 11); if (it.t === 'house') { truocNha(b, w, false, it.fl || 2, it.d); return; } if (it.t === 'garden') return;
+  if (it.t === 'cafe') { const a = (w - 1) / 2; b.push(0, 0, -5); dayDen(b, -a, a, 3.1, 1.25, .9, 1.05); vongHoa(b, -a, a, 4.82, .74, MAI); for (const s of [0, 1]) cauDoi(b, (s ? 1 : -1) * (a - .45), .5, .2, s + 1, s); co5(b, -a, a, 7.3, .5, .4); nhay(b, -a, .5, a, .5, 7.75); b.pop(); }
+  if (it.t === 'mall') { b.push(0, 0, -6.4); dayDen(b, -w / 2 + 1.5, w / 2 - 6, 3.55, 1.15, 1.1, 1.5); vongHoa(b, -w / 2 + 1.5, w / 2 - 6, 4.62, .6, DAO, .32); nhay(b, -w / 2 + 1, .7, w / 2 - 6, .7, 14.2); b.pop(); }
+  for (const s of [-1, 1]) { cay(b, s * Math.min(x - .6, 5.4), -1.1, 1.5, s > 0 ? 'mai' : 'dao'); b.box(s * x, 0, -.35, .13, 4.4, .13, '#b9281e'); b.nu(s * x, 4.5, -.35, .16, GOLD); b.box(s * x, 2.5, -.33, .5, 1.5, .03, RED); bongMai(b, s * x, 3.55, -.33, .2); bongMai(b, s * x, 2.95, -.33, .13); }
+  const n = Math.max(4, Math.round(x * 2 / 1.3)); let q = null; for (let i = 0; i <= n; i++) { const t = i / n, X = -x + 2 * x * t, y = 4.35 - 2.6 * t * (1 - t); if (q) b.tube(...q, X, y, -.35, .022, '#5a1a14', 0, 1, 3); q = [X, y, -.35]; if (i && i < n) denNho(b, X, y - .3, -.35, 1.1, i % 2 ? '#e2321f' : '#ffb52e'); }
+}
+export const treoXe = b => { for (const s of [-1, 1]) denNho(b, s * .98, 1.5, .5, .72); vongHoa(b, -.85, .85, 1.84, .46, MAI, .2); }; // xe hàng rong
+export const treoTram = b => { dayDen(b, -1.6, 1.6, 2.2, .78, .8, .8); vongHoa(b, -1.7, 1.7, 2.7, .7, DAO); }; // nhà chờ xe buýt
 
 /* ---------- đặt chỗ ---------- */
 const CHINH = /^(Hùng Vương|Ấp Bắc|Nam Kỳ Khởi Nghĩa|Lý Thường Kiệt|Lê Lợi|Nguyễn Trãi|Trần Hưng Đạo|Thủ Khoa Huân|30 Tháng 4|Lê Thị Hồng Gấm|Đinh Bộ Lĩnh|Rạch Gầm|Lê Đại Hành|Nguyễn Huệ|Trưng Trắc)$/;

@@ -1,6 +1,7 @@
 // Tour du thuyền: lên tàu ở Cảng du thuyền Mỹ Tho, chạy một vòng sông Tiền rồi về lại bến. Bạn bè lên cùng một chuyến được.
 import * as THREE from '../vendor/three.module.min.js';
-import { ArtBoat } from './anh.js';
+import { tauGeo } from './tauve.js';
+import { TET } from './mua.js';
 import { line, along } from './traffic.js';
 import { WalkView, footShadow } from './actors.js';
 
@@ -27,7 +28,7 @@ export function poseAt(s, out = {}) { // vị trí và hướng mũi; gần bế
 /* ---------- du thuyền trắng ba tầng, khách đứng trên sân thượng ---------- */
 const CREW = [[{ shirt: '#2f5f8c', sleeve: true, buttons: '#d8b45a', pants: '#26262c', cap: '#f4efe2', hs: 'short' }, .3, -1.7, .4, null], [{ fem: 1, shirt: '#d8323a', aodai: true, pants: '#f4efe2', hs: 'long', sleeve: true }, -1.1, -2.6, -1.2, 'xem'], [{ shirt: '#f0b323', pants: '#5f7f9c', bucket: '#e8dcc0', hs: 'part', camera: true, shorts: true }, 1.2, -8.2, 2.6, 'noi']];
 class Boat {
-  constructor(scene, mat) { this.g = new THREE.Group(); this.art = new ArtBoat('tau'); this.g.add(this.art.m); this.g.userData.spr = 1; this.g.userData.ve = 1; this.g.userData.draw = () => this.art.turn(this.g.rotation.y); scene.add(this.g); this.scene = scene; this.crew = CREW.map(([o]) => new WalkView(scene, mat, o)); this.t = Math.random() * 9; }
+  constructor(scene, mat) { this.g = new THREE.Mesh(tauGeo('tau', TET), mat); this.g.castShadow = true; scene.add(this.g); this.scene = scene; this.crew = CREW.map(([o]) => new WalkView(scene, mat, o)); this.t = Math.random() * 9; }
   at(s, dt, show = true) { const p = this.p = poseAt(s, this.p || {}); this.t += dt; this.y = WATER + Math.sin(this.t * 1.15) * .05; this.roll = 0; this.g.visible = show; this.g.position.set(p.x, this.y, p.z); this.g.rotation.set(0, p.yaw, this.roll, 'YXZ'); this.crew.forEach((w, i) => { const [, x, z, r, act] = CREW[i], q = this.deck(x, z); w.g.visible = show; if (show) { w.pose(q[0], q[1], q[2], p.yaw + r, 0, dt); if (act) w.life(act, this.t, i); } }); }
   deck(x, z) { const p = this.p, c = Math.cos(p.yaw), s = Math.sin(p.yaw); return [p.x + c * x + s * z, this.y + TOP, p.z - s * x + c * z]; }
   drop() { this.scene.remove(this.g, ...this.crew.map(w => w.g)); }
@@ -37,7 +38,7 @@ class Boat {
 export class Tour {
   // c: { P, say, snd, part, input(), others(), pay(), done(), alone() }
   constructor(scene, mat, c) { this.c = c; this.scene = scene; this.mat = mat; this.st = null; this.s = 0; this.v = 0; this.boat = new Boat(scene, mat); this.oth = new Map(); this.boat.at(0, 0);
-    const o = new ArtBoat('go'), g = this.go2 = new THREE.Group(); g.add(o.m); g.position.set(166, WATER, 91.2); g.rotation.y = Math.PI / 2; g.userData.spr = 1; g.userData.draw = () => o.turn(g.rotation.y); scene.add(g); } // tàu gỗ cổ điển đậu ở bến
+    const g = this.go2 = new THREE.Mesh(tauGeo('go', TET), mat); g.castShadow = true; g.position.set(166, WATER, 91.2); g.rotation.y = Math.PI / 2; scene.add(g); } // tàu gỗ cổ điển đậu ở bến
   get busy() { return !!this.st; }
   get aboard() { return this.st === 'cho' || this.st === 'chay'; }
   get bank() { const p = this.boat.p, s = this.s; if (s < 380 || s > 1190) return null; return [p.x + 5, p.z - 18]; } // đoạn chạy sát bờ: máy quay ngả về phía phố

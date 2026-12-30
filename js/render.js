@@ -138,7 +138,7 @@ export function makeMat({ dyn = false, map = null, transparent = false } = {}) {
         ${dyn ? '' : `if(uCut>0. && vWP.y>uPP.y+.8 && abs(vMat-27.)>.5 && dot(vWP-uPP,uTo)>1.){ vec2 d=(gl_FragCoord.xy-uPS)*vec2(1.,.9); float q=length(d)/uCut;
           if(q<1. && bay(gl_FragCoord.xy)<mix(1.05,.35,q*q)) discard; }
           ${map ? 'if(uMenu>.5 && vWP.y>.4 && vWN.y<.5 && dot(vWP-uPP,uTo)>1. && dot(vWP-uPP,uTo)<40. && vWP.y<3. && abs(vWN.x-vWN.z)<.01) discard;' : `if(uMenu>.5&&vMat>2.5&&vMat<4.5&&vWP.y>.155&&dot(vWP-uPP,uTo)>-.6) discard; if(vMat>2.5&&vMat<3.5&&fract(vMat+.001)>.004){ float fv=fract(vMat+.001), fn=step(.248,fv), t=(fv-fn*.25)*5.; if(t>.42){ vec2 lf=leafAt(vWP,fn); if(lf.y<.5||t+lf.x*.35>.9) discard; } } else if(vMat>2.5&&vMat<3.5){ float fr=dot(normalize(vWN),uTo); if(fr<.6){ vec2 lf=leafAt(vWP,0.); if(lf.y<.5||lf.x+fr*1.6<.12) discard; } }`}`}
-        ${dyn ? `if(vMat>7.5&&vMat<8.5) glow+=diffuseColor.rgb*(.2+uNight*1.6); else if(vMat>8.5&&vMat<9.5) glow+=diffuseColor.rgb*.7;`
+        ${dyn ? `if(vMat>7.5&&vMat<8.5) glow+=diffuseColor.rgb*(.2+uNight*1.6); else if(vMat>8.5&&vMat<9.5) glow+=diffuseColor.rgb*.7; else if(vMat>29.5&&vMat<30.5) glow+=vec3(1.,.60,.22)*uNight*(.28+dot(diffuseColor.rgb,vec3(.8)));`
         : `diffuseColor.rgb=pat(diffuseColor.rgb,floor(vMat+.5),vWP,vWN);
         if(vWN.y>.8&&vWP.y>-.05&&vWP.y<.32&&(vMat>9.5&&vMat<11.5||vMat>12.5&&vMat<13.5||vMat>19.5&&vMat<21.5||vMat<.5&&vWP.y<.06)){ // đường ướt, vũng nước, giọt mưa rơi
           vec2 tp=floor(vWP.xz*20.+.01)/20.; float pn=texture2D(uPud,tp/87.04).r, onR=step(vWP.y,.06);
@@ -200,7 +200,7 @@ export class View {
           if(uRain>.01){ // vệt mưa xiên
             for(int i=0;i<2;i++){ float f=float(i); vec2 p=gl_FragCoord.xy+vec2(gl_FragCoord.y*.22,0.); float co=floor(p.x/(1.+0.*f)), sp=430.+hh(vec2(co,f))*160., L=70.+f*40., y=p.y+uTime*sp+hh(vec2(co,f+7.))*300., n=floor(y/L); if(hh(vec2(co,n+f*31.))<uRain*.10&&mod(y,L)<9.+f*6.) o=mix(o,vec3(.72,.80,.90),f>.5?.38:.24); }
             o=mix(o,vec3(.42,.47,.55)*(1.-uNight*.6),uRain*.13); }
-          vec2 q=u-.5; o*=1.02-dot(q,q)*.62;
+          vec2 q=u-.5; o*=1.03-dot(q,q)*.40; { float lm=1.-uNight*.65; vec3 b=1.-(1.-min(o,1.))*(1.-min(o,1.)); o=mix(o,b,(art||c.a>.5?.10:.20)*lm); float g=dot(o,vec3(.3,.59,.11)); o=mix(vec3(g),o,1.+(art||c.a>.5?.05:.16)*lm); o=max(o,0.); }
           o=art?floor(o*30.+.5)/30.:c.a>.5?floor(o*13.+.5)/13.:floor(o*24.+bay(gl_FragCoord.xy)*.22+.4)/24.;
           gl_FragColor=vec4(o,1.); }`,
     });
