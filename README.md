@@ -33,11 +33,28 @@ Khi mở trên claude.ai, mọi người đang xem trang game vào chung một p
 
 Người xem phải đăng nhập và được chủ trang chia sẻ. Chạy từ kho mã này thì không có phòng chung, game tự về chế độ một mình.
 
-Đứng gần người chơi khác rồi bấm **Rủ** (phím T), hoặc bấm Rủ trong khung chat, để mời: nắm tay, ôm, hun má, đập tay, đấu võ, caro, tiến lên. Người kia đồng ý thì mới bắt đầu, từ chối hay dừng lúc nào cũng được. Ẩn chat ai thì cũng không nhận lời mời của người đó. Caro và tiến lên không cần đứng gần nhau.
+Đứng gần người chơi khác rồi bấm **Rủ** (phím T), hoặc bấm Rủ trong khung chat, để mời: chở đi, xin quá giang, nắm tay, ôm, hun má, đập tay, đấu võ, caro, tiến lên. Người kia đồng ý thì mới bắt đầu, từ chối hay dừng lúc nào cũng được. Ẩn chat ai thì cũng không nhận lời mời của người đó. Caro và tiến lên không cần đứng gần nhau.
 
 `js/social.js` lo lời mời và các tương tác, `js/minigame.js` giữ luật caro và tiến lên. Hai máy cùng tính bài từ một mã chung, nên người biết sửa mã trang có thể xem bài đối thủ. Đừng dùng để ăn tiền.
 
 `js/room.js` là phần nối kênh, `js/multi.js` đóng gói trạng thái và dựng người chơi khác, có lọc dữ liệu lạ. Muốn dùng máy chủ riêng thì chỉ cần thay `js/room.js`. `js/gear.js` giữ phép tính mua bán, án tích và không đụng tới màn hình nên máy chủ dùng lại được. Tiền và đồ hiện lưu trên máy từng người.
+
+**Chở nhau trên xe:** chọn **Chở đi** hoặc **Xin quá giang** trong bảng Rủ. Người lái cầm tay lái, người ngồi sau đi theo và bấm F để xuống. Cứ 100 m chở bạn thì người lái được cộng kinh nghiệm.
+
+## Tour du thuyền trên sông Tiền
+
+![Tour sông Tiền](docs/tour-song-tien.png)
+
+Tới quầy vé cạnh bến du thuyền, bấm E để mua vé 60.000đ. Tàu chạy một vòng khoảng 3 phút dọc bờ kè, dưới cầu Rạch Miễu rồi về bến, tài công giới thiệu cảnh hai bên. Trên tàu đi lại, ngồi, nằm được. Bạn bè tới bến lúc tàu còn đợi thì lên chung một chuyến. Mã nằm ở `js/thuyen.js`.
+
+## Tết
+
+![Linh vật Tết ở Quảng trường Trung tâm](docs/tet.png)
+
+- Cổng chào, lồng đèn, mai, đào, quất trước nhà, chợ hoa xuân ven sông, linh vật dê, múa lân ban ngày tới 22 giờ và pháo hoa từ 19:30 đến 23:00 (`js/tet.js`).
+- Trang trí tự gỡ sau ngày trong `js/mua.js` (20/02/2027). Thêm `?tet=1` hoặc `?tet=0` vào địa chỉ để xem trước hai trạng thái.
+- Tiệm quần áo có mục **Đồ Tết** gồm 13 món, bán quanh năm.
+- Người chơi mới có 10 triệu để mua sắm. Bản lưu cũ được cộng 10 triệu một lần.
 
 ## Giờ giấc và lượng xe
 
@@ -65,7 +82,7 @@ Muốn chỉnh thì sửa bảng `FLOW` trong `js/traffic.js`.
 | Q | Mở, thu nhỏ khung nhiệm vụ |
 | I | Balo |
 | C | Nhân vật |
-| E | Vào tiệm, đón xe buýt khi đứng gần |
+| E | Vào tiệm, đón xe buýt, lên du thuyền khi đứng gần |
 | X | Bảng chọn điểm đến xe buýt |
 | F | Xuống xe, lên xe |
 | H | Bóp kèn |

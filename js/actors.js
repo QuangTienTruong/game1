@@ -5,6 +5,7 @@ import { Builder, M } from './geo.js';
 import { gearLook } from './gear.js';
 import { ArtCar } from './anh.js';
 import { Fig } from './nguoi.js';
+import { TET } from './mua.js';
 
 export const BRANDS = [ // hãng xe công nghệ hư cấu
   { id: 'dua', name: 'Dừa', c: '#2fae4e', d: '#1f7f3a', i: '#f4f7e6' },
@@ -60,7 +61,7 @@ export function playerLook(p, riding, pass) {
   const J = JOBS.find(j => j.id === p.job), c = p.color, f = p.sex === 'nu', o = { ...J.o(c, f), skin: p.skin || 0 }; if (f) { o.fem = true; o[p.sexHair || 'long'] = true; }
   for (const a of p.acc || []) if (ACCS[a]) Object.assign(o, ACCS[a][1]);
   const E = p.eq || {}, Y = p.body || {}, W = k => { const l = gearLook(p, k); if (l) Object.assign(o, l); };
-  if (E.top) { for (const k of ['vest', 'under', 'coat', 'aodai', 'collar', 'buttons', 'belt', 'apron', 'bib', 'sleeve']) delete o[k]; W('top'); } if (E.pants) { delete o.bib; W('pants'); } if (E.bag) delete o.satchel; if (E.neck) delete o.khan;
+  if (E.top) { for (const k of ['vest', 'under', 'coat', 'aodai', 'collar', 'buttons', 'belt', 'apron', 'bib', 'sleeve', 'steth', 'badge', 'dots', 'zip', 'stripes']) delete o[k]; W('top'); } if (E.pants) { delete o.bib; W('pants'); } if (E.bag) delete o.satchel; if (E.neck) delete o.khan;
   for (const k of ['shoes', 'eyes', 'face', 'neck', 'hands', 'bag']) W(k);
   if (Y.hc) o.hair = Y.hc; if (Y.hs) { delete o.long; delete o.bun; o.hs = Y.hs; } if (Y.ink) o.ink = Y.ink; if (Y.lip) o.lip = Y.lip; if (Y.eye) o.eyeC = Y.eye; if (Y.blush) o.blush = Y.blush; if (Y.beard) o.beard = Y.beard;
   if (riding) { o.helmet = p.job === 'taixe' || p.job === 'buuta' ? c : p.job === 'giaovien' && c === '#fbfbf6' ? '#e7a0b8' : p.job === 'thodien' ? '#f0c23c' : p.job === 'yte' ? W_ : c; if (o.helmet === W_) o.stripe = c; W('helmet'); } else if (E.hat) W('hat'); else if (J.hat && !E.top) Object.assign(o, J.hat.cap ? { cap: c, band: '#1d3f7a' } : J.hat);
@@ -80,6 +81,7 @@ export function randomRig() {
   const tech = Math.random() < .28, m = rnd(MODELS), br = rnd(BRANDS).id, o = tech ? brandRider(br) : rnd(POOL);
   return { model: m.id, paint: rnd(m.paints), rider: o, brand: tech ? br : null, noHelmet: !tech && !o.helmet };
 }
+const DOTET = Array.from({ length: 6 }, (_, i) => { const f = i % 3 !== 1, c = ['#d8323a', '#1f4f9c', '#f7f0e0', '#e79ab4', '#c98a1c', '#7fc4b0'][i]; return { shirt: c, pants: i === 1 ? '#f4efe2' : '#f7f3e6', aodai: true, sleeve: true, ...(f ? { fem: true, hoa: i === 2 ? '#e8a01c' : '#ffd83c', hs: ['long', '', 'bun', 'bob', '', 'long'][i], ...(i % 2 ? {} : { man: i ? '#c4282f' : '#ffd24a' }) } : { gam: '#f0c23c', khandong: c }), ...(i === 0 ? { canh: '#ffcf2e' } : i === 4 ? { lixi: true } : {}) }; });
 export const PEDS = [
   { shirt: '#fbfbf6', pants: '#fbfbf6', long: true, fem: true, aodai: true, carry: '#5a3a2a' }, { shirt: '#fbfbf6', pants: '#fbfbf6', long: true, fem: true, aodai: true, non: true },
   { shirt: '#fbfbf6', pants: '#27304f', scarf: '#d8261c', bag: '#2f6fc4' }, { shirt: '#fbfbf6', pants: '#27304f', scarf: '#d8261c', long: true, fem: true, bag: '#e76a9c' },
@@ -87,6 +89,7 @@ export const PEDS = [
   { shirt: '#3f8a78', pants: '#3b4a68', collar: '#f4f0e4' }, { shirt: '#d9a441', pants: '#4a4038', glasses: true }, { shirt: '#c9ccd2', pants: '#2c2f3c', hair: '#b9b6b2', buttons: '#777' }, { shirt: '#2f6f9c', pants: '#c9b98a', hair: '#c99a4a', camera: true, bucket: '#d9c79a' }, { shirt: '#e07a9a', pants: '#3b4a68', long: true, fem: true, satchel: '#8a5a34' },
   ...JOBS.slice(1).map((j, i) => playerLook({ job: j.id, color: j.colors[i % 6], sex: i % 2 ? 'nu' : 'nam', acc: [j.acc[0]] }, false)),
 ];
+if (TET) PEDS.unshift(...DOTET, ...DOTET.slice(0, 3));
 export const POLICE = { shirt: '#d9b06a', pants: '#cfa45c', cap: '#d9b06a', band: '#b3202a', sleeve: true, belt: '#4a2f1c', collar: '#b3202a', buttons: '#f0d890', wand: true, shoes: '#1d1c22' };
 
 export const SCALE = 1.1;
@@ -135,7 +138,9 @@ const TALL = 1.04, SEAT = 1.17 / TALL; // ghế ngoài phố giữ cao cũ nên 
 export const CAO = TALL;
 // đồ cầm tay: gốc ở khuỷu, bàn tay quanh (0, -.27, .02)
 function heldGeo(o, s) {
-  const k = s > 0 ? o.wand && 'wand' : o.phone ? 'p' + o.phone + !!o.wide : o.carry && 'x' + o.carry; if (!k) return null; return giu('h' + k, a => {
+  const k = s > 0 ? (o.wand && 'wand' || o.lixi && 'lixi' || o.canh && 'c' + o.canh) : o.phone ? 'p' + o.phone + !!o.wide : o.carry && 'x' + o.carry; if (!k) return null; return giu('h' + k, a => {
+    if (s > 0 && o.lixi) { for (const e of [-1, 1]) { a.rbox(e * .012, -.36, .03, .012, .2, .11, .003, '#d8261c', 0, 0, e * .22); a.box(e * .02, -.3, .03, .012, .05, .05, '#ffd24a', 0, 0, e * .22); } return; }
+    if (s > 0 && o.canh) { a.limb(0, -.3, .03, .02, .12, .1, .014, .01, '#6a4a34', M.BARK); a.limb(.01, -.05, .06, -.1, .14, .1, .01, .006, '#6a4a34', M.BARK); a.limb(.01, 0, .07, .13, .16, .06, .01, .006, '#6a4a34', M.BARK); for (let i = 0; i < 15; i++) { const u = i * 2.4, r = .03 + (i % 5) * .028; a.blob(.01 + Math.cos(u) * r, .02 + (i % 7) * .032, .08 + Math.sin(u) * r * .6, .032, .032, .032, i % 5 === 4 ? '#6fae3f' : o.canh); } return; }
     if (s > 0) { a.limb(.0, -.27, .03, .01, -.33, .42, .018, .016, '#f4f4f4'); for (const t of [.35, .7]) a.limb(.005 * t, -.27 - .06 * t, .03 + .37 * t, .005 * t, -.28 - .06 * t, .1 + .37 * t, .021, .021, '#d8261c'); }
     else if (o.phone) { a.rbox(0, -.38, .035, o.wide ? .12 : .075, .15, .016, .006, o.phone, 0, -.15); a.box(0, -.37, .046, o.wide ? .104 : .06, .132, .006, '#8fd0f0', M.GLOW, -.15); }
     else { a.rbox(-.01, -.6, .02, .1, .24, .32, .03, o.carry); a.rbox(-.01, -.46, .02, .106, .05, .325, .01, shade(o.carry, .8)); for (const e of [-.06, .06]) a.limb(-.01, -.36, e + .02, -.01, -.29, e * .5 + .02, .01, .01, '#33343c'); } });

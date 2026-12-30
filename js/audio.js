@@ -67,6 +67,9 @@ export const punch = (k = 1) => { tone(150, 0, .13, 'sine', .2 * k, 55); puff(0,
 export const clap = () => { puff(0, .07, 1700, 1100, .3, .8); puff(.012, .12, 1200, 900, .12, .8); };
 export const kiss = () => { tone(700, 0, .07, 'sine', .05, 1500); puff(.05, .05, 2600, 3400, .1, 2); };
 export const door = () => { puff(0, .5, 2600, 900, .14, .6); tone(880, .3, .12, 'triangle', .05); tone(1175, .44, .16, 'triangle', .05); };
+export const trong = (g = 1) => { tone(118, 0, .24, 'sine', .3 * g, 62); puff(0, .05, 420, 160, .16 * g, .8, 'lowpass'); };
+export const chap = (g = 1) => { puff(0, .22, 5200, 3600, .09 * g, 1.6); tone(1900, 0, .16, 'square', .008 * g); };
+export const phao = (g = 1) => { tone(95, 0, .4, 'sine', .22 * g, 38); puff(0, .7, 900, 180, .16 * g, .5, 'lowpass'); for (let i = 0; i < 6; i++) puff(.35 + Math.random() * .6, .05, 3200, 1800, .035 * g, 1.2); };
 export const card = () => puff(0, .06, 2400, 1300, .12, .9);
 // 2 vừa, 1 nhỏ, 0 tắt
 export const level = () => lev;
