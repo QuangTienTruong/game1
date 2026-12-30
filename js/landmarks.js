@@ -38,10 +38,11 @@ export function plan(put, take, spot, lampSpots, clear) {
   for (let u = -22, i = 0; u < 24; u += 6.5, i++) { const [x, z] = P('tree', u, -25.5 + (i % 2) * 2, { t: i % 3 === 2 ? 'sua' : 'pink', s: i % 3 === 2 ? .85 : 1.1 }); addPost(x, z, .4); }
   for (let u = -24; u <= 24; u += 3) for (const v of [7, 11]) { const [x, z] = at(u, v); clear.push({ x, z }); }
   const [mx, mz] = at(0, 14); spot('Chữ Thành phố Mỹ Tho', 'sight', 'garden', ...at(4, 5), mx, mz); spot('Chân cầu Rạch Miễu', 'sight', 'bridge', -769, 20, -769, 40);
-  put({ k: 'cruise', x: 168, z: 91 }); put({ k: 'nhahang', x: 208, z: 85 });
+  put({ k: 'cruise', x: 168, z: 91 }); put({ k: 'nhahang', x: 226, z: 87 }); put({ k: 'bantour', x: 187.6, z: 68.6 }); addBox(187.6, 68.2, 2.2, 1.4, Math.PI / 4);
   // hai cột hoa sen phát sáng ở mũi đất phường 2, cửa sông Bảo Định
   for (const [x, z, h] of [[344.2, 57, 7.4], [343.6, 67.5, 6]]) { put({ k: 'lotus', x, z, h }); addPost(x, z, .7); }
 }
+export function lantern(b, x, y, z, k = 1, c = '#e2321f') { const Y = '#ffd24a'; b.box(x, y + .24 * k, z, .025, .22 * k, .025, '#2a1a16'); b.blob(x, y, z, .24 * k, .24 * k, .24 * k, c, M.LED); b.box(x, y + .2 * k, z, .2 * k, .05 * k, .2 * k, Y); b.box(x, y - .25 * k, z, .2 * k, .05 * k, .2 * k, Y); b.box(x, y - .46 * k, z, .05 * k, .2 * k, .05 * k, Y); }
 export const DRAWS = {
   globe(b, it) { globe(b, it.x, it.z, it.ry || 0); },
   kewalk(b, it) { // sân lát gạch trước hàng chữ
@@ -56,6 +57,9 @@ export const DRAWS = {
     for (let f = 0; f < 3; f++) { const y = 2 + f * 2, l = 13.4 - f * 1.4; b.box(-1.4 + (f ? -.3 : 0), y, 0, l * 2, 1.9, 6 - f * .3, W); for (const e of [-1, 1]) for (let i = 0; i < 13 - f; i++) b.box(-1.4 - l + 1.4 + i * 1.95, y + .5, e * (3 - f * .15), 1.3, 1, .08, '#3f5f7c', M.GLASS); b.box(-1.4, y + 1.86, 0, l * 2 + .8, .16, 6.6 - f * .3, '#e4dfd0'); b.box(-1.4, y + 1.78, 3.3 - f * .15, l * 2, .08, .06, '#ffd98a', M.LAMP); }
     b.flat(-11.6, -2.7, 6.4, 2.7, 8.1, '#6f9a42', M.GRASS); b.box(8.6, 8, 0, 3, 1.4, 4.4, W); b.box(10.12, 8.4, 0, .08, .7, 3.8, '#3f5f7c', M.GLASS); b.cyl(5, 8, 0, .07, 3.2, '#ddd'); for (let i = 0; i < 7; i++) b.box(-11.4 + i * 2.9, 8.05, 2.8, .06, .8, .06, '#ddd'); b.box(-2.6, 8.8, 2.8, 18, .06, .06, '#ddd'); b.pop();
     b.push(it.x + 10, 0, it.z - 6.4); b.box(0, -.1, 0, 38, .3, 2.6, '#cbb58c', M.WOOD); for (let i = 0; i < 14; i++) for (const e of [-1, 1]) { b.cyl(-18 + i * 2.8, -1.8, e * 1.1, .14, 2.9, '#e4ddcb', 0, 1, 7); if (i % 2) b.blob(-18 + i * 2.8, 1.2, e * 1.1, .17, .17, .17, '#ffdf9a', M.LAMP); } for (const e of [-1, 1]) b.box(0, .8, e * 1.1, 37, .07, .07, '#e9e2d0'); for (const u of [-13, 5]) { b.box(u, -.1, -6, 2.4, .3, 10, '#cbb58c', M.WOOD); for (const e of [-1, 1]) b.box(u + e * 1.1, .8, -6, .07, .07, 9.6, '#ffdf9a', M.LAMP); } b.pop(); },
+  bantour(b, it) { // quầy bán vé tour, mái ngói đỏ treo đèn lồng, bảng chỉ xuống cầu dẫn
+    b.push(it.x, .15, it.z, Math.PI / 4); const R = '#b9281e', Y = '#ffd24a', W = '#f4ecd8'; b.rbox(0, 0, -.3, 2.3, 1.05, 1.1, .05, '#8a4a2a', M.WOOD); b.box(0, 1.05, -.26, 2.5, .08, 1.3, W); for (const x of [-1.05, 1.05]) for (const z of [-.75, .15]) b.box(x, 1.1, z, .1, 1.35, .1, R); b.box(0, 1.1, -.8, 2.1, 1.3, .06, W); for (const e of [-1, 1]) b.box(0, 2.72, -.3 + e * .46, 2.9, .1, 1.05, '#c4452e', M.ROOF, e * .5); b.box(0, 2.95, -.3, 3, .13, .16, Y);
+    b.box(0, 1.86, .8, 2.9, .72, .06, R); sign(b, 'TOUR SÔNG TIỀN', 0, 1.89, .84, 2.8, .66, R, '#fff6d8'); sign(b, 'VÉ 60.000Đ', 0, .36, .27, 1.5, .36, '#17609a', '#ffffff'); for (const x of [-1.25, 1.25]) lantern(b, x, 1.75, .95, .8); b.pop(); },
   nhahang(b, it) { // nhà hàng tròn trên mặt nước, cạnh bến
     b.push(it.x, -1.2, it.z); for (let i = 0; i < 10; i++) b.cyl(Math.cos(i * .628) * 5, 0, Math.sin(i * .628) * 5, .22, 1.6, '#b9b2a4'); for (let f = 0; f < 2; f++) { const y = 1.5 + f * 2.6; b.cyl(0, y, 0, 6.1 - f * .7, .4, '#f6f3ea', 0, 1, 26); b.cyl(0, y + .4, 0, 5.2 - f * .7, 2.2, '#4f7088', M.GLASS, 1, 22); for (let i = 0; i < 18; i++) b.cyl(Math.cos(i * .349) * (5.7 - f * .7), y + .4, Math.sin(i * .349) * (5.7 - f * .7), .08, 2.2, '#f6f3ea'); } b.cyl(0, 6.7, 0, 5.7, .5, '#f6f3ea', 0, .96, 26); b.cyl(0, 6.62, 0, 5.75, .1, '#ffdf9a', M.LAMP, 1, 26); b.cyl(0, 7.2, 0, 2.4, .8, '#e2dccb', 0, .8, 18); b.pop(); },
   grain(b, it) { // biểu tượng hạt gạo

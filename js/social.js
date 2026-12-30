@@ -4,12 +4,15 @@ import { caro, bai, combo, beats, N } from './minigame.js';
 import { icon } from './ui.js';
 
 export const ACTS = {
+  cho: { n: 'Chở đi', ask: 'lên xe để chở đi chơi', ic: 'xe', c: '#1f9a5a', near: true }, nho: { n: 'Xin quá giang', ask: 'cho quá giang', ic: 'nho', c: '#c98a1c', near: true },
   tay: { n: 'Nắm tay', ask: 'nắm tay đi dạo', ic: 'tay', c: '#2b7fd0', near: true }, om: { n: 'Ôm', ask: 'ôm một cái', ic: 'tim', c: '#e2452b', near: true, dur: 4, gap: .42 }, hun: { n: 'Hun má', ask: 'hun má', ic: 'moi', c: '#e76a9c', near: true, dur: 3.4, gap: .46 }, dap: { n: 'Đập tay', ask: 'đập tay', ic: 'ban', c: '#f0b323', near: true, dur: 1.9, gap: .82 },
   dau: { n: 'Đấu võ', ask: 'đấu võ vui', ic: 'dam', c: '#e2452b', near: true }, caro: { n: 'Caro', ask: 'đánh caro', ic: 'caro', c: '#2b7fd0' }, bai: { n: 'Tiến lên', ask: 'đánh bài tiến lên', ic: 'bai', c: '#e2452b' },
 };
 const GAME = { caro, bai }, HP = 6, REACH = 1.45, $ = id => document.getElementById(id), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 const h = (t, o = {}, ...k) => { const e = document.createElement(t); for (const a in o) a === 'on' ? e.onclick = o.on : a === 'down' ? e.onpointerdown = o.down : a === 'up' ? (e.onpointerup = e.onpointercancel = e.onpointerleave = o.up) : a in e && a !== 'style' && a !== 'role' ? e[a] = o[a] : e.setAttribute(a, o[a]); e.append(...k.flat().filter(x => x !== null && x !== undefined && x !== false)); return e; };
 // lọc dữ liệu lạ từ người khác
+export const laiXe = a => a.k === 'cho' ? !!a.l : a.k === 'nho' ? !a.l : false; // người cầm lái trong cặp đang chở nhau
+const CHO = k => k === 'cho' || k === 'nho';
 export function readAct(a) {
   if (!a || typeof a !== 'object' || !Object.hasOwn(ACTS, a.k) || typeof a.to !== 'string' || a.to.length > 80 || !int(a.n, 1, 2e9) || !['ask', 'on', 'no', 'end'].includes(a.p)) return null;
   return { to: a.to, k: a.k, n: a.n, p: a.p, l: a.l ? 1 : 0, g: typeof a.g === 'string' && a.g.length < 900 && /^[\w.-]*$/.test(a.g) ? a.g : '', r: int(a.r, 0, 9999) ? a.r : 0, h: int(a.h, 0, HP) ? a.h : HP, j: int(a.j, 0, 1e6) ? a.j : 0, b: a.b ? 1 : 0, w: a.w ? 1 : 0 };
@@ -22,6 +25,8 @@ export class Social {
   get u() { return this.S && this.c.crowd.all.get(this.S.id); }
   get on() { return this.S?.p === 'on'; }
   get body() { return this.on && !!ACTS[this.S.k].near; } // đang tương tác bằng thân mình
+  get lai() { return this.on && CHO(this.S.k) && laiXe({ k: this.S.k, l: this.S.lead }); } // mình đang cầm lái chở bạn
+  get sau() { return this.on && CHO(this.S.k) && !this.lai; } // mình đang ngồi yên sau
   get board() { return this.on && !!GAME[this.S.k]; }
   send() { const S = this.S, r = this.c.room; if (S) r.a = { to: S.id, k: S.k, n: S.n, p: S.p, l: S.lead ? 1 : 0, ...(GAME[S.k] ? { g: S.log.join('.'), r: S.r } : S.k === 'dau' ? { h: S.hp, j: S.pn, b: S.bl ? 1 : 0, w: S.wind ? 1 : 0 } : {}) }; r.t = 0; }
   reply(u, a, p) { this.c.room.a = { to: u.id, k: a.k, n: a.n, p, l: 0 }; this.c.room.t = 0; this.wipe = 3; }
@@ -61,18 +66,29 @@ export class Social {
   }
   begin() {
     const S = this.S; Object.assign(S, { t: 0, tt: 0, met: false, log: [], r: 0, hp: HP, pn: 0, bl: false, cd: 0, wind: false, seen: this.u?.act?.j || 0, foe: HP }); this.shut(); this.score = [0, 0]; this.sel.clear();
-    if (ACTS[S.k].near) this.c.dismount(); this.send(); this.bar(); if (this.board) this.draw(); if (S.k === 'dau') this.c.say('Đấu võ vui! ' + (matchMedia('(pointer:coarse)').matches ? 'Bấm Đấm, giữ Đỡ để né' : 'Space đấm, giữ X để đỡ'), '', 3.4); if (S.k === 'tay') this.c.say(S.lead ? 'Bạn dẫn đường, cứ đi đi' : this.c.name(this.u) + ' dắt bạn đi', '', 2.6);
+    if (this.lai) this.c.getOn(); else if (ACTS[S.k].near) this.c.dismount(); S.m = 0; if (CHO(S.k)) this.c.say(this.lai ? 'Chờ ' + this.c.name(this.u) + ' lên yên sau' : 'Lên xe ' + this.c.name(this.u) + ' nào', '', 2.6); this.send(); this.bar(); if (this.board) this.draw(); if (S.k === 'dau') this.c.say('Đấu võ vui! ' + (matchMedia('(pointer:coarse)').matches ? 'Bấm Đấm, giữ Đỡ để né' : 'Space đấm, giữ X để đỡ'), '', 3.4); if (S.k === 'tay') this.c.say(S.lead ? 'Bạn dẫn đường, cứ đi đi' : this.c.name(this.u) + ' dắt bạn đi', '', 2.6);
   }
-  leave(quiet) { const S = this.S; if (!S) return; if (S.p === 'ask') { this.S = null; this.c.room.a = null; this.c.room.t = 0; this.bar(); return; } S.p = 'end'; this.send(); this.wipe = 3; this.S = null; if (!quiet) this.c.say(S.k === 'tay' ? 'Đã buông tay' : 'Đã nghỉ', '', 1.8); this.bar(); }
+  leave(quiet) { const S = this.S; if (!S) return; if (S.p === 'ask') { this.S = null; this.c.room.a = null; this.c.room.t = 0; this.bar(); return; } const xe = CHO(S.k); if (xe) this.drop(quiet); S.p = 'end'; this.send(); this.wipe = 3; this.S = null; if (!quiet && !xe) this.c.say(S.k === 'tay' ? 'Đã buông tay' : 'Đã nghỉ', '', 1.8); this.bar(); }
   over(remote, a) { // người kia đã kết thúc hoặc rời đi
-    const S = this.S, u = this.u; if (!S) return; this.S = null; this.c.room.a = null; this.c.room.t = 0; this.bar(); const nm = u ? this.c.name(u) : 'Người kia';
+    const S = this.S, u = this.u; if (!S) return; if (CHO(S.k)) { this.drop(false, true); this.S = null; this.c.room.a = null; this.c.room.t = 0; this.bar(); return; } this.S = null; this.c.room.a = null; this.c.room.t = 0; this.bar(); const nm = u ? this.c.name(u) : 'Người kia';
     if (S.k === 'dau' && a && a.h <= 0) { this.c.snd.good(); this.c.say('Bạn thắng ' + nm + '!', 'good', 3.4); this.c.P.cheer = 2.6; if (u) u.ko = 3; } else if (S.k === 'tay') this.c.say(nm + ' đã buông tay', '', 2.4); else if (GAME[S.k] || S.k === 'dau') this.c.say(nm + ' đã nghỉ', '', 2.6);
+  }
+
+  // hết chuyến: khách đứng xuống cạnh xe, tính quãng đường đã đi chung
+  drop(quiet, far) {
+    const S = this.S, nm = this.u ? this.c.name(this.u) : 'Bạn đồng hành', sau = this.sau; if (!this.on) return; if (sau) this.c.getOff(this.u); this.c.ferry(S.m || 0); if (quiet) return;
+    const q = S.m > 60 ? ', đi chung ' + (S.m < 950 ? Math.round(S.m / 10) * 10 + ' m' : (S.m / 1000).toFixed(1).replace('.', ',') + ' km') : ''; this.c.say((sau ? (far ? 'Tới nơi rồi, xuống xe' : 'Đã xuống xe của ' + nm) : nm + ' đã xuống xe') + q, S.m > 60 ? 'good' : '', 3);
   }
 
   /* ---------- chạy mỗi bước: trả về true nếu nhân vật đang bị giữ, không tự lái ---------- */
   drive(dt) {
     const S = this.S, P = this.c.P; if (!this.on) return false; const u = this.u; if (!u) return false; if (GAME[S.k]) { return 'stop'; } const A = ACTS[S.k];
     if (S.k === 'tay') { if (S.lead) return false; this.beside(P, u); return true; }
+    if (CHO(S.k)) {
+      const X = u.x - P.x, Z = u.z - P.z, d = Math.hypot(X, Z); if (!S.met) { if (d < 1.5 && S.t > .5 || S.t > 5) { S.met = true; this.c.foot(); this.c.snd.good(); this.c.say(this.lai ? this.c.name(u) + ' lên xe rồi, chạy thôi!' : 'Ngồi vững nha, đi thôi!', 'good', 2.4); this.bar(); } else if (this.lai) return 'stop'; else { const s = Math.min(d, 3.6 * dt); P.yaw = Math.atan2(X, Z); P.dx = X / (d || 1); P.dz = Z / (d || 1); P.x += P.dx * s; P.z += P.dz * s; P.v = 0; P.stepping = true; return true; } }
+      S.m += Math.hypot(u.x - (S.px ?? u.x), u.z - (S.pz ?? u.z)) < 8 ? Math.hypot(u.x - (S.px ?? u.x), u.z - (S.pz ?? u.z)) : 0; S.px = u.x; S.pz = u.z; if (this.lai) return false;
+      P.x = u.x; P.z = u.z; P.yaw = u.yaw; P.dx = Math.sin(u.yaw); P.dz = Math.cos(u.yaw); P.v = u.to?.v || 0; P.up = !!u.to?.u; P.y = u.y || 0; P.stepping = false; return 'sau';
+    }
     if (S.k === 'dau') { if (S.bl || P.ko > 0) { P.v = 0; return true; } return false; }
     // ôm, hun, đập tay: người được mời bước lại, hai người quay mặt vào nhau
     const X = u.x - P.x, Z = u.z - P.z, d = Math.hypot(X, Z) || 1; P.yaw = Math.atan2(X, Z); P.dx = X / d; P.dz = Z / d; P.v = 0; P.stepping = false;
@@ -101,6 +117,7 @@ export class Social {
     if (S.p === 'ask') { if (S.t > 21) { this.leave(true); this.c.say(this.c.name(u) + ' không trả lời', '', 2.4); } return; }
     if (S.cd > 0) S.cd -= dt; const A = ACTS[S.k], d = Math.hypot(u.x - P.x, u.z - P.z);
     if (A.dur) { if (!S.met && (d < A.gap + .16 || S.t > 4)) S.met = true; if (S.met) { const o = S.tt; S.tt += dt; const at = v => o < v && S.tt >= v; if (S.k === 'om' && at(.7)) this.love(3); if (S.k === 'hun' && at(1.1)) { this.love(5); this.c.snd.kiss(); } if (S.k === 'dap' && at(.75)) { this.c.snd.clap(); this.c.float(P, 'Bốp!', '', .8); } if (S.tt > A.dur + (S.lead ? 0 : 2)) this.leave(true); } }
+    if (this.lai && S.met && d > 60) this.leave();
     if (S.k === 'dau' && d > 11) { this.leave(true); this.c.say('Hai người đi xa quá, nghỉ đấu', '', 2.4); }
     if (S.k === 'tay' && d > 9 && S.t > 3) this.leave();
   }
@@ -110,7 +127,16 @@ export class Social {
   pose(dt) {
     const all = this.c.crowd.shown, my = this.c.P; for (const u of all) { if (u.jabT !== undefined) u.jabT += dt; if (u.ko > 0) u.ko -= dt; if (u.act && !u.act.at) u.act.at = 0; }
     if (my.jabT !== undefined) my.jabT += dt; const a0 = this.on ? { to: this.S.id, k: this.S.k, p: 'on', l: this.S.lead ? 1 : 0, b: this.S.bl } : null;
+    // chở nhau: người ngồi sau vẽ chung trên xe của người lái, ở máy nào cũng vậy
     for (const q of [my, ...all]) {
+      const a = q === my ? a0 : q.act, o = a?.p === 'on' && CHO(a.k) ? this.who(a.to) : null, b = o && (o === my ? a0 : o.act), pair = !!(b && b.p === 'on' && b.k === a.k && b.to === (q === my ? this.me : q.id)), lx = pair && laiXe(a);
+      if (!pair || q.inBus || o.inBus) { if (q.cho) { q.cho = false; q.yen = null; this.c.reseat(q, null); if (q.walk) q.walk.g.visible = !!q.foot && !q.bus?.g?.visible && !(q === my && my.bus); } continue; }
+      if (!q.cho) { if (!o.cho && Math.hypot(o.x - q.x, o.z - q.z) > 1.6 && !(this.S && (q === my || o === my) && this.S.met)) continue; q.cho = true; q.yen = null; }
+      if (lx) { const key = o === my ? 'toi' + this.c.rev() : o.id + ':' + (o.p?.rev ?? '') + ':' + (o.lookN || 0); if (q.yen !== key && q.foot === false) { q.yen = key; this.c.reseat(q, o); } }
+      else { if (q.walk) q.walk.g.visible = false; if (q !== my) { q.x = o.x; q.z = o.z; q.y = o.y; } }
+    }
+    for (const q of [my, ...all]) {
+      if (q.cho) { q.walk?.act(null); continue; }
       const a = q === my ? a0 : q.act, w = q.walk, foot = q === my ? my.foot : q.foot; if (!w || !foot) continue; const o = a?.p === 'on' ? this.who(a.to) : null;
       if (q.ko > 0) { w.act('ko', q.ko); continue; } if (q === my && my.cheer > 0) { w.act('cheer', my.cheer); continue; } if (!o || !(o === my ? a0 : o.act)) { w.act(null); q.poseT = 0; continue; }
       const X = o.x - q.x, Z = o.z - q.z, d = Math.hypot(X, Z);
@@ -127,6 +153,7 @@ export class Social {
     const el = $('sbar'), S = this.S, i = this.inv, k = []; if (!this.board) $('gm').hidden = true;
     if (i) { k.push(h('b', {}, `${this.c.name(i.u)} rủ bạn ${ACTS[i.a.k].ask}`), h('div', { className: 'acts' }, h('button', { className: 'gold', on: () => this.answer(true) }, 'Đồng ý'), h('button', { className: 'alt', on: () => this.answer(false) }, 'Từ chối'))); }
     else if (S?.p === 'ask') k.push(h('b', {}, `Đang chờ ${this.c.name(this.u || {})}`), h('div', { className: 'acts' }, h('button', { className: 'alt', on: () => this.leave() }, 'Thôi')));
+    else if (this.on && CHO(S.k)) k.push(h('div', { className: 'acts' }, h('button', { className: 'alt', on: () => this.leave() }, this.lai ? 'Cho bạn xuống' : 'Xuống xe')));
     else if (this.on && S.k === 'tay') k.push(h('div', { className: 'acts' }, h('button', { className: 'alt', on: () => this.leave() }, 'Buông tay')));
     else if (this.on && S.k === 'dau') { const heart = n => h('span', { className: 'hp', 'aria-label': n + ' máu' }, Array.from({ length: HP }, (_, j) => h('i', { className: j < n ? 'on' : '' }))); k.push(h('div', { className: 'vs' }, h('b', {}, 'Bạn'), heart(S.hp), h('b', {}, this.c.name(this.u || {})), heart(S.foe)), h('div', { className: 'acts' }, h('button', { className: 'gold', down: e => { e.preventDefault(); this.punch(); } }, 'Đấm'), h('button', { className: 'alt', down: e => { e.preventDefault(); this.guard(true); }, up: () => this.guard(false) }, 'Đỡ'), h('button', { className: 'alt', on: () => this.leave() }, 'Nghỉ'))); }
     // đang giữ nút đỡ thì không dựng lại nút

@@ -8,11 +8,20 @@ function h(tag, a = {}, ...kids) { const e = document.createElement(tag); for (c
 
 /* ---------- biểu tượng pixel 12x12: # viền, x màu chính, o sáng, d tối, w trắng ---------- */
 const ART = {
+  thuyen: '....#.....|....#xx...|....#xxx..|.#######..|.#wxwxw#..|.#######..|#########.|#xxxxxxxx#|.#dddddd#.|x.xx.xx.xx',
   bus: '..........|.########.|#xxxxxxxx#|#xwwxxwwx#|#xwwxxwwx#|#xxxxxxxx#|#oxxxxxxo#|##########|.##....##.|..........',
   xoay: '..........|.xxx..xxx.|.x......x.|.x......x.|..........|..........|.x......x.|.x......x.|.xxx..xxx.|..........',
   quest: '...####...|.###ww###.|.#wwwwww#.|.#wx.xxw#.|.#wwwwww#.|.#wx.xxw#.|.#wwwwww#.|.#wx.xxw#.|.#wwwwww#.|.########.',
   bag: '...####...|..#....#..|.########.|#xxoooxxx#|#xxxxxxxx#|#x######x#|#x#dwwd#x#|#x#dddd#x#|#x######x#|.########.',
   me: '...####...|..#dddd#..|..#dwwd#..|..#wwww#..|...####...|.########.|#xxxxxxxx#|#x#xooxx#x|#x#xxxxx#x|#w#xxxxx#w',
+  aodai: '..##..##..|.#xx##xx#.|#xxxxoxxx#|#x#xxxx#x#|#w#xoxx#w#|..#xxxx#..|..#xoxx#..|.#xxxxox#.|.#xoxxxx#.|.########.',
+  khan: '..........|..######..|.#oxxxxo#.|#xddddddx#|#oxxxxxxo#|#x######x#|##......##|#........#|..........|..........',
+  man: '..######..|.#oxxxxo#.|#oxddddxo#|#xdxxxxdx#|#xd####dx#|#x#....#x#|#x#....#x#|.#......#.|..........|..........',
+  kieng: '..........|.#......#.|#x#....#x#|#x#....#x#|#x#....#x#|#ox#..#xo#|.#ox##xo#.|..#oxxo#..|...####...|..........',
+  lixi: '..######..|.#xxxxxx#.|.#x#xx#x#.|.#xx##xx#.|.#xxooxx#.|.#xowwox#.|.#xxooxx#.|.#xxxxxx#.|.#oooooo#.|..######..',
+  canh: '....x.....|.x.xox.x..|xoxxx.xox.|.x..#..x..|..#.#.#x..|x..##.#ox.|ox..##.x..|x....#....|....#.....|...#......',
+  guoc: '..........|..........|...####...|..#xxxx#..|.#xx##xx#.|#xx#ww#xx#|#oooooooo#|#dddddddd#|##.####.##|..........',
+  nonla: '..........|....##....|...#oo#...|..#oxxo#..|.#oxxxxo#.|#oxxxxxxo#|##########|.#......#.|..#....#..|...####...',
   top: '.##.##.##.|#xx####xx#|#xxxxxxxx#|#w#xxoo#w#|###xxxx###|..#xxxx#..|..#xxxx#..|..#xxxd#..|..#xddd#..|..######..',
   pants: '.########.|.#xxxxxx#.|.#xxxxxx#.|.#xxddxx#.|.#wx##xw#.|.#wx##xw#.|.#wx##xw#.|.#wx##xw#.|.#xd##dx#.|.####.###.',
   shoes: '..........|..........|.####.....|.#xx#.....|.#xxx##...|.#xwxxx##.|.#xxwxxxx#|.#xxxxxxd#|.#oooooooo|.########.',
@@ -26,6 +35,8 @@ const ART = {
   box: '..........|.########.|#oooxxooo#|##########|#xxxwwxxx#|#xxxwwxxx#|#xxxxxxxx#|#xddxxxxx#|#xxxxxxxx#|##########',
   hair: '..........|#.#.#.#.##|#x#x#x#xx#|#x#x#x#xx#|#x#x#x#xx#|#xxxxxxxx#|#xooooxxx#|##########|..........|..........',
   chat: '..........|.########.|#wwwwwwww#|#wxxwxxww#|#wwwwwwww#|#wxxxxwww#|#wwwwwwww#|.###ww###.|...#w#....|...##.....',
+  xe: '..........|......##..|.....#xx#.|..####x#..|.#xxxxxx#.|#oxxxxxxx#|##xx##xx##|#w#..##w#.|.#....#..#|..........',
+  nho: '..##..##..|.#ww##ww#.|.#ww##ww#.|..##xx##..|.#xxxxxx#.|#xxxxxxxx#|#w#xxxx#w#|..#xxxx#..|.##########|.#dddddddd',
   tay: '.##....##.|#oo#..#xx#|#oo#..#xx#|.##....##.|#oo#..#xx#|#ooo##xxx#|#oo#ww#xx#|#oo#..#xx#|#dd#..#dd#|.##....##.',
   ban: '...####...|..#x#x##..|.##x#x#x#.|#x#x#x#x#.|#x#xxxxx#.|#xxxxxxx#.|.#xxxxxx#.|..#xxxxx#.|..#dddd#..|...####...',
   tim: '..........|.###..###.|#xox##xxx#|#oxxxxxxx#|#xxxxxxxx#|.#xxxxxx#.|..#xxxx#..|...#xx#...|....##....|..........',
@@ -44,7 +55,7 @@ export function icon(n, c = '#c8321f', edge = '#17121b') {
   const P = { '#': edge, x: c, o: mix(c, '#ffffff', .38), d: mix(c, '#000000', .3), w: '#fdf3da' }, s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 10 10'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('shape-rendering', 'crispEdges'); const paths = {};
   (ART[n] || ART.box).split('|').forEach((r, y) => [...r.slice(0, 10)].forEach((k, x) => { if (P[k]) paths[k] = (paths[k] || '') + `M${x} ${y}h1v1h-1z`; })); for (const k in paths) { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', paths[k]); p.setAttribute('fill', P[k]); s.append(p); } return s;
 }
-const colorOf = x => ITEMS[x.id].colors[x.c] || ITEMS[x.id].colors[0], itemIcon = x => icon(ITEMS[x.id].slot, colorOf(x));
+const colorOf = x => ITEMS[x.id].colors[x.c] || ITEMS[x.id].colors[0], itemIcon = x => icon(ITEMS[x.id].ic, colorOf(x));
 
 /* ---------- bảng ---------- */
 export class Panels {
