@@ -154,6 +154,7 @@ export class Builder {
     if (this.sharp) return this.geo(fine || Math.max(rx, ry, rz) > .05 ? NUT : Math.max(rx, ry, rz) > .03 ? NUB : BOX2, new THREE.Matrix4().compose(P.set(x, y, z), q.identity(), S.set(rx, ry, rz)), hex, mat);
     return this.geo(fine ? BALL : (mat === M.LEAF || mat === M.FINE) && rx < .2 ? BUD : BLOB, new THREE.Matrix4().compose(P.set(x, y, z), q.identity(), S.set(rx, ry, rz)), hex, mat);
   }
+  nu(x, y, z, r, hex, mat = 0, ry = r) { return this.geo(BUD, new THREE.Matrix4().compose(P.set(x, y, z), q.identity(), S.set(r, ry, r)), hex, mat); } // nụ hoa, bóng đèn: ít mặt cho nhẹ máy
   dome(x, y, z, rx, ry, rz, hex, mat = 0) {
     return this.geo(this.sharp === true ? CAP : DOME, new THREE.Matrix4().compose(P.set(x, y, z), q.identity(), S.set(rx, ry, rz)), hex, mat);
   }
