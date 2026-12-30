@@ -58,6 +58,7 @@ export const whistle = () => { for (let i = 0; i < 9; i++) tone(2300 + (i % 2) *
 export const good = () => [660, 880, 1175].forEach((f, i) => tone(f, i * .09, .22, 'triangle', .1));
 export const bad = () => [330, 247].forEach((f, i) => tone(f, i * .14, .25, 'triangle', .1));
 export const bump = () => { tone(110, 0, .16, 'sine', .22, 45); puff(0, .09, 500, 200, .06); };
+export const quang = () => puff(.05, .3, 900, 2600, .07, 1.2), quay = c => tone(520 + c * 500, 0, .03, 'square', .018), can = () => { splash(.09); tone(990, .04, .09, 'triangle', .1); tone(1320, .15, .14, 'triangle', .1); };
 export const splash = (g = .1) => { puff(0, .34, 700, 2100, g * 2.4, .7); puff(.05, .28, 2600, 1500, g, .8); };
 export const bark = () => [0, .22].forEach(t => { tone(430, t, .12, 'sawtooth', .035, 200); puff(t, .1, 900, 500, .05); });
 export const meow = () => tone(620, 0, .42, 'triangle', .08, 430);

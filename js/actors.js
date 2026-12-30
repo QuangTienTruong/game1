@@ -65,7 +65,7 @@ export function playerLook(p, riding, pass) {
   for (const k of ['shoes', 'eyes', 'face', 'neck', 'hands', 'bag']) W(k);
   if (Y.hc) o.hair = Y.hc; if (Y.hs) { delete o.long; delete o.bun; o.hs = Y.hs; } if (Y.ink) o.ink = Y.ink; if (Y.lip) o.lip = Y.lip; if (Y.eye) o.eyeC = Y.eye; if (Y.blush) o.blush = Y.blush; if (Y.beard) o.beard = Y.beard;
   if (riding) { o.helmet = p.job === 'taixe' || p.job === 'buuta' ? c : p.job === 'giaovien' && c === '#fbfbf6' ? '#e7a0b8' : p.job === 'thodien' ? '#f0c23c' : p.job === 'yte' ? W_ : c; if (o.helmet === W_) o.stripe = c; W('helmet'); } else if (E.hat) W('hat'); else if (J.hat && !E.top) Object.assign(o, J.hat.cap ? { cap: c, band: '#1d3f7a' } : J.hat);
-  if (riding) { if (pass) delete o.bag; } else W('phone');
+  if (riding) { if (pass) delete o.bag; } else W('phone'); if (p.can && !riding) { o.can = p.can; delete o.lixi; delete o.canh; delete o.phone; }
   if (pass) o.pass = pass; else if (riding) o.cargo = { k: J.cargo, c, b: { c, d: shade(c, .7), i: '#fdf3da' } }; return o;
 }
 
@@ -138,7 +138,8 @@ const TALL = 1.04, SEAT = 1.17 / TALL; // ghế ngoài phố giữ cao cũ nên 
 export const CAO = TALL;
 // đồ cầm tay: gốc ở khuỷu, bàn tay quanh (0, -.27, .02)
 function heldGeo(o, s) {
-  const k = s > 0 ? (o.wand && 'wand' || o.lixi && 'lixi' || o.canh && 'c' + o.canh) : o.phone ? 'p' + o.phone + !!o.wide : o.carry && 'x' + o.carry; if (!k) return null; return giu('h' + k, a => {
+  const k = s > 0 ? (o.can && 'can' + o.can || o.wand && 'wand' || o.lixi && 'lixi' || o.canh && 'c' + o.canh) : o.phone ? 'p' + o.phone + !!o.wide : o.carry && 'x' + o.carry; if (!k) return null; return giu('h' + k, a => {
+    if (s > 0 && o.can) { const c = { tre: '#c9a24a', may: '#2f6fc4', pro: '#c8321f' }[o.can], n = 6; for (let i = 0; i < n; i++) { const p = q => [0, -.2 - 1.52 * q, -.06 + 1.68 * q]; const u = i / n, v = (i + 1) / n; a.limb(...p(u), ...p(v), .04 - u * .026, .04 - v * .026, o.can === 'tre' ? i % 2 ? c : '#a9823a' : i < 2 ? '#26262c' : c); } if (o.can !== 'tre') { a.blob(0, -.36, .03, .06, .08, .08, '#c9ced4', M.METAL); a.limb(0, -.36, .03, -.12, -.36, .0, .016, .016, '#26262c'); a.blob(-.13, -.36, 0, .035, .035, .035, '#26262c'); } return; }
     if (s > 0 && o.lixi) { for (const e of [-1, 1]) { a.rbox(e * .012, -.36, .03, .012, .2, .11, .003, '#d8261c', 0, 0, e * .22); a.box(e * .02, -.3, .03, .012, .05, .05, '#ffd24a', 0, 0, e * .22); } return; }
     if (s > 0 && o.canh) { a.limb(0, -.3, .03, .02, .12, .1, .014, .01, '#6a4a34', M.BARK); a.limb(.01, -.05, .06, -.1, .14, .1, .01, .006, '#6a4a34', M.BARK); a.limb(.01, 0, .07, .13, .16, .06, .01, .006, '#6a4a34', M.BARK); for (let i = 0; i < 15; i++) { const u = i * 2.4, r = .03 + (i % 5) * .028; a.blob(.01 + Math.cos(u) * r, .02 + (i % 7) * .032, .08 + Math.sin(u) * r * .6, .032, .032, .032, i % 5 === 4 ? '#6fae3f' : o.canh); } return; }
     if (s > 0) { a.limb(.0, -.27, .03, .01, -.33, .42, .018, .016, '#f4f4f4'); for (const t of [.35, .7]) a.limb(.005 * t, -.27 - .06 * t, .03 + .37 * t, .005 * t, -.28 - .06 * t, .1 + .37 * t, .021, .021, '#d8261c'); }
@@ -154,7 +155,7 @@ export class WalkView {
     this.gL = m(); this.gR = m(); this.fL.add(this.gL); this.fR.add(this.gR); const h = q => { const k = new THREE.Mesh(undefined, mat); k.castShadow = true; k.visible = false; q.add(k); return k; }; this.hL = h(this.gL); this.hR = h(this.gR); this.ganh = h(this.body); this.fig = new Fig(this.g);
     this.tL.position.set(-.082, .02, 0); this.tR.position.set(.082, .02, 0); this.sL.position.y = this.sR.position.y = -.33; this.set(o); footShadow(this.g, .8, .7); scene.add(this.g); this.t = Math.random() * 6; this.k = 0; this.yaw = null;
   }
-  set(o) { this.pole = o.pole; const { phone, wide, carry, wand, pole, ...q } = o; this.fig.set(q); for (const [h, s] of [[this.hL, -1], [this.hR, 1]]) { const g = heldGeo(o, s); h.visible = !!g; if (g) h.geometry = g; } this.ganh.visible = !!pole; if (pole) this.ganh.geometry = poleGeo(); const w = o.fem ? .155 : .178; this.aL.position.set(-w, .5, 0); this.aR.position.set(w, .5, 0); }
+  set(o) { this.pole = o.pole; const { phone, wide, carry, wand, pole, can, ...q } = o; this.fig.set(q); for (const [h, s] of [[this.hL, -1], [this.hR, 1]]) { const g = heldGeo(o, s); h.visible = !!g; if (g) h.geometry = g; } this.ganh.visible = !!pole; if (pole) this.ganh.geometry = poleGeo(); const w = o.fem ? .155 : .178; this.aL.position.set(-w, .5, 0); this.aR.position.set(w, .5, 0); }
   // t đếm theo vòng bước chân (một vòng 2π): đi càng nhanh thì đổi khung càng mau, nên chân không trượt trên đường
   pose(x, y, z, yaw, speed, dt) {
     const mv = speed > .05, run = speed > 3.4, sm = Math.min(1.12, .72 + speed * .18), len = run ? 2.7 : 1.32 * sm; this.t += dt * (mv ? speed / len * Math.PI * 2 : 1.6); this.k += ((mv ? 1 : 0) - this.k) * Math.min(1, dt * 14); if (this.yaw === null) this.yaw = yaw; let d = Math.atan2(Math.sin(yaw - this.yaw), Math.cos(yaw - this.yaw)); this.yaw += d * Math.min(1, dt * 14);
@@ -184,6 +185,7 @@ WalkView.prototype.life = function (k, t, f = 0) { t = Math.floor(t * 9) / 9; //
   else if (k === 'noi') { const u = t * 1.7 + f, g = Math.max(0, w(u * .6)); aR.rotation.set(-1.1 * g + w(u * 3) * .12 * g, -.3 * g, .12); body.rotation.y = w(u * .3) * .12; }
   else if (k === 'day') { aL.rotation.set(-1.02, .1, 0); aR.rotation.set(-1.02, -.1, 0); body.rotation.x = .12; }
   else if (k === 'cam') { aR.rotation.set(-1.05, -.15, .1); }
+  else if (k === 'cau') { aL.rotation.set(-.62, -.35, .1); this.fL.rotation.x = -.75; aR.rotation.set(-.72, 0, .04); this.fR.rotation.x = -.58 - f; body.rotation.x = -f * .22; tL.rotation.x = -.14; tR.rotation.x = .1; }
   else if (k === 'gio') { aR.rotation.set(-2.75, 0, .15); }
   else if (k === 'xem') { aL.rotation.set(-1.15, .45, 0); aR.rotation.set(-1.25, -.4, 0); body.rotation.x = .08; }
   else if (k === 'xach') { aL.rotation.x *= .3; aR.rotation.x *= .3; }

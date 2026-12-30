@@ -49,6 +49,16 @@ Người xem phải đăng nhập và được chủ trang chia sẻ. Chạy t�
 
 Tới quầy vé cạnh bến du thuyền, bấm E để mua vé 60.000đ. Du thuyền trắng ba tầng chạy một vòng khoảng 3 phút dọc bờ kè, dưới cầu Rạch Miễu rồi về bến, tài công giới thiệu cảnh hai bên. Trên tàu đi lại, ngồi, nằm được. Bạn bè tới bến lúc tàu còn đợi thì lên chung một chuyến. Mã nằm ở `js/thuyen.js`.
 
+## Câu cá
+
+![Câu được Ông Năm Chèo](docs/cau-ca.png)
+
+Mua cần và mồi ở **Tiệm câu Sông Tiền** (đường 30 Tháng 4, cạnh bến du thuyền), xuống xe đi bộ tới mé nước bất kỳ rồi bấm E. Phao chìm thì bấm E để giật, sau đó giữ E để kéo và thả ra khi dây quá căng. Mang cá tới **Vựa cá Cô Ba** cạnh chợ Mỹ Tho để bán.
+
+- 20 loài cá theo danh sách của chủ dự án và 3 loài huyền thoại: cá heo nước ngọt, Ông Năm Chèo, thuồng luồng. Loài càng hiếm thì tỉ lệ càng thấp và giá trung bình mỗi con càng cao. Bảng `CA` trong `js/ca.js` giữ tỉ lệ, cân nặng, giá.
+- Ba cần câu (tre, máy, pro) và ba loại mồi (trùn, thính, tép) đổi tốc độ kéo, sức chịu, chỗ chứa trong giỏ và cơ hội gặp cá hiếm.
+- `js/cauca.js` là lượt câu, `js/bangca.js` là bảng mua bán và sổ cá, `js/quayca.js` là hai cửa hàng.
+
 ## Tết
 
 ![Linh vật Tết ở Quảng trường Trung tâm](docs/tet.png)
@@ -76,6 +86,7 @@ Muốn chỉnh thì sửa bảng `FLOW` trong `js/traffic.js`.
 
 | Phím | Tác dụng |
 | --- | --- |
+| E cạnh mé nước | Câu cá, giật cần, giữ để kéo; Esc cất cần |
 | W A S D hoặc mũi tên | Ga, thắng, bẻ lái |
 | Space | Thắng gấp |
 | 1 đến 5 | Nhận đơn |
