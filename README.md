@@ -4,6 +4,8 @@ Game chạy xe máy góc nhìn isometric, phong cách pixel art, đặt trong th
 
 ![Trước Nhà thờ Chánh Tòa trên đường Hùng Vương](docs/anh-game.png)
 
+![Màn hình đăng nhập với bến du thuyền phía sau](docs/dang-nhap.png)
+
 ## Chạy thử trên máy
 
 Game không cần bước build. Mở một máy chủ tĩnh trong thư mục này rồi vào địa chỉ nó in ra:
@@ -87,7 +89,7 @@ Muốn chỉnh thì sửa bảng `FLOW` trong `js/traffic.js`.
 | F | Xuống xe, lên xe |
 | H | Bóp kèn |
 | T | Rủ người chơi đứng gần |
-| Z hoặc lăn chuột | Phóng to, thu nhỏ |
+| Z hoặc lăn chuột | Đổi góc nhìn: Toàn cảnh, Nhìn rộng, Nhìn vừa, Nhìn gần, Cận cảnh |
 | M | Đổi mức tiếng: vừa, nhỏ, tắt |
 
 Giữ chuột để chạy về phía con trỏ. Trên điện thoại có cần lái cảm ứng. Chơi được cả màn hình dọc và ngang; nút bốn góc mở toàn màn hình và xoay ngang trên máy cho phép. Đụng vật cản thì xe trượt men theo, kẹt góc thì tự quay đầu ra.
@@ -112,6 +114,8 @@ Giữ chuột để chạy về phía con trỏ. Trên điện thoại có cần
 
 - **Nhân vật** (`js/nguoi.js`): mỗi dáng được chấm thành khung hình 64 ô, một ô bằng hai điểm của cảnh. Có tám hướng nhìn, ba bậc màu, viền đậm. Dáng đi và chạy theo bảng 8 khung `DI`, `CHAY` trong `js/actors.js`. Tóc, mặt, nón chấm riêng cho từng góc trong hàm `head`.
 - **Du thuyền** (`js/tauve.js`): tàu trắng ba tầng và tàu gỗ dựng bằng khối theo mẫu hình của chủ dự án, vẽ thẳng ở độ phân giải của game nên xoay hướng nào cũng sắc nét.
+- **Màn hình đăng nhập** (`js/bia.js`): chữ tựa vẽ từng điểm ảnh, sáu cảnh thành phố chạy phía sau (danh sách `CANH`), cánh mai rơi, màn che ô vuông khi chuyển cảnh. Không có tài khoản, tên và tiến trình lưu trên máy. Máy đặt giảm chuyển động thì cảnh đứng yên.
+- **Góc nhìn** (`zooms`, `GOC` trong `js/game.js`): năm nấc luôn khác nhau ở mọi cỡ cửa sổ. Máy yếu thì vẽ thưa điểm hơn, khung nhìn giữ nguyên.
 - **Trang trí Tết trước nhà** (`js/tet.js`: `truocNha`, `santhuong`, `trangTri`): lồng đèn, câu đối, dải hoa, dây cờ, đèn nháy. Hết mùa thì tự gỡ.
 
 ## Thành phố sống động
