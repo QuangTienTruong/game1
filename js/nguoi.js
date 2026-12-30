@@ -1,155 +1,181 @@
-// Nhân vật ghép từ hình vẽ: mặc đồ lên từng khúc tay chân, rồi đặt từng khúc theo bộ xương của dáng đang làm.
+// Nhân vật pixel: mỗi dáng được chấm thành một khung hình nhỏ (một ô bằng hai điểm của cảnh), tám hướng nhìn,
+// mảng màu phẳng ba bậc, viền đậm. Khung nào chấm rồi thì cất lại dùng tiếp.
 import * as THREE from '../vendor/three.module.min.js';
-import { RIGHT, UPV, TOCAM } from './render.js';
-import { artMat, nguoiA, nguoiW } from './anh.js';
-import { LOP, KHUC } from './nguoi2d.js';
+import { RIGHT, UPV, TOCAM, U } from './render.js';
 
-const TW = 256, TH = 192, CODE = { 255: 0, 215: 1, 175: 2, 135: 3, 95: 4 }, TONE = [[247, 199, 157], [226, 170, 112], [178, 118, 74]];
-const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }, L = (r, g, b) => (r * .3 + g * .59 + b * .11) / 255;
-const isC = c => typeof c === 'string' && c[0] === '#';
-// tô màu theo độ sáng của nét vẽ gốc: nếp gấp và bóng vẫn nguyên
-function tone(t, k, out) { const l = L(...t); if (k > 1) { const m = Math.min(.8, (k - 1) * (l < .25 ? .16 : .55)); for (let i = 0; i < 3; i++) out[i] = t[i] + (255 - t[i]) * m; } else { const f = l < .22 ? .35 + .65 * k : k; for (let i = 0; i < 3; i++) out[i] = t[i] * f; } }
+const S = 64, OX = 32, OY = 37, DEN = 27, INK = [27, 20, 30]; // khung 64 ô, hông ở (32, 37), 27 ô cho mỗi đơn vị cảnh
+const SKIN = ['#f3c096', '#d99c66', '#a96a40'], isC = c => typeof c === 'string' && c[0] === '#';
+const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }, lum = c => (c[0] * .3 + c[1] * .59 + c[2] * .11) / 255;
+const cl = v => Math.max(0, Math.min(255, Math.round(v)));
+// ba bậc màu: bóng ngả lạnh, sáng ngả ấm
+const ramps = new Map();
+function ramp(h) {
+  let r = ramps.get(h); if (r) return r; let c = rgb(h); const l = lum(c); if (l < .15) c = c.map((v, i) => v + [26, 26, 34][i] * (1 - l / .15) * .9);
+  const w = l > .8; r = [[c[0] * (w ? .74 : .6), c[1] * (w ? .77 : .57), c[2] * (w ? .88 : .7)].map(cl), c.map(cl), [c[0] + (255 - c[0]) * .26, c[1] + (250 - c[1]) * .22, c[2] + (225 - c[2]) * .14].map(cl), [c[0] * .38, c[1] * .34, c[2] * .46].map(cl)];
+  ramps.set(h, r); return r;
+}
+const dim = (h, k) => '#' + rgb(h).map(v => cl(v * k).toString(16).padStart(2, '0')).join('');
 
-/* ---------- chọn món theo ngoại hình ---------- */
-function dress(o) {
-  const A = [], fem = !!o.fem, body = fem ? 'nuT' : 'namT', long = !(o.shorts || o.skirt), sleeve = !!(o.sleeve || o.coat || o.aodai || o.hood), P = o.pants || '#3b4a68', S = o.shirt || '#e8e2d2';
-  const wide = long && (o.aodai || o.lua || (sleeve && o.buttons && !o.collar && fem) || o.non && !o.shorts);
-  const top = o.hood ? ['hoodie', S] : o.vest ? ['khoac', S] : o.coat ? ['mo', S, o.under || '#cfd8dc'] : o.dots ? ['plaid', S] : o.under && o.sleeve ? ['mo', S, o.under] : (o.zip || o.stripes) && o.sleeve ? ['khoac', S, null] : sleeve ? ['baba', S] : ['tee', S, isC(o.stripes) ? o.stripes : isC(o.side) ? o.side : isC(o.collar) && o.collar !== S ? o.collar : dim(S, .72)];
-  A.push({ k: body, body: true, long, armIn: /baba|khoac|hoodie/.test(top[0]) });
-  A.push({ k: o.skirt ? 'vay' : !long ? 'short' : wide ? 'rong' : 'jean', c1: P });
-  const sh = o.shoes || (o.non ? '#4a3a2c' : '#3a3c44'), fl = o.flip || o.non || wide; A.push({ k: fl ? 'sandal' : o.boot || (o.shoes === '#5a3a24') ? 'da' : 'giay', c1: sh });
-  A.push({ k: top[0], c1: top[1], c2: top[2] });
-  const hat = o.helmet ? (o.visor ? ['n_kinh', o.helmet] : o.stripe ? ['n_soc', o.helmet, isC(o.stripe) ? o.stripe : null] : ['n_nua', o.helmet]) : o.non ? ['n_la'] : o.hard ? ['n_cung', isC(o.hard) ? o.hard : '#f0c23c'] : isC(o.cap) ? ['n_trai', o.cap] : o.bucket ? ['n_tai', o.bucket] : o.beanie ? ['n_len', o.beanie] : o.chef ? ['n_len', '#f7f5ee'] : null;
-  let hs = { short: 'short', part: 'part', under: 'under', bob: 'bob', long: 'long', pony: 'pony', bun: 'bun', twin: 'bun2', layer: 'bun2', goc: 'nam' }[o.hs] || (o.bun ? 'bun' : o.long ? 'long' : fem ? 'bob' : ['nam', 'short', 'under', 'part'][(S.charCodeAt(2) + P.charCodeAt(3)) % 4]);
-  if (hat && /bun|pony/.test(hs)) hs = hat[0] === 'n_la' ? 'bun' : hs === 'pony' ? 'long' : 'nam';
-  return { A, top, hat, hs, fem, wide };
+/* ---------- khung đang chấm ---------- */
+const C = new Uint8Array(S * S * 3), Z = new Float32Array(S * S), Pt = new Uint8Array(S * S); // màu, độ gần, khúc nào
+const put = (x, y, c, z, p) => { if (x < 1 || y < 1 || x > S - 2 || y > S - 2) return; const i = y * S + x; if (z < Z[i]) return; Z[i] = z; Pt[i] = p; C[i * 3] = c[0]; C[i * 3 + 1] = c[1]; C[i * 3 + 2] = c[2]; };
+const tone = (nx, ny) => { const d = -nx * .62 + ny * .55 + .5 * Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)); return d < .02 ? 0 : d > .86 ? 2 : 1; };
+// khúc tròn thuôn từ a tới b; f(t, u) đổi màu theo vị trí dọc và ngang
+function cap(a, b, ra, rb, col, p, f) {
+  const R = Math.max(ra, rb) + 1, x0 = Math.floor(Math.min(a[0], b[0]) - R), x1 = Math.ceil(Math.max(a[0], b[0]) + R), y0 = Math.floor(Math.min(a[1], b[1]) - R), y1 = Math.ceil(Math.max(a[1], b[1]) + R), dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1e-6;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const px = x + .5 - a[0], py = y + .5 - a[1], t = Math.max(0, Math.min(1, (px * dx + py * dy) / l2)), r = ra + (rb - ra) * t, qx = px - dx * t, qy = py - dy * t, d = Math.hypot(qx, qy); if (d > r) continue; const c = f ? f(t, x, y) || col : col; put(x, y, c[tone(qx / r, -qy / r)], a[2] + (b[2] - a[2]) * t + Math.sqrt(r * r - d * d) * .8, p); }
 }
-const dim = (h, k) => '#' + rgb(h).map(v => Math.round(v * k).toString(16).padStart(2, '0')).join('');
-/* ---------- vẽ một bộ hoàn chỉnh ra tấm riêng ---------- */
-const kho = new Map(); let tuoi = 0;
-function sheetOf(o) {
-  const key = JSON.stringify(o); let e = kho.get(key); if (e) { e.t = ++tuoi; return e; }
-  const D = new Uint8Array(TW * 2 * TH * 4), S = dress(o), sk = TONE[o.skin || 0], q = [0, 0, 0], W = nguoiW;
-  const px = (x, y, c, a = 255) => { x |= 0; y |= 0; const i = (y * TW * 2 + x) * 4; D[i] = c[0]; D[i + 1] = c[1]; D[i + 2] = c[2]; D[i + 3] = a; }, on = (x, y) => D[((y | 0) * TW * 2 + (x | 0)) * 4 + 3] > 0;
-  const lay = (k, r = {}) => { const p = LOP[k]; if (!p) return; const hd = p.hd, w = hd ? 95 : TW, h = hd ? 90 : TH, c1 = r.c1 && rgb(r.c1), c2 = r.c2 && rgb(r.c2), hr = r.hair, ds = p.skin && L(...p.skin);
-    for (let v = 0; v < 2; v++) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const i = ((p.at[1] + y) * W + p.at[0] + v * (hd ? 95 : TW) + x) * 4, a = nguoiA[i + 3]; if (a < 20) continue; const c = CODE[a], R = nguoiA[i], G = nguoiA[i + 1], B = nguoiA[i + 2];
-      if (r.body) { if (y < 118) { if (c !== 1 || y > 24) continue; } else if (x < 54) { if (c !== 1 || r.armIn) continue; } else if (x < 104) { if (r.armIn && y < 147) continue; } else if (x < 174) { if (c !== 1 || r.long) continue; } else if (r.long ? true : y > 153) continue; }
-      if (c === 1) { for (let n = 0; n < 3; n++) q[n] = [R, G, B][n] * sk[n] / p.skin[n]; if (r.body && o.gloves && x >= 54 && x < 104 && y > 146) tone(rgb(o.gloves), L(R, G, B) / .8, q); }
-      else if (c === 2 && hr) tone(hr, L(R, G, B) / (v ? p.hairb : p.hair), q); else if (c === 3 && c1) tone(c1, L(R, G, B) / p.ref, q); else if (c === 4 && c2) tone(c2, L(R, G, B) / (p.ref2 || .8), q); else { q[0] = R; q[1] = G; q[2] = B; }
-      px(v * TW + x, y, q);
-    } };
-  for (const a of S.A) { lay(a.k, a); if (a === S.A[1] && isC(o.pst)) for (const v of [0, 1]) for (let y = 56; y < 118; y++) { let r = 151; while (r > 96 && !on(v * TW + r, y)) r--; if (r > 116) for (const d of [3, 4, 6, 7]) px(v * TW + r - d, y, rgb(o.pst)); } }
-  extras(o, S, px, on, D);
-  if (S.hat?.[0] === 'n_la') lay('n_las'); const hc = rgb(isC(o.hair) ? o.hair : S.hs === 'part' || S.hs === 'bun2' || S.hs === 'long' || S.hs === 'pony' ? '#4a3024' : '#2b2422');
-  lay('h_' + S.hs, { hair: hc });
-  if (o.blush || S.fem) for (const [x, y] of [[35, 52], [46, 53]]) for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) if (on(x + i, y + j)) { const c = rgb(isC(o.blush) ? o.blush : '#f09a88'), n = ((y + j) * TW * 2 + x + i) * 4, k = o.blush ? .5 : .28; for (let m = 0; m < 3; m++) D[n + m] = D[n + m] * (1 - k) + c[m] * k; }
-  if (isC(o.eyeC)) for (const x of [34, 35, 36, 44, 45, 46, 47]) px(x, 45, rgb(o.eyeC)); lay(S.fem ? 'f_bob' : 'f_nam', { c1: isC(o.lip) ? o.lip : S.fem ? '#c85a58' : null });
-  if (o.beard) for (let y = 53; y < 66; y++) for (let x = 30; x < 50; x++) { const m = o.beard === 'mus' ? y === 58 && x > 34 && x < 43 : o.beard === 'goat' ? y > 60 && x > 34 && x < 42 : y > 57 && !(y > 58 && y < 61 && x > 35 && x < 42); if (m && on(x, y)) { const n = (y * TW * 2 + x) * 4, k = o.beard === 'full' ? .6 : .8; if (D[n] > 90) for (let i = 0; i < 3; i++) D[n + i] = D[n + i] * (1 - k) + hc[i] * k; } }
-  if (o.khandong || o.man) khanDong(o, px, on);
-  if (o.mask) lay('n_kt', { c1: isC(o.mask) ? o.mask : '#9fc4d8' }); if (o.glasses) lay(o.glasses === 'dark' ? 'n_ram' : 'n_can'); if (S.hat) lay(S.hat[0], { c1: S.hat[1], c2: S.hat[2] });
-  // khúc nào chạm mép ô thì chừa một điểm trống để lấy mẫu không dính khúc bên cạnh
-  const tex = new THREE.DataTexture(D, TW * 2, TH, THREE.RGBAFormat); tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.colorSpace = THREE.NoColorSpace; tex.needsUpdate = true;
-  e = { m: artMat(tex), tex, fem: S.fem, sk: !!(o.skirt || o.aodai || o.coat), t: ++tuoi, n: 0 }; kho.set(key, e); return e;
-}
-// món nhỏ vẽ tay thêm: tà áo dài, tạp dề, yếm, balo, khăn, dây chuyền, túi chéo, thẻ tên
-function extras(o, S, px, on, D) {
-  const K = [20, 16, 20], T = [0, 0, 0], X0 = 96, cx = 28, box = (v, x0, y0, x1, y1, c, only = true, r = 0) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const X = v * TW + X0 + x; if (only && !on(X, y)) continue; if (r && ((x === x0 || x === x1) && (y < y0 + r || y > y1 - r))) continue; const e = y === y0 || y === y1 || x === x0 || x === x1; tone(c, x > x1 - (x1 - x0) * .25 ? .78 : 1, T); px(X, y, e ? K : T); } };
-  if (o.aodai || o.coat) { const c = rgb(o.shirt), h = o.coat ? 42 : 92; for (let v = 0; v < 2; v++) for (let y = 0; y < h; y++) { const t = y / h, w = o.coat ? 23 + t * 3 : 21 + t * 6; for (let x = Math.floor(-w); x <= w; x++) { const X = v * TW + 153 + 32 + x; if (o.coat && !v && Math.abs(x + 3) < 4 + t * 3) continue; const e = Math.abs(x) > w - 1.2 || y === h - 1 || (o.coat && !v && Math.abs(Math.abs(x + 3) - 4 - t * 3) < 1); const f = !e && (Math.abs(x + 6 - t * 4) < .6 || Math.abs(x - 9 - t * 3) < .6) && y > 14; tone(c, x > w * .5 ? .8 : f ? .84 : 1, T); px(X, y, e ? K : T); } } }
-  if (o.aodai) { // cổ đứng, vạt chéo cài nút, thân liền không túi
-    const c = rgb(o.shirt), g = rgb(isC(o.gam) ? o.gam : isC(o.hoa) ? o.hoa : dim(o.shirt, .55)), dk = rgb(dim(o.shirt, .5)); for (const v of [0, 1]) for (let y = v ? 14 : 16; y < 106; y++) for (let x = 3; x < 53; x++) { const X = v * TW + X0 + x; if (!on(X, y) || !on(X - 1, y) || !on(X + 1, y) || y < 44 && (x < 12 || x > 42)) continue; if (!v && y < 22 && Math.abs(x - 24) < 9 - (y - 15)) continue; tone(c, (x > 40 ? .8 : x < 9 ? .9 : 1) * (y > 40 && y < 44 ? .93 : 1), T); px(X, y, T); }
-    for (const v of [0, 1]) for (let y = 7; y < 15; y++) for (let x = 14; x < 38; x++) if (on(v * TW + X0 + x, y) && y > 7 + Math.abs(x - 26) * .12) px(v * TW + X0 + x, y, y === 14 || x === 15 ? dk : c); for (let i = 0; i < 17; i++) { const x = 25 + i, y = 14 + Math.round(i * i * .06); px(X0 + x, y, dk); if (i % 5 === 1) { px(X0 + x, y - 1, g); px(X0 + x + 1, y - 1, g); px(X0 + x, y, g); } } for (let y = 31; y < 60; y++) px(X0 + 42, y, dk); }
-  // gấm chữ thọ, hoa mai thêu trên vải
-  if (isC(o.gam) || isC(o.hoa)) { const c = rgb(o.shirt), g = rgb(o.gam || o.hoa), n0 = Math.hypot(...c) || 1, vai = i => { const r = D[i], q = D[i + 1], b = D[i + 2], n = Math.hypot(r, q, b); return n > 45 && (r * c[0] + q * c[1] + b * c[2]) / (n * n0) > .985; };
-    const put = (X, y, col, k = .85) => { const i = (y * TW * 2 + X) * 4; if (D[i + 3] < 9 || !vai(i)) return; const l = Math.min(1, L(D[i], D[i + 1], D[i + 2]) / Math.max(.05, L(...c)) * .5 + .5); px(X, y, [0, 1, 2].map(m => D[i + m] * (1 - k) + col[m] * k * l)); }, area = [[X0, 14, 56, o.gam ? 92 : 40], [0, 118, 53, 48], [54, 118, 50, 28], [153, 0, 64, 92]];
-    for (const v of [0, 1]) for (const [x0, y0, w, h] of area) { if (o.gam) for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) { const r = Math.floor((y - y0) / 13), X = (x - x0 + (r % 2) * 7) % 14 - 6, Y = (y - y0) % 13 - 6, d = Math.hypot(X, Y); if (d > 3.6 && d < 4.7 || Math.abs(X) < 1 && Math.abs(Y) < 3 || Math.abs(Y) < 1 && Math.abs(X) < 2) put(v * TW + x, y, g, .8); }
-      else { const F = h > 60 ? [[14, 20, 3], [40, 34, 4], [20, 52, 4], [44, 64, 5], [22, 78, 5]] : w > 54 ? [[14, 8, 3], [36, 26, 3]] : [[12, 12, 2], [38, 20, 2]]; if (h > 60) for (let y = 14; y < 90; y++) { const x = 30 + Math.sin(y * .09) * 12; put(v * TW + x0 + Math.round(x), y, rgb('#6a4a34')); put(v * TW + x0 + Math.round(x) + 1, y, rgb('#6a4a34')); } for (const [a, b, r] of F) { for (let k = 0; k < 5; k++) { const t = k * 1.2566 - 1.57, A = Math.cos(t) * r * .95, B = Math.sin(t) * r * .95; for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) if (x * x + y * y <= r * r * .34) put(v * TW + x0 + Math.round(a + A + x), y0 + Math.round(b + B + y), g, .95); } put(v * TW + x0 + a, y0 + b, rgb('#c8412f'), 1); } } } }
-  if (isC(o.kieng)) { const c = rgb(o.kieng); for (let i = 0; i < 19; i++) for (const d of [0, 1]) px(X0 + 15 + i, 14 + d + Math.round(6 - Math.pow((i - 9) / 9, 2) * 6), d ? rgb(dim(o.kieng, .7)) : c); }
-  // sọc ống quần, túi hộp, dấu trên ngực, đồng hồ, hình xăm
-  const lum = (X, y) => on(X, y) && !vien(X, y), vien = (X, y) => !on(X - 1, y) || !on(X + 1, y) || !on(X, y - 1) || !on(X, y + 1), LEG = o.skirt || S.wide ? [] : S.A[0].long ? [[104, 34, 206], [139, 34, 206], [174, 38, 190], [213, 42, 190]] : [[104, 34, 150], [139, 34, 150]];
-  if (isC(o.pst)) for (const v of [0, 1]) for (const [x0, w, y1] of LEG) for (let y = 128; y < y1; y++) { let r = x0 + w - 1; while (r > x0 && !on(v * TW + r, y)) r--; if (r > x0 + 9) for (const d of [3, 4, 6, 7]) px(v * TW + r - d, y, rgb(o.pst)); }
-  if (o.pockets) for (const v of [0, 1]) for (const x0 of [104, 139]) for (let y = 158; y < 176; y++) for (let x = x0 + 10; x < x0 + 25; x++) if (lum(v * TW + x, y)) { const e = y === 158 || y === 175 || y === 163 || x === x0 + 10 || x === x0 + 24; px(v * TW + x, y, rgb(dim(o.pants, e ? .5 : .88))); }
-  if (o.mark && isC(o.mark[1])) { const c = rgb(o.mark[1]); if (HUY[o.mark[0]]) HUY[o.mark[0]].forEach((r, y) => [...r].forEach((k, x) => { if (k !== '.') px(X0 + 15 + x, 24 + y, k === '#' ? c : rgb('#5a2a1c')); })); else if (o.mark[0] === 'two') { for (let y = 28; y < 37; y++) for (const x of [32, 33, 36, 37]) px(X0 + x, y, c); } else for (let x = 0; x < 17; x++) for (const d of [0, 1, 5, 6]) px(X0 + 17 + x, 33 + d + Math.round(Math.sin(x * .75) * 1.6), c); }
-  if (isC(o.watch)) for (const v of [0, 1]) for (let y = 141; y < 148; y++) for (let x = 79; x < 104; x++) if (on(v * TW + x, y)) px(v * TW + x, y, y === 141 || y === 147 || vien(v * TW + x, y) ? K : !v && x > 88 && x < 93 && y > 142 && y < 146 ? [240, 244, 240] : rgb(o.watch));
-  if (o.ink) { const g = (X, y, h, k = .78) => { if (!lum(X, y)) return; const i = (y * TW * 2 + X) * 4, c = rgb(h); px(X, y, [0, 1, 2].map(n => D[i + n] * (1 - k) + c[n] * k)); }, arm = S.top[0] === 'tee';
-    for (const v of [0, 1]) { if (arm && 'ca song rong'.includes(o.ink)) for (const x0 of o.ink === 'rong' ? [54, 79] : [79]) for (let y = 119; y < 143; y++) for (let x = 0; x < 25; x++) { const X = v * TW + x0 + x; if (o.ink === 'ca') { const q = (x + (y >> 2) % 2 * 3) % 6, r = y % 4; if (y < 137) g(X, y, r === 3 || q === 0 ? '#3a2a3a' : '#d8452f'); else g(X, y, '#2f5f8c', .6); } else if (o.ink === 'song') { const w = (y + Math.sin(x * .8) * 2.4 + 60) % 7; if (w < 3.6) g(X, y, w < 1.3 ? '#1c2f5c' : '#2f74c0'); } else { const w = (y + x * .9) % 13; g(X, y, w < 7 ? (w < 1.4 || w > 5.6 ? '#16221f' : (x + y) % 4 ? '#2a7a55' : '#d8a53a') : '#a8483a', w < 7 ? .85 : .45); } }
-      if (o.ink === 'day' && !S.A[0].long) for (const [x0, w] of [[174, 38], [213, 42]]) for (let y = 118; y < 164; y++) for (let x = 0; x < w; x++) { const q = x - 17 - Math.sin(y * .3) * 5; if (Math.abs(q) < 1.6) g(v * TW + x0 + x, y, '#1f4a30', .9); else if (Math.abs(q) < 5 && y % 11 < 5) g(v * TW + x0 + x, y, '#3f8a4a', .8); } }
-    if (o.ink === 'sen') for (let y = 0; y < 13; y++) for (let x = 0; x < 13; x++) { const q = Math.abs(x - 6), r = 12 - y; if (r < 3 ? q < 2 : q < 6.5 - Math.abs(r - 5) * .9) g(X0 + 21 + x, y + 5, r < 3 ? '#2f7a4a' : (q + r) % 3 ? '#e0508a' : '#8a2a5a', .85); } }
-  if (o.coat) { const c = rgb(o.shirt); for (const v of [0, 1]) for (let y = 58; y < 112; y++) for (let x = 0; x < 56; x++) { const X = v * TW + X0 + x; if (on(X, y) && on(X - 1, y) && on(X + 1, y) && (v || Math.abs(x - cx + 3) > 5 + (y - 58) * .06)) { tone(c, x > 40 ? .84 : 1, T); px(X, y, T); } } }
-  if (o.bib) { const c = rgb(o.bib); box(0, 14, 32, 40, 66, c); for (const x of [16, 36]) box(0, x, 13, x + 2, 32, c); for (let y = 14; y < 62; y++) for (const x of [18, 19, 20, 35, 36, 37]) if (on(TW + X0 + x + (y - 14) * (x < 30 ? .12 : -.12), y)) { tone(c, .9, T); px(TW + X0 + x + (y - 14) * (x < 30 ? .12 : -.12), y, T); } }
-  if (o.apron) { const c = rgb(o.apron); box(0, 15, 30, 41, 100, c, true, 1); box(0, 13, 60, 43, 62, c); box(1, 10, 60, 46, 62, c); }
-  if (o.belt) for (const v of [0, 1]) for (let x = 6; x < 52; x++) if (on(v * TW + X0 + x, 66)) for (const y of [66, 67, 68]) if (on(v * TW + X0 + x, y)) px(v * TW + X0 + x, y, !v && x > 24 && x < 29 ? [214, 180, 90] : rgb(o.belt));
-  if (o.scarf || o.khan) { const c = rgb(isC(o.scarf) ? o.scarf : '#f0ece0'); for (const v of [0, 1]) for (let y = 7; y < 15; y++) for (let x = 14; x < 42; x++) if (on(v * TW + X0 + x, y) && y > 8 - Math.abs(x - 28) * .1) px(v * TW + X0 + x, y, o.khan && ((x >> 1) + (y >> 1)) % 2 ? [38, 38, 46] : y > 13 ? K : c); for (let y = 14; y < 30; y++) for (let x = 24; x < 31; x++) if (Math.abs(x - 27) < (y < 22 ? 2 + (y - 14) * .1 : 3)) px(X0 + x, y, o.khan && ((x >> 1) + (y >> 1)) % 2 ? [38, 38, 46] : c); if (o.scarf) for (let y = 14; y < 26; y++) for (let x = 14 + (y - 14); x < 42 - (y - 14); x++) if (on(TW + X0 + x, y)) px(TW + X0 + x, y, c); }
-  if (o.chain) { const c = rgb(o.chain); for (let i = 0; i < 15; i++) px(X0 + 17 + i, 14 + Math.round(9 - Math.pow((i - 7) / 7, 2) * 9), c); px(X0 + 24, 24, c); px(X0 + 24, 25, c); }
-  if (o.steth) for (let y = 13; y < 40; y++) { px(X0 + 17 + (y - 13) * .12, y, [40, 44, 54]); if (y < 34) px(X0 + 37 - (y - 13) * .12, y, [40, 44, 54]); if (y > 36) for (let x = 19; x < 23; x++) px(X0 + x, y, [190, 196, 206]); }
-  if (o.badge) { box(0, 21, 38, 29, 48, [250, 248, 238]); for (let y = 14; y < 38; y++) px(X0 + (y % 2 ? 22 : 28), y, [200, 60, 40]); for (let x = 22; x < 29; x++) for (const y of [39, 40]) px(X0 + x, y, [47, 111, 184]); }
-  if (o.camera) { box(0, 18, 36, 34, 46, [48, 50, 58]); for (let y = 39; y < 44; y++) for (let x = 24; x < 29; x++) px(X0 + x, y, [150, 180, 200]); }
-  if (o.satchel) { const c = rgb(o.satchel); for (const v of [0, 1]) for (let y = 12; y < 62; y++) for (let i = 0; i < 3; i++) { const x = v ? 42 - (y - 12) * .56 + i : 14 + (y - 12) * .56 + i; if (on(v * TW + X0 + x, y)) px(v * TW + X0 + x, y, i === 2 ? rgb(dim(o.satchel, .6)) : c); } box(0, 35, 58, 51, 76, c, false, 1); box(0, 35, 58, 51, 65, rgb(dim(o.satchel, .85)), false, 1); box(1, 6, 58, 20, 76, c, false, 1); }
-  if (o.bag) { const c = rgb(isC(o.bag) ? o.bag : '#2f6fc4'), s = o.bagS || 1, w = Math.round(15 * Math.min(1.35, s)), y0 = Math.round(16 - (s - 1) * 14), y1 = Math.round(16 + 44 * Math.min(1.25, s)); box(1, cx - w, Math.max(1, y0), cx + w, y1, c, false, 3); box(1, cx - w + 4, y1 - 20, cx + w - 4, y1 - 4, rgb(dim(o.bag === true ? '#2f6fc4' : o.bag, .86)), false, 1); for (let x = cx - w + 3; x < cx + w - 3; x++) px(TW + X0 + x, y0 + 12, rgb(isC(o.bagM) ? o.bagM : '#f0e8d8')); if (o.roll) box(1, cx - w, 1, cx + w, 9, rgb(o.roll), false, 2); for (let y = 12; y < 46; y++) for (const x of [13, 14, 15, 37, 38, 39]) if (on(X0 + x, y)) { tone(c, x === 15 || x === 39 ? .5 : .9, T); px(X0 + x, y, T); } }
+// tấm thân: quét từ trên xuống, bề ngang thay đổi; f(t, u, x, y) trả về dải màu
+function slab(a, b, hw, bul, col, p, f) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1e-4, ux = dx / l, uy = dy / l, R = 11, x0 = Math.floor(Math.min(a[0], b[0]) - R), x1 = Math.ceil(Math.max(a[0], b[0]) + R), y0 = Math.floor(Math.min(a[1], b[1]) - R), y1 = Math.ceil(Math.max(a[1], b[1]) + R);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const px = x + .5 - a[0], py = y + .5 - a[1], s = px * ux + py * uy, t = s / l; if (t < 0 || t > 1) continue; const w = hw(t), v = (-px * uy + py * ux) / w; if (Math.abs(v) > 1) continue; const sg = uy >= 0 ? -v : v, c = f?.(t, sg, x, y) || col; if (c === 1) continue; put(x, y, c.length === 3 ? c : c[sg > .52 ? 0 : sg < -.55 && t < .5 ? 2 : 1], a[2] + (b[2] - a[2]) * t + Math.sqrt(1 - v * v) * bul, p); }
 }
 
-// hình in trên ngực áo: đầu dê năm Đinh Mùi, chữ Tết
-const HUY = {
-  de: ['.##............##.', '####..........####', '#..##........##..#', '#...##.####.##...#', '....##########....', '...############...', '.##############.#.', '#####x######x#####', '.##.##########.##.', '....##########....', '.....########.....', '.....##x##x##.....', '......######......', '.......####.......', '.......####.......', '........##........'],
-  tet: ['..........##.', '.........##..', '#####.##.###.', '..#...#...#..', '..#..#.#..#..', '..#..###..#..', '..#..#....##.', '..#...##...#.'],
+/* ---------- đầu, tóc, nón: chấm tay theo từng góc nhìn ---------- */
+// v: 0 thẳng mặt, 1 chéo trước, 2 ngang, 3 chéo sau, 4 sau lưng; luôn vẽ quay sang phải rồi lật gương
+const ROW = [3, 4, 5, 5, 5, 5, 5, 5, 4, 4, 3], sk = (x, y) => y >= 0 && y < 11 && Math.abs(x) <= ROW[y];
+function head(o, v, dot) {
+  const K = ramp(SKIN[o.skin || 0]), hc = ramp(isC(o.hair) ? o.hair : o.fem ? '#3b2622' : '#2a2228'), fem = !!o.fem, bk = v > 2, F = [[-4, 4], [-2, 5], [1, 5], [4, 5], [9, 9]][v];
+  let hs = o.hs || (o.bun ? 'bun' : o.long ? 'long' : fem ? 'bob' : ['nam', 'short', 'under', 'part'][((o.shirt || '#000').charCodeAt(2) + (o.pants || '#0000').charCodeAt(3)) % 4]);
+  const hat = o.helmet ? 'helmet' : o.non ? 'non' : o.hard ? 'hard' : isC(o.cap) ? 'cap' : o.bucket ? 'bucket' : o.beanie ? 'beanie' : o.chef ? 'chef' : o.man ? 'man' : o.khandong ? 'khan' : '';
+  if (hat && hat !== 'non' && hat !== 'man' && hat !== 'khan') { if (/bun|goc|layer|twin/.test(hs)) hs = 'nam'; }
+  const face = (x, y) => x >= F[0] && x <= F[1] && y >= 4;
+  for (let y = 0; y < 11; y++) for (let x = -5; x <= 5; x++) if (sk(x, y)) dot(x, y, K[(x > 3 && v < 2) || y > 9 || (v > 1 && x < 0 && y > 8) ? 0 : 1], 5);
+  // tóc
+  const longs = /long|bob|pony|goc|layer/.test(hs), side = longs ? 9 : 7, H = (x, y, n, z = 6) => dot(x, y, hc[n], z), sh = (x, y) => y < 1 && x > -4 && x < 2 ? 2 : y === 2 && x > -4 && x < 0 ? 2 : x > 3 || y > 6 ? 0 : 1;
+  for (let y = -1; y < 11; y++) for (let x = -6; x <= 6; x++) { const w = y < 0 ? 3 : y === 0 ? 4 : y === 1 ? 5 : longs && y > 1 && y < 10 ? 6 : ROW[Math.min(10, y)]; if (Math.abs(x) > w) continue; let h = v === 4 ? y <= (longs ? 10 : 8) : v === 3 ? (!face(x, y) || y < 4) && y <= (longs ? 10 : 8) : y <= 3 || !face(x, y) && y <= side && (v === 0 ? Math.abs(x) >= 5 : x < F[0] || longs && x > 5 && y < 5);
+    if (hs === 'under' && !bk && y > 3 && y < 8 && !longs) { if (h) { dot(x, y, hc[0], 5.5); } continue; } if (h) H(x, y, sh(x, y)); }
+  if (!bk) { // tóc mái
+    const M = { nam: [4, 4, 5, 4, 0, 4, 4, 5, 0], short: [4, 0, 4, 4, 0, 4, 0, 4, 4], under: [0, 0, 4, 4, 4, 4, 0, 0, 0], part: [5, 4, 0, 0, 4, 4, 5, 5, 4], bob: [5, 5, 4, 4, 5, 4, 4, 5, 5], long: [6, 5, 4, 0, 0, 4, 4, 5, 6], pony: [5, 4, 4, 0, 4, 4, 5, 0, 5], bun: [4, 4, 0, 0, 0, 4, 4, 4, 5], goc: [5, 5, 5, 5, 5, 5, 5, 5, 5] }[hs] || [5, 4, 4, 5, 4, 0, 4, 5, 5]; for (let i = 0; i < 9; i++) { const x = i - 4 + (v ? 1 : 0); if (x >= F[0] && x <= 5) for (let y = 4; y <= M[i]; y++) H(x, y, y === M[i] ? 0 : 1); } }
+  if (!fem && !hat && (hs === 'short' || hs === 'under' || hs === 'part')) for (const [x, y] of hs === 'under' ? [[0, -2], [1, -2], [2, -2], [3, -2], [4, -1], [5, 0]] : [[-2, -2], [0, -2], [1, -2], [3, -1]]) H(x, y, 1);
+  if (!longs && v > 0 && v < 4) { const e = [0, -2, 0, 2][v]; for (const y of [6, 7]) for (const x of [e - 1, e]) dot(x, y, K[x === e ? 1 : 0], 6.4); }
+  if (/long|layer/.test(hs) && !/helmet/.test(hat) || hs === 'long') for (let y = 9; y < 18; y++) for (let x = -6; x <= 6; x++) { const w = y > 15 ? 4 : 6; if (Math.abs(x) > w || (x * 7 + y) % 5 === 0 && y > 16) continue; if (v === 0 ? Math.abs(x) < 5 : v === 1 ? x > -3 && x < 5 || x > 4 && y > 13 : v === 2 ? x > -1 : v === 3 ? x > 4 : false) continue; H(x, y, (x + 20) % 4 === 1 || y > 15 ? 0 : 1, bk ? 9 : v === 0 ? 2 : 3 + (x < 0 ? 2 : 0)); }
+  if (/bob|goc/.test(hs)) for (const y of [9, 10]) for (let x = -6; x <= 6; x++) if (!face(x, y) && !(v === 0 && Math.abs(x) < 5) && !(v === 2 && x > 0)) H(x, y, 0, bk ? 9 : 6);
+  if (hs === 'pony') { const X = [0, -7, -8, -4, 0][v]; if (v) for (let y = 1; y < 15; y++) for (let x = -1; x <= 2; x++) { const q = X + x + (v === 4 ? -1 : y > 9 ? 1 : 0); if (y > 12 && (x < 0 || x > 1)) continue; H(q, y, x < 0 ? 2 : x > 1 ? 0 : 1, bk ? 9 : 3); } else { for (const y of [-2, -3]) for (let x = 2; x < 6; x++) H(x, y, 1); } }
+  if (/bun|twin/.test(hs) && (!hat || hat === 'non')) for (const X of hs === 'twin' ? [-4, 4] : [[1, -3, -5, -3, 0][v]]) for (let y = -5; y < 0; y++) for (let x = -2; x <= 2; x++) if (Math.abs(x) + Math.abs(y + 3) < 4) H(X + x, y + (v === 2 ? 2 : 0), x < 0 && y < -3 ? 2 : x > 1 ? 0 : 1, bk ? 9 : 4);
+  // mặt
+  const E = [[-2, 2], [1, 4], [4], [], []][v], ink = isC(o.eyeC) ? rgb(o.eyeC) : [38, 26, 34], d = (x, y, c) => dot(x, y, c, 7);
+  if (v === 2) dot(6, 7, K[1], 5); for (const x of E) { d(x, 6, INK); d(x, 7, ink); { const w = v === 0 ? (x < 0 ? x - 1 : x + 1) : v === 1 ? x - 1 : x + 1; if (v < 2 || w < 6) d(w, 7, [250, 246, 240]); } if (fem) d(x + (x < 1 && v === 0 ? -1 : 1), 6, INK); else d(x, 5, hc[0]); if (v < 2 && fem) d(x + (v === 0 && x > 0 ? 1 : v ? 0 : -1), 8, isC(o.blush) ? rgb(o.blush) : [240, 160, 140]); }
+  if (v < 3) { const m = v === 0 ? [0] : v === 1 ? [3] : [5]; for (const x of m) d(x, 9, isC(o.lip) ? rgb(o.lip) : fem ? [206, 90, 92] : K[3]); if (v < 2 && (o.lip || fem)) d(m[0] - (v ? 1 : -1) * 1, 9, isC(o.lip) ? rgb(o.lip) : [206, 90, 92]); }
+  if (o.beard && v < 3) for (let y = 8; y < 11; y++) for (let x = F[0]; x <= F[1]; x++) if (sk(x, y) && (o.beard === 'mus' ? y === 8 && Math.abs(x - [0, 3, 5][v]) < 2 : o.beard === 'goat' ? y === 10 && Math.abs(x - [0, 3, 4][v]) < 2 : y !== 9 || Math.abs(x - [0, 3, 5][v]) > 1)) d(x, y, hc[1]);
+  if (o.glasses && v < 3) { const g = o.glasses === 'dark', a = v === 0 ? -4 : v === 1 ? -1 : 2; for (let x = a; x <= F[1]; x++) d(x, 6, INK); if (g) { for (const x of E) for (const q of [-1, 0, 1]) if (x + q <= 5) d(x + q, 7, INK); d(E[0] - 1, 6, [90, 100, 130]); } else for (const x of E) { d(x, 7, [196, 226, 240]); d(x + 1 > 5 ? x - 1 : x + 1, 7, INK); } }
+  if (o.mask && v < 4) { const m = ramp(isC(o.mask) ? o.mask : '#9fc4d8'); for (let y = 8; y < 11; y++) for (let x = F[0]; x <= F[1] + (v === 2 ? 1 : 0); x++) if (sk(x, y) || v === 2 && x === 6 && y < 10) { dot(x, y, m[y === 10 || x > 4 && v < 2 ? 0 : y === 8 && x < 3 ? 2 : 1], 7.2); } if (v === 1 || v === 2) dot(F[0] - 1, 8, m[0], 7); }
+  // nón mũ
+  const dome = (c, y0, y1, w, z = 8) => { const r = ramp(c); for (let y = y0; y <= y1; y++) { const t = (y - y0) / (y1 - y0 + 1), hw = Math.round(w * Math.sqrt(1 - (1 - t) ** 2 * .82)); for (let x = -hw; x <= hw; x++) dot(x, y, r[x > hw * .45 || y === y1 && x > -2 ? 0 : x < -1 && x > -hw + 1 && y > y0 && y < y0 + 3 ? 2 : 1], z); } return r; };
+  if (hat === 'helmet') { const r = dome(o.helmet, -3, 4, 7), up = [-9, -3, -1, 3, 9][v]; for (let y = 5; y < 9; y++) for (let x = -7; x <= 7; x++) { const w = y > 7 ? 5 : y > 6 ? 6 : 7; if (Math.abs(x) <= w && (v === 0 ? Math.abs(x) > 5 && y < 7 : v === 4 ? y < 9 : x <= up)) dot(x, y, r[x > 2 || y > 7 ? 0 : 1], 8); }
+    if (isC(o.stripe)) { const s = rgb(o.stripe), X = [0, 2, 0, -2, 0][v]; for (let y = -3; y < 4; y++) for (const x of v === 2 ? [] : [X, X + 1]) dot(x + (v === 1 ? y > 0 ? 1 : 0 : 0), y, s, 8.2); if (v === 2) for (let x = -7; x < 8; x++) dot(x, 3, s, 8.2); }
+    if (v < 3) { for (let x = [-5, -2, 0][v]; x <= 7 - (v === 0 ? 2 : 0); x++) dot(x, 5, r[3], 8.3); if (o.visor) for (const y of [6, 7]) for (let x = F[0]; x <= 6; x++) if (Math.abs(x) < 6 || v) dot(x, y, y === 6 && x < 2 ? [190, 224, 240] : [104, 150, 180], 8.2); dot([4, -1, 1][v], 9, INK, 8); dot([4, 0, 2][v], 10, INK, 8); } }
+  else if (hat === 'non') { const r = ramp('#e3bd6e'); for (let y = -7; y < 4; y++) { const hw = Math.round((y + 7) * 1.12 + .6); for (let x = -hw; x <= hw; x++) dot(x, y, r[x > hw * .35 ? 0 : (y + 8) % 3 === 0 ? 0 : x < -hw * .3 && (y + 8) % 3 === 1 ? 2 : 1], 9); } for (let x = -9; x <= 9; x++) dot(x, 4, ramp('#8a6a35')[0], 8.5); if (v < 3) for (const y of [7, 8, 9]) dot([-4, -2, 0][v], y, [112, 44, 40], 7.4); }
+  else if (hat === 'cap') { const r = dome(o.cap, -2, 3, 6), b = isC(o.band) ? ramp(o.band) : r; if (o.band) for (let x = -6; x <= 6; x++) dot(x, 3, b[1], 8.2); const B = [[-4, 4], [1, 8], [3, 9], [5, 7], null][v]; if (B) for (let x = B[0]; x <= B[1]; x++) { dot(x, 4, b[o.band ? 3 : 0], 8.4); if (v < 2 && x < B[1]) dot(x, 5, b[3], 8.3); } if (v === 1) dot(2, 1, [240, 214, 110], 8.4); if (v === 0) dot(0, 1, [240, 214, 110], 8.4); }
+  else if (hat === 'hard' || hat === 'bucket') { const c = hat === 'hard' ? isC(o.hard) ? o.hard : '#f0c23c' : o.bucket, r = dome(c, -3, 2, 6); for (const [y, w] of [[3, 8], [4, 7]]) for (let x = -w; x <= w; x++) dot(x, y, r[y === 4 ? 3 : x > 3 ? 0 : 1], 8.3); if (hat === 'hard') for (let y = -4; y < 2; y++) dot([0, 2, 0, -2, 0][v], y, r[2], 8.4); else for (let x = -6; x <= 6; x++) dot(x, 2, r[3], 8.4); }
+  else if (hat === 'beanie') { const r = dome(o.beanie, -3, 3, 6); for (let x = -6; x <= 6; x++) { dot(x, 3, r[x & 1 ? 0 : 2], 8.3); dot(x, 2, r[x & 1 ? 0 : 1], 8.3); } }
+  else if (hat === 'chef') { const r = ramp('#f7f5ee'); for (let y = -9; y < 3; y++) { const w = y < -8 ? 5 : y < -3 ? 7 : 5; for (let x = -w; x <= w; x++) dot(x, y, r[x > 3 || y === -3 || (x + 20) % 4 === 0 && y < -4 ? 0 : 1], 8.3); } }
+  else if (hat === 'man' || hat === 'khan') { const mn = hat === 'man', r = ramp(o.man || o.khandong), a = mn ? -5 : -3; for (let y = a; y < 4; y++) { const w = Math.round((mn ? 8 : 7) * Math.sqrt(Math.max(0, 1 - ((y - .5) / (mn ? 6 : 4)) ** 2)) + .3); for (let x = -w; x <= w; x++) { const q = Math.hypot(x / (mn ? 8 : 7), (y - 1) / (mn ? 6 : 4)); if (q < (bk ? .3 : .34) && y > -1 || !bk && y > 2 && Math.abs(x) < 5) continue; dot(x, y, r[Math.floor(q * 9) % 3 === 1 ? 0 : x < -2 && y < 0 ? 2 : 1], 8); } } }
+}
+
+/* ---------- chấm cả người ---------- */
+const HUY = { de: ['#.#', '###', '.#.'], tet: ['###', '.#.', '.#.'], two: ['#.#', '#.#', '#.#'] };
+const pal = o => { // chọn vải cho từng khúc
+  const st = o.shirt || '#e8e2d2', long = !(o.shorts || o.skirt), sl = !!(o.sleeve || o.coat || o.aodai || o.hood || o.zip), wide = long && !!(o.aodai || o.lua || o.non && !o.shorts || sl && o.buttons && !o.collar && o.fem);
+  return { K: ramp(SKIN[o.skin || 0]), T: ramp(st), st, P: ramp(o.pants || '#3b4a68'), Sh: ramp(o.shoes || (o.non ? '#6a4a34' : '#d9d6cf')), long, sl, wide, G: o.gloves ? ramp(isC(o.gloves) ? o.gloves : '#33343c') : null, flip: !!(o.flip || o.non || wide && !o.shoes) };
 };
-// khăn đóng nam, mấn nữ: vành vải xếp lớp ôm đầu
-function khanDong(o, px, on) {
-  const man = !!o.man, h = o.man || o.khandong, c = rgb(h), t = [0, 0, 0];
-  for (const v of [0, 1]) { const cx = v ? 50 : 43, cy = man ? 28 : 31, rx = man ? 28 : 25, ry = man ? 19 : 15, iy = v ? 62 : man ? 40 : 45, ix = v ? 40 : man ? 21 : 24, jy = v ? 26 : man ? 13 : 11;
-    for (let y = 4; y < 44; y++) for (let x = 8; x < 86; x++) { const d = Math.hypot((x - cx) / rx, (y - cy) / ry), e = Math.hypot((x - cx + (v ? 0 : 2)) / ix, (y - iy) / jy); if (d > 1 || e < 1 || y > cy + (v ? 6 : 8)) continue; const edge = Math.hypot((x - cx) / (rx - 1.2), (y - cy) / (ry - 1.2)) > 1 || Math.hypot((x - cx + (v ? 0 : 2)) / (ix + 1.1), (y - iy) / (jy + 1.1)) < 1, lop = Math.floor((1 - d) * (man ? 13 : 10)); tone(c, lop % 3 === 2 ? .66 : x > cx + rx * .45 ? .84 : 1.06, t); px(v * TW + x, y, edge ? [30, 20, 24] : t); } }
+// J: các khớp đã chiếu ra ô (x sang phải, y đi xuống, z về phía người xem)
+function draw(o, J) {
+  C.fill(0); Z.fill(-1e4); Pt.fill(0); const { K, T, st, P, Sh, long, sl, wide, G, flip } = pal(o), fem = !!o.fem, up = J.up, k = J.k, v = J.v, m = J.m, front = v < 2, Hb = [(J.H0[0] + J.H1[0]) / 2, (J.H0[1] + J.H1[1]) / 2, J.H[2]], mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const uc = J.fx * (v === 0 ? 0 : 1); // giữa ngực nằm lệch về phía đang quay mặt
+  // chân
+  for (const s of [0, 1]) { const h = J['H' + s], kn = J['K' + s], f = J['F' + s], tt = J['T' + s], r = fem ? 2.25 : 2.5, p = 2 + s; const sho = o.shorts, th = long || sho || o.skirt ? null : K;
+    cap(h, kn, r * k + .25, (wide ? 2.6 : 2.1) * k, long ? P : K, p, t => sho && t < .82 ? P : null); if (o.pst && isC(o.pst)) { const c = rgb(o.pst); for (let t = 0; t < 1; t += .06) { const a = mix(h, kn, t), b = mix(kn, f, t); for (const q of [a, b]) put(Math.floor(q[0] + (s ? 1 : -1) * 1.4 * (v % 4 ? .6 : 1)), Math.floor(q[1]), c, q[2] + 3, p); } }
+    cap(kn, f, (wide ? 2.6 : 2.05) * k, (wide ? 3 : 1.6) * k, long ? P : K, p + 8); if (long && !wide) cap(mix(kn, f, .9), f, 1.9 * k, 1.9 * k, [P[3], P[0], P[1], P[3]], p + 8);
+    const a = [f[0], f[1] + .5, f[2] + .6], sole = flip ? K : Sh; cap(a, [tt[0], tt[1] + .5, tt[2] + .8], 1.75 * k, 1.45 * k, sole, p + 4); if (flip) cap(mix(a, tt, .55), mix(a, tt, .75), 1.5, 1.5, Sh, p + 4); else if (lum(Sh[1]) > .5 && !o.boot) cap([a[0], a[1] - .8, a[2] + 1], [a[0], a[1] - .8, a[2] + 1], 1.2, 1.2, [Sh[0], Sh[1], Sh[1]], p + 4); if (o.boot) cap(mix(kn, f, .6), f, 2.2, 2.1, Sh, p + 4); }
+  // thân
+  const sx = Math.abs(J.sx), fx = Math.abs(J.fx), W = (fem ? 4.9 : 5.6) * k, D = (fem ? 3.3 : 3.5) * k, Nk = J.N, hw = t => { const w = t < .1 ? W * (.6 + t * 4) : fem ? W * (1 - .2 * Math.sin(Math.min(1, (t - .1) / .75) * Math.PI) + (t > .8 ? .1 : 0)) : W * (1 - .1 * t); return Math.max(2.4, Math.hypot(w * sx, (t < .1 ? D * (.7 + t * 3) : D) * fx)); }, low = mix(Hb, Nk, sl || o.hood ? -.09 : -.04), hem = o.coat ? 1.2 : 1;
+  const V = c => isC(c) ? ramp(c) : null, bib = V(o.bib), apr = V(o.apron), und = V(o.under), clr = V(o.collar), but = isC(o.buttons) ? rgb(o.buttons) : o.buttons ? T[3] : null, str = V(o.stripes) || V(o.side), vest = V(o.vest), gam = isC(o.gam) ? rgb(o.gam) : null, hoa = isC(o.hoa) ? rgb(o.hoa) : null, nl = Math.hypot(low[0] - Nk[0], low[1] - Nk[1]), pant = P;
+  const cloth = (x, y) => gam ? (x + (y >> 2) * 2) % 4 === 0 && y % 4 < 1 || (x + (y >> 2) * 2) % 4 === 0 && y % 4 === 2 ? gam : null : hoa ? ((x * 5 + y * 3) % 17 === 0 || (x * 5 + y * 3 + 5) % 17 === 0) && y % 3 !== 1 ? hoa : null : null;
+  slab(Nk, mix(low, Nk, 1 - hem), hw, 3.2 * k, T, 12, (t, u, x, y) => {
+    t *= hem; const r = Math.round(t * nl), c = front ? (u * hw(t) - uc * 2.6) : 9, ac = Math.abs(c), dn = u > .52 ? 0 : 1; if (!sl && !o.hood && t > .97) return pant;
+    if (r === 0 && ac < 2.4 && !clr && !o.hood && !o.aodai) return K; if (clr && r < 2) return clr; if (o.aodai && r < 1) return T[0]; if (o.hood && r < 2) return T[0];
+    if (o.belt && t > .84 && t < .95) return front && ac < 1 ? [226, 190, 96] : ramp(o.belt); if (bib && (t > .42 && ac < 4.4 || t > .74 || r > 0 && Math.abs(ac - 3) < .8) ) return bib; if (!front && bib && (t > .7 || Math.abs(Math.abs(u) - .4) < .16)) return bib;
+    if (apr && (front ? t > .3 && ac < 4.6 : t > .7 && t < .82)) return apr; if (und && front && ac < 1.6) return und; if (und && front && ac < 2.5) return T[0];
+    if (o.dots) return (x + 40) % 4 === 0 || y % 4 === 0 ? T[(x + 40) % 4 === 0 && y % 4 === 0 ? 3 : 0] : null; if (str && r > 3 && r < 6) return str; if (o.stripes && !str && y % 3 === 0) return [240, 238, 226];
+    if (vest) { if (r === 5) return [240, 238, 214]; if (r === 6) return [196, 200, 186]; if (front && ac < .6) return T[3]; if (Math.abs(u) > .78 && r > 1) return vest; }
+    if (o.zip && front && ac < .6) return T[3]; if (o.mark && front && isC(o.mark[1])) { const g = HUY[o.mark[0]] || ['##.', '.##', '...'], q = g[r - 4]?.[Math.round(c) + 1]; if (q === '#') return rgb(o.mark[1]); } if (but && front && ac < .6) return r % 3 === 2 ? but : T[0];
+    const cl_ = cloth(x, y); if (cl_) return cl_; if (t > .62 && t < .72 && u > .1 && !gam) return T[0]; return null; });
+  if (o.badge && front) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) put(Math.round(Nk[0] + uc * 2.6 * m * 0 + 1 + i), Math.round(Nk[1] + 7 + j), j ? [250, 248, 238] : [47, 111, 184], Nk[2] + 6, 12);
+  // tà áo, váy, vạt áo khoác
+  if (o.skirt || o.aodai || o.coat) { const L = (o.skirt ? 11 : o.coat ? 9 : 14.5) * k, kn = [J.K0, J.K1], q = J.sit; const dx = ((kn[0][0] + kn[1][0]) / 2 - Hb[0]), dy = ((kn[0][1] + kn[1][1]) / 2 - Hb[1]), l = Math.hypot(dx, dy) || 1, col = o.skirt ? P : T, sp = Math.min(4, Math.abs(kn[0][0] - kn[1][0]) * .5), e = q ? [Hb[0] + dx / l * L * .8, Hb[1] + dy / l * L * .8 + 2, Hb[2] + 7] : [Hb[0] + dx * .35, Hb[1] + L, Hb[2] + (front ? 2.5 : 2.5)];
+    slab(mix(Hb, Nk, .1), e, t => hw(.95) + .2 + t * (o.skirt ? 2.4 + sp : 1.1 + sp * .55), 3.6 * k, col, 13, (t, u, x, y) => { if (o.coat && front && Math.abs(u * 5 - uc * 2.6) < .9 + t) return und && t < .3 ? und : t > .3 ? 1 : pant; if (o.aodai && !q && Math.abs(u) > .8 - t * .1 && t > .12 && v > 0 && v < 4) return pant; if (t > .93) return col[0]; if (o.skirt && (Math.round(u * 6) + 12) % 3 === 0) return col[0]; if (o.aodai && Math.abs(u - .15) < .1 && t > .2) return col[0]; return cloth(x, y); }); }
+  // tay
+  for (const s of [0, 1]) { const a = J['A' + s], e = J['E' + s], w = J['W' + s], r = (fem ? 1.75 : 2.05) * k, p = 14 + s, S1 = vest || und && !sl ? T : T, chk = o.dots ? (t, x, y) => (x + 40) % 4 === 0 || y % 4 === 0 ? [T[0], T[0], T[1]] : null : gam || hoa ? (t, x, y) => { const c = cloth(x, y); return c && [c, c, c]; } : null, half = !sl;
+    cap(a, e, r + .25, r, S1, p, half ? (t, x, y) => t > .62 ? K : t > .5 ? [T[0], T[0], T[0]] : chk?.(t, x, y) : (t, x, y) => vest && t > .35 && t < .6 ? [[196, 200, 186], [240, 238, 214], [240, 238, 214]] : chk?.(t, x, y)); cap(e, w, r, r * .82, sl ? S1 : K, p, sl ? (t, x, y) => t > .84 ? [T[3], T[0], T[1]] : chk?.(t, x, y) : null); const hd = mix(e, w, 1.18); cap([w[0], w[1], w[2] + .3], [hd[0], hd[1], hd[2] + .4], 1.55 * k, 1.45 * k, G || K, p + 2); if (isC(o.watch) && s === 0) { const c = ramp(o.watch); cap(mix(e, w, .86), mix(e, w, .9), 1.7, 1.7, c, p); }
+    if (o.ink && half && 'ca song rong'.includes(o.ink) && s) { const c = rgb(o.ink === 'ca' ? '#c8442f' : o.ink === 'song' ? '#2f64b0' : '#2a7a55'); for (let t = .1; t < .9; t += .1) { const q = mix(e, w, t); put(Math.floor(q[0] + Math.sin(t * 20) * 1.2), Math.floor(q[1]), c, q[2] + 3, p); } } }
+  // đồ đeo
+  const line = (x0, y0, x1, y1, c, z) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0; for (let i = 0; i <= n; i++) { const x = Math.round(x0 + (x1 - x0) * i / n), y = Math.round(y0 + (y1 - y0) * i / n); if (x > 0 && y > 0 && x < S && y < S && Pt[y * S + x] === 12) put(x, y, c, Z[y * S + x] + .1, 12); } }, bk = J.back, nx = Nk[0], ny = Nk[1];
+  if (o.bag) { const c = ramp(isC(o.bag) ? o.bag : '#2f6fc4'), s = Math.min(1.35, o.bagS || 1), a = [nx + bk[0] * 4.4, ny + 2.5 + bk[1] * 3, Nk[2] + bk[2] * 4.5], b = [a[0], a[1] + 10.5 * s, a[2]]; slab(a, b, t => Math.max(2.4, Math.hypot(4.3 * sx, 2.6 * fx)) * s, 2.6, c, 18, (t, u) => t < .1 && Math.abs(u) > .7 ? 1 : t > .58 && t < .66 ? c[0] : t > .12 && t < .2 && isC(o.bagM) ? rgb(o.bagM) : null); if (front) for (const e of [-1, 1]) line(nx + e * 3 * Math.max(.5, sx), ny + 1, nx + e * 3.4 * Math.max(.5, sx), ny + 9, c[0]); }
+  if (o.satchel) { const c = ramp(o.satchel), e = m * (front ? 1 : -1); line(nx - e * 3, ny + 1, nx + e * 5, ny + nl * .85, c[0]); const x = nx + e * 5.2 * Math.max(.4, sx), y = Hb[1] - 1; slab([x, y - 2, Hb[2] + 3.5], [x, y + 5, Hb[2] + 3.5], () => 3, 2, c, 19, t => t > .4 && t < .55 ? c[0] : null); }
+  if (o.scarf || o.khan) { const c = isC(o.scarf) ? ramp(o.scarf) : null, q = (x, y) => c || ((x + y) & 1 ? [44, 42, 52] : [240, 236, 224]); slab([nx, ny - 1.5, Nk[2] + 1], [nx, ny + 1.5, Nk[2] + 1], () => 3.6, 4, T, 20, (t, u, x, y) => q(x, y)); if (front) slab([nx + uc * 2.4, ny + 1, Nk[2] + 2], [nx + uc * 2.8, ny + (c ? 6 : 9), Nk[2] + 2], t => c ? 1 + t : 1.4, 3.6, T, 20, (t, u, x, y) => q(x, y)); else if (c) slab([nx, ny + 1, Nk[2] + 2], [nx, ny + 5, Nk[2] + 2], t => 4 - t * 3.4, 3.4, c, 20); }
+  const X = Math.round(nx + uc * 2.6), Y = Math.round(ny), top = (x, y, c) => put(x, y, c, 60, 12); if (front) { if (o.steth) { for (let y = 1; y < 6; y++) { top(X - 2, Y + y, INK); top(X + 2, Y + y, INK); } top(X + 1, Y + 6, INK); top(X, Y + 7, [200, 206, 214]); } if (o.camera) { for (let i = -2; i < 3; i++) for (let j = 6; j < 9; j++) top(X + i, Y + j, i === 0 && j === 7 ? [150, 190, 214] : [44, 46, 56]); line(X - 2, Y + 1, X - 2, Y + 6, INK); line(X + 2, Y + 1, X + 2, Y + 6, INK); } if (isC(o.chain) || isC(o.kieng)) { const c = rgb(o.chain || o.kieng); for (const [a, b] of [[-2, 1], [-1, 2], [0, 2], [1, 2], [2, 1]]) top(X + a, Y + b, c); if (o.chain) top(X, Y + 3, c); } }
+  // cổ và đầu
+  const hd = J.N, cx = Math.round(hd[0] + up[0] * 7.2 + J.hx * 1.1), cy = Math.round(hd[1] + up[1] * 7.2), a90 = Math.abs(up[0]) > .72 ? Math.sign(up[0]) : up[1] > .72 ? 2 : 0; cap([hd[0], hd[1] + .5, hd[2] - .5], [hd[0] + up[0] * 2.5, hd[1] + up[1] * 2.5, hd[2] - .5], 1.7, 1.7, [K[0], K[0], K[0]], 21);
+  head(o, v, (x, y, c, z) => { x *= m; y -= 5; const X = a90 === 1 ? -y : a90 === -1 ? y : a90 === 2 ? -x : x, Y = a90 === 1 ? x : a90 === -1 ? -x : a90 === 2 ? -y : y; put(cx + X, cy + Y, c, hd[2] + (z - 5) * 1.6 + 2.5, z < 5 ? 23 : z > 7.9 ? 24 : 22); });
+}
+// viền đậm quanh người, nét mảnh giữa các khúc chồng lên nhau, rồi gói màu kèm độ gần
+function finish() {
+  const D = new Uint8Array(S * S * 4), nb = [1, -1, S, -S];
+  for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) { const i = y * S + x, p = Pt[i], j = i * 4; let z = Z[i];
+    if (!p) { let q = -1e4; for (const n of nb) if (Pt[i + n]) q = Math.max(q, Z[i + n]); if (q < -9e3) continue; D[j] = INK[0]; D[j + 1] = INK[1]; D[j + 2] = INK[2]; z = q - 1; }
+    else { let e = 0; for (const n of nb) { const k = i + n; if (Pt[k] && Pt[k] !== p && Z[k] > z + 1.5) e = 1; } const c = i * 3, k = e ? .42 : 1; D[j] = C[c] * k; D[j + 1] = C[c + 1] * k; D[j + 2] = C[c + 2] * k; }
+    D[j + 3] = Math.max(1, Math.min(255, Math.round(128 + z * 2.4))); }
+  return D;
 }
 
-/* ---------- đặt các khúc theo xương ---------- */
-export const CO = .0038; // đơn vị cảnh cho mỗi điểm của hình gốc: người đứng thẳng cao chừng 92 điểm ảnh
-const q3 = CO / (Math.cos(Math.PI / 6)), PARTS = ['fa0', 'ua0', 'th0', 'sh0', 'th1', 'sh1', 'sk', 'to', 'hd', 'ua1', 'fa1'], IDX = Object.fromEntries(PARTS.map((p, i) => [p, i]));
-const pj = (v, o) => { o[0] = v.x * RIGHT.x + v.z * RIGHT.z; o[1] = v.x * UPV.x + v.y * UPV.y + v.z * UPV.z; o[2] = v.x * TOCAM.x + v.y * TOCAM.y + v.z * TOCAM.z; return o; };
-const inv = new THREE.Matrix4(), V = new THREE.Vector3(), W3 = new THREE.Vector3(), P0 = [0, 0, 0], ax = (m, s = 1) => { const e = m.matrixWorld.elements; return V.set(e[4], e[5], e[6]).normalize().multiplyScalar(s); };
+/* ---------- kho khung hình ---------- */
+const kho = new Map(), looks = new Map(); let lookN = 0; const HAN = 900;
+function frame(o, id, J, key) {
+  key = id + key; let e = kho.get(key); if (e) { kho.delete(key); kho.set(key, e); return e; } draw(o, J); const t = new THREE.DataTexture(finish(), S, S, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; kho.set(key, t);
+  if (kho.size > HAN) { let n = 60; for (const [k, x] of kho) { if (n-- < 0) break; x.dispose(); kho.delete(k); } } return t;
+}
+const VS = 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }';
+function mat() {
+  const uniforms = { map: { value: null }, uLight: U.uLight, uNight: U.uNight, uMenu: U.uMenu };
+  const m = new THREE.ShaderMaterial({ uniforms, side: THREE.DoubleSide, vertexShader: VS, fragmentShader: `uniform sampler2D map; uniform vec3 uLight; uniform float uNight,uMenu; varying vec2 u;
+    void main(){ vec4 s=texture2D(map,u); if(s.a<.002) discard; vec3 c=s.rgb; c=mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c)); float l=dot(uLight,vec3(.3,.59,.11)); gl_FragColor=vec4(c*mix(mix(vec3(l),uLight,.35+.65*uNight)*1.12,vec3(1.),uMenu*.6*uNight),.515); gl_FragDepth=gl_FragCoord.z-(s.a*255.-128.)/2.4/${DEN.toFixed(1)}/419.; }` });
+  m.userData.depth = new THREE.ShaderMaterial({ uniforms, side: THREE.DoubleSide, vertexShader: VS, fragmentShader: '#include <packing>\nuniform sampler2D map; varying vec2 u; void main(){ if(texture2D(map,u).a<.002) discard; gl_FragColor=packDepthToRGBA(gl_FragCoord.z); }' }); return m;
+}
+
+/* ---------- đặt bộ xương ---------- */
+const q0 = .00439, inv = new THREE.Matrix4(), V = () => new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), ax = (m, s = 1) => { const e = m.matrixWorld.elements; return new THREE.Vector3(e[4], e[5], e[6]).normalize().multiplyScalar(s); }, axX = m => { const e = m.matrixWorld.elements; return new THREE.Vector3(e[0], e[1], e[2]).normalize(); };
+const HAI = [[-1, 0], [1, 1]];
 export class Fig {
   constructor(parent) {
-    const n = PARTS.length, g = new THREE.BufferGeometry(); this.p = new Float32Array(n * 12); g.setAttribute('position', new THREE.BufferAttribute(this.p, 3).setUsage(THREE.DynamicDrawUsage)); this.uv = new Float32Array(n * 8); g.setAttribute('uv', new THREE.BufferAttribute(this.uv, 2)); const ix = []; for (let i = 0; i < n; i++) ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3); g.setIndex(ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .8, 0), 2.4);
-    this.m = new THREE.Mesh(g); this.m.castShadow = true; parent.add(this.m); this.view = -1; this.fl = 1; this.hand = [new THREE.Vector3(), new THREE.Vector3()]; this.k = 1;
+    const g = new THREE.BufferGeometry(); this.p = new Float32Array(12); g.setAttribute('position', new THREE.BufferAttribute(this.p, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 1, 1], 2)); g.setIndex([0, 2, 1, 1, 2, 3]); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .8, 0), 2.4);
+    this.m = new THREE.Mesh(g, mat()); this.m.customDepthMaterial = this.m.material.userData.depth; this.m.castShadow = true; parent.add(this.m); this.hand = [V(), V()]; this.k = 1; this.ang = null;
   }
-  set(o) { const c = this.e; this.e = sheetOf(o); this.e.n++; if (c) c.n--; if (kho.size > 150) for (const [k, x] of [...kho].sort((a, b) => a[1].t - b[1].t).slice(0, 40)) if (x.n <= 0) { x.tex.dispose(); kho.delete(k); } this.m.material = this.e.m; this.m.customDepthMaterial = this.e.m.userData.depth; this.view = -1; }
-  face(fx, fz) { // hướng mặt trên mặt đất
-    const r = fx * RIGHT.x + fz * RIGHT.z, t = fx * TOCAM.x + fz * TOCAM.z, v = t > (this.view === 0 ? -.12 : .12) ? 0 : 1, s = v ? 1 : -1, fl = r * s > (this.fl === 1 ? -.08 : .08) ? 1 : -1;
-    this.fl = fl; if (v !== this.view) { this.view = v; PARTS.forEach((p, i) => { const [x, y, hw, mt, ln, mb] = KHUC[p], u0 = (v * TW + x + .02) / (TW * 2), u1 = (v * TW + x + hw - .02) / (TW * 2), a = (y + .02) / TH, b = (y + (mt + ln + mb) / 2 - .02) / TH; this.uv.set([u0, a, u1, a, u0, b, u1, b], i * 8); }); this.m.geometry.attributes.uv.needsUpdate = true; }
-    this.near = (v === 0) === (fl === 1) ? 1 : -1; // tay chân gần người xem nằm phía +x hay -x
-  }
-  quad(p, ax_, ay, ad, bx, by, bd, w = 1, lift = 0) {
-    const [, , hw, mt, ln, mb] = KHUC[p], S = CO * this.k; let dx = bx - ax_, dy = by - ay, l = Math.hypot(dx, dy); if (l < 1e-4) { dx = 0; dy = -1; l = 1e-4; } else { dx /= l; dy /= l; }
-    const px = -dy * this.fl, py = dx * this.fl, i = IDX[p] * 12, B = this.B ||= new Float32Array(PARTS.length * 12), nb = ln ? l : 0;
-    for (let n = 0; n < 4; n++) { const c = (n & 1 ? 1 : -1) * hw * w * S, a = n < 2 ? -mt * S : ln ? nb + mb * S : mb * S, d = n < 2 ? ad : bd; B[i + n * 3] = ax_ + dx * a + px * c; B[i + n * 3 + 1] = ay + dy * a + py * c; B[i + n * 3 + 2] = d + (n < 2 ? 0 : lift); }
-  }
-  hide(p) { (this.B ||= new Float32Array(PARTS.length * 12)).fill(0, IDX[p] * 12, IDX[p] * 12 + 12); }
-  // hip: điểm hông; T: hướng lưng; tay chân: [vai/hông hướng 1, hướng 2] hoặc đích đến. Mọi véc tơ ở hệ thế giới.
-  solve(hip, T, arms, legs, reach) {
-    const k = this.k, q = q3 * k, S = CO * k, f = this.fl, wd = this.e.fem ? .86 : 1, H = pj(hip, [0, 0, 0]), t = pj(T, [0, 0, 0]), len = Math.hypot(t[0], t[1]) || 1e-4, pn = [t[1] / len * f, -t[0] / len * f];
-    const N = [H[0] + t[0] * 164 * q, H[1] + t[1] * 164 * q, H[2] + t[2] * 164 * q], at = (side, down) => [N[0] + pn[0] * side * S - t[0] * down * q, N[1] + pn[1] * side * S - t[1] * down * q];
-    this.quad('to', ...N, H[0] - t[0] * 52 * q, H[1] - t[1] * 52 * q, H[2] - t[2] * 52 * q, wd, 0);
-    { const u = [N[0] + pn[0] * -5 * S, N[1] + pn[1] * -5 * S]; this.quad('hd', u[0], u[1], N[2] + .07 * k, u[0] - t[0] / len * .1, u[1] - t[1] / len * .1, N[2] + .07 * k); }
-    let sx = 0, sy = 0, sd = 0;
-    for (const s of [0, 1]) { // 0 tay chân xa, 1 tay chân gần
-      const J = s ? this.near : -this.near, n = J > 0 ? 1 : 0, A = at((s ? 49 : -49) * wd, 24), a = arms[n], dA = N[2] + (s ? .09 : -.09) * k; let E, W;
-      if (reach) { W = pj(a.to, [0, 0, 0]); const sh = V.copy(hip).addScaledVector(T, 140 * q).addScaledVector(reach.side, J * .17 * k), e = bend(sh, a.to, 70 * q, 62 * q, a.pole); E = pj(e, [0, 0, 0]); const s0 = pj(sh, P0); E[0] += (A[0] - s0[0]) * .6; E[1] += (A[1] - s0[1]) * .6; }
-      else { const u = pj(a[0], [0, 0, 0]), v = pj(a[1], [0, 0, 0]); E = [A[0] + u[0] * 70 * q, A[1] + u[1] * 70 * q, dA + u[2] * 70 * q]; W = [E[0] + v[0] * 62 * q, E[1] + v[1] * 62 * q, E[2] + v[2] * 62 * q]; const h = this.hand[n]; h.set(0, 0, 0).addScaledVector(RIGHT, W[0] + v[0] * 14 * q).addScaledVector(UPV, W[1] + v[1] * 14 * q).addScaledVector(TOCAM, W[2]); }
-      this.quad('ua' + s, A[0], A[1], dA, E[0], E[1], E[2], wd); this.quad('fa' + s, E[0], E[1], E[2] + .012, W[0], W[1], W[2] + .02, wd);
-      const G = legs[n], h = [H[0] + pn[0] * (s ? 22 : -23) * S * wd, H[1] + pn[1] * (s ? 22 : -23) * S * wd], dH = H[2] + (s ? -.015 : -.07) * k; let Kn, F;
-      if (reach) { F = pj(G.to, [0, 0, 0]); const hp = V.copy(hip).addScaledVector(reach.side, J * .08 * k), e = bend(hp, G.to, 88 * q, 72 * q, G.pole); Kn = pj(e, [0, 0, 0]); const s0 = pj(hp, P0); Kn[0] += (h[0] - s0[0]) * .5; Kn[1] += (h[1] - s0[1]) * .5; }
-      else { const u = pj(G[0], [0, 0, 0]), v = pj(G[1], [0, 0, 0]); Kn = [h[0] + u[0] * 88 * q, h[1] + u[1] * 88 * q, dH + u[2] * 88 * q]; F = [Kn[0] + v[0] * 72 * q, Kn[1] + v[1] * 72 * q, Kn[2] + v[2] * 72 * q]; sx += u[0]; sy += u[1]; sd += u[2]; }
-      this.quad('th' + s, h[0], h[1], dH, Kn[0], Kn[1], Kn[2], wd); this.quad('sh' + s, Kn[0], Kn[1], Kn[2] - .006, F[0], F[1], F[2], wd, .15 * k); if (reach) { sx += Kn[0] - h[0]; sy += Kn[1] - h[1]; }
+  set(o) { const s = JSON.stringify(o); let id = looks.get(s); if (!id) looks.set(s, id = '#' + ++lookN + '|'); this.o = JSON.parse(s); this.id = id; }
+  // hướng nhìn của khung hình: tám hướng, có độ trễ nhỏ để không nhấp nháy giữa hai hướng
+  face(fx, fz) { const r = fx * RIGHT.x + fz * RIGHT.z, t = fx * TOCAM.x + fz * TOCAM.z, a = Math.atan2(r, t / Math.hypot(TOCAM.x, TOCAM.z)), q = Math.PI / 4; if (this.ang === null || Math.abs(Math.atan2(Math.sin(a - this.ang), Math.cos(a - this.ang))) > q * .58) this.ang = Math.round(a / q) * q; const n = Math.round(Math.atan2(Math.sin(this.ang), Math.cos(this.ang)) / q); this.v = Math.abs(n); this.mir = n < 0 ? -1 : 1; }
+  // hip: điểm hông; T: hướng lưng; sb, sh: trục ngang của vai và hông; tay chân là hướng từng khúc, hoặc đích đến khi có reach
+  solve(hip, T, arms, legs, sb, sh, reach) {
+    const k = this.k, q = q0 * k, dp = DEN, px = (v, z = 1) => [v.dot(RIGHT) * dp, v.dot(UPV) * -dp, v.dot(TOCAM) * dp], ip = (v) => { const p = px(v); return [Math.round(OX + p[0]) + .01, Math.round(OY + p[1]) + .01, Math.round(p[2])]; };
+    const N = T.clone().multiplyScalar(.665 * k), fr = V().crossVectors(sb, T), J = { k, v: this.v, m: this.mir }, key = [this.v * this.mir + (this.mir < 0 ? 9 : 0)], fem = this.o.fem ? .92 : 1; const set = (n, v) => { const p = J[n] = ip(v); key.push(p[0] | 0, p[1] | 0, p[2]); return v; };
+    set('H', V()); set('N', N);
+    for (const [e, n] of HAI) {
+      const A = N.clone().addScaledVector(T, -.1 * k).addScaledVector(sb, e * .185 * fem * k), a = arms[n]; let E, W; if (reach) { W = a.to.clone().sub(hip); E = bend(A, W, 70 * q, 64 * q, a.pole); } else { E = A.clone().addScaledVector(a[0], 68 * q); W = E.clone().addScaledVector(a[1], 58 * q); this.hand[n].copy(W).addScaledVector(a[1], 14 * q).add(hip); }
+      set('A' + n, A); set('E' + n, E); set('W' + n, W);
+      const h = sh.clone().multiplyScalar(e * .082 * fem * k), G = legs[n]; let Kn, F, u; const ff = V().crossVectors(sh, UP); if (reach) { F = G.to.clone().sub(hip); Kn = bend(h, F, 88 * q, 74 * q, G.pole); u = ff.clone(); } else { Kn = h.clone().addScaledVector(G[0], 86 * q); F = Kn.clone().addScaledVector(G[1], 72 * q); const w = G[1]; u = V().crossVectors(sh, w.clone().negate()); if (Math.abs(T.y) > .5 && w.y < -.6) { u.y *= .8; } u.normalize(); }
+      set('H' + n, h); set('K' + n, Kn); set('F' + n, F); set('T' + n, F.clone().addScaledVector(u, .115 * k));
     }
-    if (this.e.sk) { const l = Math.hypot(sx, sy) || 1, u = [H[0] + t[0] * 46 * q, H[1] + t[1] * 46 * q], m = reach ? .5 : 1; let dx = sx / l, dy = sy / l; if (Math.abs(dx) > .9 && !reach) dy -= .2; this.quad('sk', u[0], u[1], H[2] + .03 * k, u[0] + dx * .2, u[1] + dy * .2, H[2] + (reach ? .16 : .0) * k, wd * 1.02); } else this.hide('sk');
-    inv.copy(this.m.matrixWorld).invert(); const e = inv.elements, B = this.B, p = this.p, n = B.length;
-    for (let i = 0; i < n; i += 3) { const a = B[i], b = B[i + 1], c = B[i + 2]; if (!a && !b && !c) { p[i] = p[i + 1] = p[i + 2] = 0; continue; } const x = RIGHT.x * a + UPV.x * b + TOCAM.x * c, y = UPV.y * b + TOCAM.y * c, z = RIGHT.z * a + UPV.z * b + TOCAM.z * c; p[i] = e[0] * x + e[4] * y + e[8] * z + e[12]; p[i + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; p[i + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; }
-    this.m.geometry.attributes.position.needsUpdate = true;
+    const up = px(T), l = Math.hypot(up[0], up[1]) || 1, sp = px(sb), fp = px(fr); J.up = [up[0] / l, up[1] / l]; const nn = [-J.up[1], J.up[0]], fq = Math.cos(this.ang ?? 0); J.sx = Math.max(.25, Math.abs(sp[0] * nn[0] + sp[1] * nn[1]) / dp); J.fx = (fp[0] * nn[0] + fp[1] * nn[1]) / dp; J.sx = Math.round(J.sx * 6) / 6; J.fx = Math.round(J.fx * 6) / 6; J.hx = J.fx > .3 ? 1 : J.fx < -.3 ? -1 : 0; J.back = [Math.round(-fp[0] / dp * 4) / 4, Math.round(-fp[1] / dp * 4) / 4, Math.round(-fp[2] / dp * 4) / 4]; J.sit = !!reach || legs[0][0].y > -.45 && legs[1][0].y > -.45 && T.y > .5; key.push(J.sx, J.fx, J.back[1], Math.round(J.up[0] * 6), J.sit ? 1 : 0);
+    { const K = key.join(), mp = this.m.material.uniforms.map, now = performance.now(); if (!mp.value || this.idv !== this.id || kho.has(this.id + K) || now - this.at > 70) { mp.value = frame(this.o, this.id, J, K); this.at = now; this.idv = this.id; } } // khung chưa có sẵn thì mỗi người chấm mới nhiều nhất 14 lần một giây
+    // tấm hình đặt đúng ô điểm ảnh, quay thẳng ra máy quay
+    const s = 1 / 54, a = Math.round(hip.dot(RIGHT) / s) * s, b = Math.round(hip.dot(UPV) / s) * s, c = hip.dot(TOCAM), x0 = a - OX / dp, y0 = b + OY / dp, w = S / dp; inv.copy(this.m.matrixWorld).invert(); for (let i = 0; i < 4; i++) { const v = V().addScaledVector(RIGHT, x0 + (i & 1) * w).addScaledVector(UPV, y0 - (i >> 1) * w).addScaledVector(TOCAM, c).applyMatrix4(inv); this.p[i * 3] = v.x; this.p[i * 3 + 1] = v.y; this.p[i * 3 + 2] = v.z; } this.m.geometry.attributes.position.needsUpdate = true;
   }
   // dáng đi bộ: đọc góc từ các khớp của WalkView
   walk(v) {
-    const e = v.g.matrixWorld.elements, b = v.body.matrixWorld.elements; this.k = v.g.scale.x / 1.1; const h = v.hip.matrixWorld.elements; W3.set(h[12], h[13], h[14]); const lie = Math.abs(v.hip.rotation.x) > .7; if (lie) this.face(e[8], e[10]); else this.face(b[8], b[10]);
-    const c = (m, s = -1) => ax(m, s).clone(); this.solve(W3.clone(), c(v.body, 1), [[c(v.aL), c(v.fL)], [c(v.aR), c(v.fR)]], [[c(v.tL), c(v.sL)], [c(v.tR), c(v.sR)]]);
-    for (const n of [0, 1]) { const f = n ? v.fR : v.fL, g = n ? v.gR : v.gL; if (g.children.length) { inv.copy(f.matrixWorld).invert(); g.position.copy(this.hand[n]).applyMatrix4(inv).sub(W3.set(0, -.27, .02)); g.updateMatrixWorld(); } }
+    const e = v.g.matrixWorld.elements, b = v.body.matrixWorld.elements; this.k = v.g.scale.x / 1.1; const h = v.hip.matrixWorld.elements, hip = new THREE.Vector3(h[12], h[13], h[14]), lie = Math.abs(v.hip.rotation.x) > .7; if (lie) this.face(e[8], e[10]); else this.face(b[8], b[10]);
+    const c = m => ax(m, -1); this.solve(hip, ax(v.body), [[c(v.aL), c(v.fL)], [c(v.aR), c(v.fR)]], [[c(v.tL), c(v.sL)], [c(v.tR), c(v.sR)]], axX(v.body), axX(v.hip));
+    for (const n of [0, 1]) { const f = n ? v.fR : v.fL, g = n ? v.gR : v.gL; if (g.children.length) { inv.copy(f.matrixWorld).invert(); g.position.copy(this.hand[n]).applyMatrix4(inv).sub(D1.set(0, -.27, .02)); g.updateMatrixWorld(); } }
   }
 }
-const D1 = new THREE.Vector3(), D2 = new THREE.Vector3();
-function bend(a, b, l1, l2, pole) { D1.copy(b).sub(a); const d = Math.min(D1.length(), (l1 + l2) * .999) || 1e-4; D1.normalize(); const c = (l1 * l1 + d * d - l2 * l2) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - c * c)); D2.copy(pole).addScaledVector(D1, -pole.dot(D1)).normalize(); return new THREE.Vector3().copy(a).addScaledVector(D1, c).addScaledVector(D2, h); }
+const D1 = V(), D2 = V();
+function bend(a, b, l1, l2, pole) { D1.copy(b).sub(a); let d = D1.length() || 1e-4; const L = (l1 + l2) * .999; if (d > L) { const s = d / L; l1 *= s; l2 *= s; d *= .9995; } D1.normalize(); const c = (l1 * l1 + d * d - l2 * l2) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - c * c)); D2.copy(pole).addScaledVector(D1, -pole.dot(D1)).normalize(); return V().copy(a).addScaledVector(D1, c).addScaledVector(D2, h); }

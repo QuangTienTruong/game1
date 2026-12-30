@@ -1,6 +1,6 @@
 // Không khí Tết Đinh Mùi 2027: cổng chào, đèn lồng, chợ hoa, linh vật dê, chậu mai trước nhà, múa lân, pháo hoa.
 import * as THREE from '../vendor/three.module.min.js';
-import { Builder, M } from './geo.js';
+import { Builder, M, bongMai } from './geo.js';
 import { segs, pos, kind, hitAt, addPost, addBox, onBridge, deckAt } from './net.js';
 import { sign, rr as R, pick, spots, labels } from './city.js';
 import { lantern } from './landmarks.js';
@@ -27,7 +27,7 @@ const dau = (b, x, y, z, k = 1) => { b.box(x, y, z, .34 * k, .34 * k, .03, RED, 
 /* ---------- trang trí gắn vào vật có sẵn trên phố ---------- */
 export function treoCay(b, it, H, r) { const n = 3; for (let i = 0; i < n; i++) { const a = i * 2.1 + it.x, y = H - .5 - (i % 2) * .45, X = it.x + Math.cos(a) * r, Z = it.z + Math.sin(a) * r; b.box(X, y + .3, Z, .02, .9, .02, '#2a1a16'); lantern(b, X, y, Z, .85, i === 1 ? '#ffb52e' : '#e2321f'); } }
 export function treoDen(b, h, z0) { // phướn đỏ và lồng đèn trên cột đèn; b đang ở hệ tọa độ của cột
-  b.box(.36, h - 1.75, z0, .56, 1.7, .03, RED, M.CLOTH); b.box(.36, h - .05, z0, .66, .05, .05, '#7c7f88'); b.box(.36, h - 1.82, z0, .56, .08, .035, GOLD, M.CLOTH); dau(b, .36, h - .6, z0 + .025, .9); b.box(.36, h - 1.45, z0 + .025, .1, .5, .02, GOLD); b.box(.36, h - 1.25, z0 + .025, .3, .07, .02, GOLD); lantern(b, -.4, h - .55, z0, 1.05); b.box(-.22, h - .05, z0, .5, .05, .05, '#7c7f88');
+  b.box(.36, h - 1.75, z0, .56, 1.7, .03, RED); b.box(.36, h - .05, z0, .66, .05, .05, '#7c7f88'); b.box(.36, h - 1.82, z0, .56, .08, .035, GOLD); bongMai(b, .36, h - .62, z0, .25); bongMai(b, .36, h - 1.3, z0, .15); lantern(b, -.4, h - .55, z0, 1.05); b.box(-.22, h - .05, z0, .5, .05, .05, '#7c7f88');
 }
 export function truocNha(b, w, plain) { // trước cửa nhà: chậu hoa, đèn lồng, cờ; b đang ở hệ tọa độ của nhà
   const v = R(); if (plain && v < .65) return; const e = w / 2 - .5, t = pick(['mai', 'mai', 'quat', 'dao', 'cuc']); if (v < .72) for (const s of [-1, 1]) cay(b, s * e, .95, .78, t); else if (v < .86) cay(b, -e, .95, 1, 'mai');

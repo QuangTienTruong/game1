@@ -239,3 +239,5 @@ export function roundRect(x0, z0, x1, z1, r) {
 export function rng(seed) {
   return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
+// bông mai năm cánh in hai mặt cờ
+export const bongMai = (b, x, y, z, R, c = '#ffd24a', n = '#c8321f', m = 0) => { for (let i = 0; i < 5; i++) { const a = i * 1.2566 + 1.571; b.tube(x + Math.cos(a) * R * .58, y + Math.sin(a) * R * .58, z - .034, x + Math.cos(a) * R * .58, y + Math.sin(a) * R * .58, z + .034, R * .46, c, m, 1, 10); } b.tube(x, y, z - .044, x, y, z + .044, R * .24, n, m, 1, 8); };
