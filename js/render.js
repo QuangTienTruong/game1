@@ -18,6 +18,7 @@ export const U = {
   uTime: { value: 0 }, uNight: { value: 0 }, uCut: { value: 0 }, uMenu: { value: 0 },
   uPS: { value: new THREE.Vector2() }, uPP: { value: new THREE.Vector3() }, uTo: { value: TOCAM }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uMax: { value: 1 },
   uWind: { value: 1 }, uRain: { value: 0 }, uWet: { value: 0 }, uPT: { value: .975 }, uPud: { value: pudT }, uLight: { value: new THREE.Vector3(1, 1, 1) }, uSky: { value: new THREE.Color('#9fb6cc') },
+  uTau: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 1e5, 0, 0)) }, // tàu trên sông: x, z, hướng mũi, vận tốc; ô 0 là tàu gỗ
 };
 
 // gió: tán lá, tàu dừa, cỏ đung đưa theo từng đợt; cờ và đồ phơi phần phật. m: 3 lá, 24 tàu lá và cỏ, 25 vải
@@ -31,11 +32,21 @@ vec3 sway(vec3 p, float m){ float lf=step(2.5,m)*step(m,3.5), fr=step(23.5,m)*st
   return o*uWind; }`;
 
 const PATTERN = /* glsl */`
+uniform vec4 uTau[4];
 float h21(vec2 p){ p=mod(p,97.13); p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.345); return fract(p.x*p.y); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
 float bay(vec2 p){ vec2 a=mod(floor(p),4.); float x=a.x,y=a.y; float v=mod(x+y*2.,4.)*4.+mod(x*3.+y,4.); return (v+.5)/16.; }
 vec3 glow=vec3(0.);
+// bọt nước quanh thân tàu, sóng rẽ hai bên mũi, vệt nước sau đuôi. trả về (bọt, bóng nước sát mạn)
+vec2 tauNuoc(vec2 p, float n){ vec2 o=vec2(0.); float tm=uTime;
+  for(int i=0;i<4;i++){ vec4 b=uTau[i]; vec2 e=p-b.xy; if(dot(e,e)>3600.) continue; float c=cos(b.z), s=sin(b.z), v=b.w; vec2 l=vec2(c*e.x-s*e.y,s*e.x+c*e.y); float go=i==0?1.:0., W=mix(3.2,2.72,go), za=mix(-11.1,-9.9,go), zb=mix(11.4,10.9,go), ax=abs(l.x);
+    float w=l.y<2.5?W:W*sqrt(max(0.,1.-pow((l.y-2.5)/(zb-2.5),2.3))), d=max(l.y>zb?length(vec2(ax,l.y-zb)):ax-w,za-l.y); if(d<0.) continue;
+    float a=.15+.10*sin(l.y*1.9+l.x*1.7+tm*2.1)+.22*(n-.35)+min(v,14.)*.022; if(d<a) o.x=max(o.x,1.); // viền bọt áp sát mạn
+    float g=fract(tm*.28+n*.35), q=abs(d-g*1.9); if(q<.045&&n>.42) o.x=max(o.x,.55*(1.-g)); o.y=max(o.y,1.-smoothstep(0.,2.1,d));
+    if(v>.6){ float k=min(1.,v/9.), r=za-l.y; if(r>0.){ float m=2.5+r*.16, f=exp(-r/(6.+v*2.4)); if(ax<m&&vn(vec2(l.x*1.9,l.y*.9+tm*.6)*1.1)*.75+n*.4>1.12-.75*f*k) o.x=max(o.x,.9); }
+      float t2=8.6-l.y, y=ax-(2.2+t2*.30), h=exp(-max(0.,t2)/(9.+v*1.7)); if(t2>0.&&abs(y+(n-.5)*.7)<(.12+.42*h)*k&&h>.12) o.x=max(o.x,h>.45?1.:.6); } }
+  return o; }
 // từng chiếc lá trên mặt màn hình: trả về (sáng tối, có lá hay là kẽ hở). fn: lá me li ti nằm ngang, còn lại là lá bản to
 vec2 leafAt(vec3 wp, float fn){
   vec2 s=vec2((wp.x-wp.z)*.7071,wp.y*.866-(wp.x+wp.z)*.3536); s=(floor(s*42.)+.5)/42.; vec2 L=fn>.5?vec2(.19,.085):vec2(.19,.15); float on=0., v=0.;
@@ -46,6 +57,7 @@ vec3 pat(vec3 c, float m, vec3 wp, vec3 n){
   vec2 uv = abs(n.y)>.6 ? wp.xz : (abs(n.x)>abs(n.z) ? wp.zy : wp.xy);
   vec2 t = floor(uv*32.+.01)/32.;
   float r = h21(t*7.13+3.1);
+  if(wp.y<-.86&&(m<13.5||m>14.5)&&abs(n.y)<.7){ float x=wp.x+wp.z*.7, y=-1.13+.045*sin(x*1.3+uTime*1.5)+.035*sin(x*3.1-uTime*2.2); if(wp.y<y) return vec3(.93,.91,.82); c*=wp.y<y+.16?.55:.78; } // mép nước vỗ vào bờ, cọc
   if(m<.5||(m>18.5&&m<19.5)) return c*(.96+.08*r);
   if(m<1.5){ // ngói
     vec2 k=vec2(abs(n.x)>.4&&abs(n.y)>.3?wp.z:wp.x, wp.y*1.6); if(abs(n.y)>.95) k=wp.xz;
@@ -85,10 +97,14 @@ vec3 pat(vec3 c, float m, vec3 wp, vec3 n){
     vec2 s=vec2((wp.x-wp.z)*20.,(wp.x+wp.z)*8.5); float cl=vn(wp.xz*.8+5.), c2=vn(wp.xz*2.6+15.), co=floor(s.x), b=h21(vec2(co,floor(s.y+h21(vec2(co,1.))*3.))), d=h21(vec2(co,floor(s.y*.5+h21(vec2(co,9.))*7.)));
     float k=cl*.5+c2*.34+b*.4; float q=k<.36?.28:k<.52?.44:k<.7?.64:k<.86?.86:1.08; if(d>.93) q=1.34; { float dr=vn(wp.xz*.42+31.)+.22*vn(wp.xz*2.4+3.); if(dr>.93+b*.09){ float g2=vn(wp.xz*5.); return vec3(.27,.165,.085)*(.62+.5*g2+.22*r)*(dr<.99+b*.05?.72:1.); } } vec3 o=c*q; o.b*=.8; if(d>.988) o=h21(vec2(co,3.))>.5?vec3(.66,.55,.14):vec3(.62,.30,.10); return o*(.82+.3*smoothstep(.4,.62,vn(wp.xz*.3+17.))); }
   if(m<13.5){ vec2 k=t*2.; vec2 f=fract(k); float g=step(.13,f.x)*step(.13,f.y); return c*(g>.5?.84+.26*h21(floor(k)):.6)*(.95+.1*r); }
-  if(m<14.5){ // nước sông
-    vec2 w=vec2(wp.x-wp.z,wp.x+wp.z); float tm=uTime; float a=vn(w*vec2(.05,.16)+tm*.05), b=vn(w*vec2(.3,1.5)-vec2(tm*.3,tm*.16)), e=vn(w*vec2(.12,.42)+vec2(tm*.1,-tm*.06)+50.);
-    vec3 o=c*(.74+.24*a+.16*e); if(b>.7) o*=1.09; if(b<.24) o*=.92; // gợn nước loang rộng, lác đác vệt sáng mảnh cong cong
-    vec2 g=w*vec2(.62,1.9), i=floor(g), f=fract(g)-.5; float h=h21(i+3.), q=h21(i+71.), ph=fract(tm*.22+h); f+=(vec2(h,q)-.5)*vec2(.5,.6); float arc=abs(f.y+f.x*f.x*1.6*(q-.3)); if(h>.42&&ph<.62&&arc<.045&&abs(f.x)<.12+.2*q*sin(ph*5.06)) o=mix(o,vec3(.98,.88,.66),.42*(1.-uNight*.72)); else if(q>.86&&arc<.09&&abs(f.x)<.3) o*=.8; return o; }
+  if(m<14.5){ // nước sông: nhiều lớp sóng gối nhau chạy theo dòng, sườn sóng sáng tối theo nắng
+    float tm=uTime; vec2 q=vec2(t.x-t.y,t.x+t.y); float a=vn(q*vec2(.045,.13)+vec2(tm*.03,-tm*.05)), e=vn(q*vec2(.13,.36)+vec2(-tm*.07,tm*.10)+50.), n=vn(q*vec2(.55,1.35)+vec2(tm*.35,-tm*.55)), n2=vn(q*vec2(1.15,3.1)+vec2(-tm*.4,-tm*.8)+20.);
+    float wv=(e-.5)*5.5+(a-.5)*4., f1=q.y*.62+q.x*.10-tm*.95+wv, f2=q.y*1.12-q.x*.21-tm*1.45+wv*1.5, f3=q.y*2.35+q.x*.33-tm*2.3+wv*1.2+n*3.;
+    float s=.42*cos(f1)+.34*cos(f2)+.24*cos(f3)*(.4+e)+(n-.5)*.75+(n2-.5)*.42; float lv=s<-.62?.72:s<-.24?.83:s<.16?.93:s<.52?1.03:s<.86?1.13:1.25;
+    vec3 o=c*lv*(.9+.18*a); o*=mix(vec3(.90,1.0,1.07),vec3(1.03,1.01,.96),smoothstep(.72,1.15,lv));
+    vec2 g=vec2(q.x*.9,q.y*2.6), id=floor(g); float h=h21(id+3.), ph=fract(tm*.38+h); if(s>.60&&h>.62&&ph<.5&&abs(fract(g.y)-.5+.35*sin(q.x*1.3))<.16) o=mix(o,vec3(1.,.93,.74),.62*(1.-uNight*.75)); // nắng lấp lánh trên ngọn sóng
+    if(wp.y<-1.){ vec2 k=tauNuoc(t,n2*.6+n*.4); o*=1.-.24*k.y; o=mix(o,vec3(.97,.95,.86)*(.86+.2*n2),k.x*.88); }
+    return o; }
   if(m<15.5){ vec2 f=fract(t*4.); return c*(length(f-.45)<.32?1.16:.84); }
   if(m<16.5){ float a=h21(vec2(floor(uv.y*5.),3.)); return c*(fract(uv.y*5.)<.18?.6:.84+.25*a)*(.94+.12*r); }
   if(m<17.5) return c;

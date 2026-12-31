@@ -39,7 +39,7 @@ export class Traffic {
   }
   /* ---- sinh và hủy xe quanh người xem ---- */
   addAt(seg, s, kind = 'bike', rig) {
-    const car = kind !== 'bike', a = { id: uid++, kind, seg, s, mode: 'seg', v: 5, w: kind === 'car' ? .92 : car ? .7 : .37, l: kind === 'car' ? 2.05 : car ? 1.7 : 1.02, v0: car ? rnd(5.5, 7.5) : rnd(6, 10.5), climber: !car && Math.random() < .3, creep: Math.random() < .45 ? rnd(.6, 3.4) : 0, off: 0, tOff: 0, think: Math.random() * .3, stuck: 0, lean: 0, steer: 0, yaw: 0, y: 0, ghost: 0 };
+    const car = kind !== 'bike', a = { id: uid++, kind, seg, s, mode: 'seg', v: 5, w: kind === 'car' ? .92 : car ? .7 : .42, l: kind === 'car' ? 2.05 : car ? 1.7 : 1.2, v0: car ? rnd(5.5, 7.5) : rnd(6, 10.5), climber: !car && Math.random() < .3, creep: Math.random() < .45 ? rnd(.6, 3.4) : 0, off: 0, tOff: 0, think: Math.random() * .3, stuck: 0, lean: 0, steer: 0, yaw: 0, y: 0, ghost: 0 };
     this.route(a); a.off = a.tOff = clamp(a.pref, ...this.range(a)); this.place(a); a.yaw = Math.atan2(a.dx, a.dz);
     if (kind === 'bike') a.view = new BikeView(this.scene, this.mat, rig || randomRig());
     else { const o = kind === 'car' ? pickCar() : { body: baGacGeo(), driver: BAGAC }; if (o.len) { a.l = o.len + .1; a.w = o.w + .02; } a.view = new CarView(this.scene, this.mat, o); }

@@ -2,13 +2,14 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { tauGeo } from './tauve.js';
 import { TET } from './mua.js';
+import { U } from './render.js';
 import { line, along } from './traffic.js';
 import { WalkView, footShadow } from './actors.js';
 
-export const GATE = { x: 183, z: 70.6 }, FARE = 60000, WAIT = 14; // chỗ đón khách trên bờ, giá vé, số giây chờ bạn bè
+export const GATE = { x: 184.8, z: 71.2 }, FARE = 60000, WAIT = 14; // chỗ đón khách trên bờ, giá vé, số giây chờ bạn bè
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), WATER = -1.2, TOP = 6.42, angd = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 // lối từ bờ ra mạn tàu: cầu dẫn, cầu tàu, rồi bước lên sàn
-const GO = [[183, 72.4, .2], [183, 84.6, .2], [196.2, 84.9, .2]], BED = [200.6, 92];
+const GO = [[184.8, 72.6, .15], [184.8, 84.4, .17], [196, 84.6, .17], [197.8, 84.6, .95]], BED = [200.6, 92];
 
 /* ---------- lộ trình ---------- */
 const PTS = [[200.6, 92], [200.8, 100], [204, 108], [222, 114], [270, 108], [320, 100], [346, 104], [356, 122], [338, 142], [290, 146], [230, 134], [165, 113], [110, 98], [30, 104], [-60, 120], [-160, 138], [-260, 162], [-345, 191], [-430, 223], [-520, 254], [-600, 286], [-655, 320], [-712, 368], [-775, 404], [-808, 440], [-790, 476], [-735, 468], [-675, 446], [-610, 484], [-560, 580], [-545, 670], [-490, 722], [-425, 716], [-365, 640], [-290, 540], [-170, 420], [-70, 290], [0, 196], [70, 148], [130, 132], [176, 119], [193, 112], [200.3, 104], [200.6, 92]];
@@ -29,7 +30,7 @@ export function poseAt(s, out = {}) { // vị trí và hướng mũi; gần bế
 const CREW = [[{ shirt: '#2f5f8c', sleeve: true, buttons: '#d8b45a', pants: '#26262c', cap: '#f4efe2', hs: 'short' }, .3, -1.7, .4, null], [{ fem: 1, shirt: '#d8323a', aodai: true, pants: '#f4efe2', hs: 'long', sleeve: true }, -1.1, -2.6, -1.2, 'xem'], [{ shirt: '#f0b323', pants: '#5f7f9c', bucket: '#e8dcc0', hs: 'part', camera: true, shorts: true }, 1.2, -8.2, 2.6, 'noi']];
 class Boat {
   constructor(scene, mat) { this.g = new THREE.Mesh(tauGeo('tau', TET), mat); this.g.castShadow = true; scene.add(this.g); this.scene = scene; this.crew = CREW.map(([o]) => new WalkView(scene, mat, o)); this.t = Math.random() * 9; }
-  at(s, dt, show = true) { const p = this.p = poseAt(s, this.p || {}); this.t += dt; this.y = WATER + Math.sin(this.t * 1.15) * .05; this.roll = 0; this.g.visible = show; this.g.position.set(p.x, this.y, p.z); this.g.rotation.set(0, p.yaw, this.roll, 'YXZ'); this.crew.forEach((w, i) => { const [, x, z, r, act] = CREW[i], q = this.deck(x, z); w.g.visible = show; if (show) { w.pose(q[0], q[1], q[2], p.yaw + r, 0, dt); if (act) w.life(act, this.t, i); } }); }
+  at(s, dt, show = true) { const p = this.p = poseAt(s, this.p || {}); this.t += dt; this.y = WATER + Math.sin(this.t * 1.15) * .075 + Math.sin(this.t * 2.3 + 1) * .02; this.roll = Math.sin(this.t * .9) * .013; this.g.visible = show; this.g.position.set(p.x, this.y, p.z); this.g.rotation.set(Math.sin(this.t * .73 + 2) * .007, p.yaw, this.roll, 'YXZ'); this.crew.forEach((w, i) => { const [, x, z, r, act] = CREW[i], q = this.deck(x, z); w.g.visible = show; if (show) { w.pose(q[0], q[1], q[2], p.yaw + r, 0, dt); if (act) w.life(act, this.t, i); } }); }
   deck(x, z) { const p = this.p, c = Math.cos(p.yaw), s = Math.sin(p.yaw); return [p.x + c * x + s * z, this.y + TOP, p.z - s * x + c * z]; }
   drop() { this.scene.remove(this.g, ...this.crew.map(w => w.g)); }
 }
@@ -38,7 +39,7 @@ class Boat {
 export class Tour {
   // c: { P, say, snd, part, input(), others(), pay(), done(), alone() }
   constructor(scene, mat, c) { this.c = c; this.scene = scene; this.mat = mat; this.st = null; this.s = 0; this.v = 0; this.boat = new Boat(scene, mat); this.oth = new Map(); this.boat.at(0, 0);
-    const g = this.go2 = new THREE.Mesh(tauGeo('go', TET), mat); g.castShadow = true; g.position.set(166, WATER, 91.2); g.rotation.y = Math.PI / 2; scene.add(g); } // tàu gỗ cổ điển đậu ở bến
+    const g = this.go2 = new THREE.Mesh(tauGeo('go', TET), mat); g.castShadow = true; g.position.set(166, WATER, 89.3); g.rotation.y = Math.PI / 2; scene.add(g); } // tàu gỗ cổ điển đậu ở bến
   get busy() { return !!this.st; }
   get aboard() { return this.st === 'cho' || this.st === 'chay'; }
   get bank() { const p = this.boat.p, s = this.s; if (s < 380 || s > 1190) return null; return [p.x + 5, p.z - 18]; } // đoạn chạy sát bờ: máy quay ngả về phía phố
@@ -46,7 +47,7 @@ export class Tour {
   // chuyến của bạn bè đang chờ ở bến
   waiting() { return this.c.others().find(u => u.to.tau && u.to.tau[1] < 0) || null; }
   go(u) { // bắt đầu bước xuống cầu tàu
-    this.host = u ? u.id : null; this.id = u ? u.to.tau[0] : 1 + Math.floor(Math.random() * 1.9e9); this.st = 'len'; this.i = 0; this.s = 0; this.v = 0; this.tale = 0; this.wait = u ? -u.to.tau[1] : this.c.alone() ? 2.2 : WAIT; this.lx = .2; this.lz = -6.6 + (this.id + (u ? 3 : 0)) % 4 * .9; this.ly = 0; this.dir = 0;
+    this.host = u ? u.id : null; this.id = u ? u.to.tau[0] : 1 + Math.floor(Math.random() * 1.9e9); this.st = 'len'; { const p = this.c.P; this.i = p.z > 82.5 ? 2 : p.z > 74 ? 1 : 0; } this.s = 0; this.v = 0; this.tale = 0; this.wait = u ? -u.to.tau[1] : this.c.alone() ? 2.2 : WAIT; this.lx = .2; this.lz = -6.6 + (this.id + (u ? 3 : 0)) % 4 * .9; this.ly = 0; this.dir = 0;
   }
   sail() { if (this.st === 'cho') { this.wait = 0; this.host = null; } }
   skip() { if (this.st !== 'chay') return; this.id = 1 + Math.floor(Math.random() * 1.9e9); this.host = null; this.s = Math.max(this.s, LEN - 46); this.v = 5; this.tale = TALE.length; }
@@ -54,7 +55,7 @@ export class Tour {
   update(dt) {
     const { P, say, snd } = this.c; this.view = null;
     if (this.st === 'len' || this.st === 'xuong') { // đi bộ theo cầu dẫn
-      const W = this.st === 'len' ? [...GO, [198.4, 86.4, WATER + TOP]] : [[196.2, 84.9, .2], [183, 84.6, .2], [183, 72.4, .2], [GATE.x, GATE.z, .15]], q = W[this.i], X = q[0] - P.x, Z = q[1] - P.z, d = Math.hypot(X, Z), st = Math.min(d, 5.2 * dt); if (d > .01) { P.x += X / d * st; P.z += Z / d * st; P.yaw = Math.atan2(X, Z); P.dx = X / d; P.dz = Z / d; } P.y += clamp(q[2] - P.y, -6 * dt, 6 * dt); P.v = 0; P.stepping = true;
+      const W = this.st === 'len' ? [...GO, [198.9, 86, WATER + TOP]] : [...GO.slice().reverse(), [GATE.x, GATE.z, .15]], q = W[this.i], X = q[0] - P.x, Z = q[1] - P.z, d = Math.hypot(X, Z), st = Math.min(d, 5.2 * dt); if (d > .01) { P.x += X / d * st; P.z += Z / d * st; P.yaw = Math.atan2(X, Z); P.dx = X / d; P.dz = Z / d; } P.y += clamp(q[2] - P.y, -6 * dt, 6 * dt); P.v = 0; P.stepping = true;
       if (d < .12) { this.i++; if (this.i === 1) snd.step?.(); if (this.i >= W.length) { if (this.st === 'len') { this.st = 'cho'; this.c.pay(); } else { this.st = null; this.c.done(); } } } this.boat.at(0, dt); return;
     }
     if (this.host) { const u = this.c.others().find(u => u.id === this.host), t = u?.to?.tau; if (!t || t[0] !== this.id) this.host = null; else if (t[1] < 0) this.wait = -t[1]; else if (this.st === 'cho') { this.wait = 0; this.s = t[1]; } else { const e = t[1] - this.s; if (Math.abs(e) > 25) this.s = t[1]; else if (Math.abs(e) > 1.5) this.s = clamp(this.s + e * Math.min(1, dt * .8), 0, LEN); } }
@@ -76,6 +77,11 @@ export class Tour {
       const lx = clamp(t[2], -1.6, 1.8), lz = clamp(t[3], -8.7, -1.5); u.lx = u.tau ? u.lx + (lx - u.lx) * Math.min(1, dt * 9) : lx; u.lz = u.tau ? u.lz + (lz - u.lz) * Math.min(1, dt * 9) : lz; u.tau = true; const q = b.deck(u.lx, u.lz); u.x = q[0]; u.y = q[1]; u.z = q[2]; u.up = true; u.walk.g.visible = true; u.walk.at(...q, u.yaw); u.walk.g.position.y = q[1]; }
     for (const [k, o] of this.oth) if (!live.has(k)) { o.drop(); this.oth.delete(k); }
     if (!this.st) { this.boat.g.visible = ![...this.oth.values()].some(o => o.s < 14); for (const w of this.boat.crew) w.g.visible = this.boat.g.visible; }
+  }
+  // báo cho mặt nước biết tàu nào đang ở đâu để vẽ bọt và sóng rẽ
+  nuoc(dt) {
+    this.t = (this.t || 0) + dt; const w = this.go2, t = this.t; w.position.y = WATER + Math.sin(t * 1.05 + 1) * .07; w.rotation.set(Math.sin(t * .7) * .006, Math.PI / 2, Math.sin(t * .85) * .016, 'YXZ'); const V = U.uTau.value; V[0].set(w.position.x, w.position.z, Math.PI / 2, 0);
+    let i = 1; const them = (b, v) => { if (i < 4 && b.p && b.g.visible) V[i++].set(b.p.x, b.p.z, b.p.yaw, v); }; them(this.boat, this.st === 'chay' ? this.v : 0); for (const o of this.oth.values()) them(o, o.s > 2 ? vmax(o.s) : 0); while (i < 4) V[i++].set(0, 1e5, 0, 0);
   }
   // ghe xuồng tránh đường: độ lệch ngang khi ở gần tàu
   dodge(x, z) { if (!this.aboard) return 0; const d = Math.hypot(this.boat.p.x - x, this.boat.p.z - z); return 17 * Math.exp(-((d / 26) ** 2)) * (z >= this.boat.p.z ? 1 : -1); }

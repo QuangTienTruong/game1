@@ -92,7 +92,7 @@ export const PEDS = [
 if (TET) PEDS.unshift(...DOTET, ...DOTET.slice(0, 3));
 export const POLICE = { shirt: '#d9b06a', pants: '#cfa45c', cap: '#d9b06a', band: '#b3202a', sleeve: true, belt: '#4a2f1c', collar: '#b3202a', buttons: '#f0d890', wand: true, shoes: '#1d1c22' };
 
-export const SCALE = 1.1;
+export const SCALE = 1.34; // xe máy; người lái giữ cỡ gần bằng người đi bộ
 // bóng mờ sát chân, nhân vào màu nền nên không che mất vân gạch
 const blobM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
   vertexShader: 'varying vec2 u; void main(){u=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u; void main(){float d=dot(u,u); float k=1.-smoothstep(.15,1.,d); gl_FragColor=vec4(vec3(1.-k*.58),1.);}' });
@@ -109,7 +109,7 @@ function cargoGeo(o) { // thùng hàng, sọt trái cây chở sau yên
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z), Q = new THREE.Vector3(), Z1 = new THREE.Vector3();
 // ngồi trên xe: hông trên yên, tay với tới tay lái, chân đặt lên sàn hoặc gác chân
 function ride(fig, G, y, z, lean, hand, foot, side = .17) {
-  const M4 = G.matrixWorld, w = (x, a, b) => v3(x, a, b).applyMatrix4(M4), d = (x, a, b) => v3(x, a, b).transformDirection(M4), f = d(0, 0, 1); fig.k = 1; fig.face(f.x, f.z);
+  const M4 = G.matrixWorld, w = (x, a, b) => v3(x, a, b).applyMatrix4(M4), d = (x, a, b) => v3(x, a, b).transformDirection(M4), f = d(0, 0, 1); fig.k = 1.06; fig.face(f.x, f.z);
   const A = [-1, 1].map(s => ({ to: w(s * hand[0], hand[1], hand[2]), pole: d(s * .8, -1, -.35) })), F = [-1, 1].map(s => ({ to: w(s * foot[0], foot[1], foot[2]), pole: d(s * .35, .6, 1) })); fig.solve(w(0, y, z), d(0, Math.cos(lean), Math.sin(lean)), A, F, d(1, 0, 0), d(1, 0, 0), true);
 }
 export class BikeView {
@@ -130,7 +130,7 @@ export class BikeView {
     if (Math.abs(y - p.y) > .028) this.jolt = 1; this.jolt *= .9; this.t += .13; this.lean.position.y = (Math.sin(this.t * 1.7) * .006 + Math.sin(this.t * 4.3) * .004) * mv + Math.sin(this.t * 6) * .03 * this.jolt; pitch += this.jolt * Math.sin(this.t * 5) * .02; p.set(x, y, z); this.g.rotation.y = snap(yaw); this.lean.rotation.set(pitch, 0, lean); this.st = steer; this.mv = d;
   }
   draw() {
-    const o = this.rig.rider, m = this.md; this.art.park(!o); this.art.turn(this.g.rotation.y); this.art.spin(this.mv); if (!o) return; this.wear(); const st = Math.max(-.6, Math.min(.6, this.st || 0));
+    const o = this.rig.rider, m = this.md; this.art.park(!o); this.art.turn(this.g.rotation.y); this.art.spin(o ? this.mv || 0 : 0); if (!o) return; this.wear(); const st = Math.max(-.6, Math.min(.6, this.st || 0));
     ride(this.fig, this.lean, m.y + .07, -.24, .13, [.27, 1.02, .24 + st * .02], m.s ? [.13, .37, .13] : [.17, .37, -.02]); if (o.pass) ride(this.fig2, this.lean, m.y + .1, -.6, .05, [.15, .98, -.14], [.2, .42, -.42]);
   }
 }
@@ -272,8 +272,8 @@ function axle(w, r) { const k = 'ax' + w + r; if (autos.has(k)) return autos.get
 // xe bốn bánh: thân và hai trục quay riêng
 export class CarView {
   constructor(scene, mat, o) { const m = g => { const k = new THREE.Mesh(g, mat); k.receiveShadow = true; return k; }; this.g = new THREE.Group(); this.lean = new THREE.Group(); this.g.add(this.lean); this.g.userData.draw = () => this.draw(); if (o.art) { this.art = new ArtCar(); this.art.set(o.art.id, o.paint, o.paint === o.art.paints[0]); this.lean.add(this.art.m); this.lean.scale.setScalar(o.art.z); this.g.userData.spr = 1; } if (o.driver) { this.fig = new Fig(this.lean); this.fig.set(o.driver); } this.body = m(o.body); this.body.visible = !!o.body; this.body.castShadow = true; this.lean.add(this.body); this.ax = (o.ax || []).map(z => { const k = m(o.axle); k.position.set(0, o.r, z); this.g.add(k); return k; }); this.r = o.r || 1; this.roll = 0; this.t = Math.random() * 9; footShadow(this.g, o.w ? o.w * 2.8 : 1.7, o.len ? o.len * 2.35 : 3.4); scene.add(this.g); }
-  draw() { if (this.art) this.art.turn(this.g.rotation.y); if (this.fig) ride(this.fig, this.lean, .88, .3, .16, [.3, 1.05, .78], [.18, .42, .7]); }
-  pose(x, y, z, yaw, steer = 0, lean = 0, pitch = 0) { const p = this.g.position, d = Math.min(1, Math.hypot(x - p.x, z - p.z)); p.set(x, y, z); this.g.rotation.y = Math.round(yaw * 32 / Math.PI) * Math.PI / 32; this.roll += d / this.r; this.t += d; for (const k of this.ax) k.rotation.x = this.roll; if (this.ax[1]) { this.ax[1].rotation.order = 'YXZ'; this.ax[1].rotation.y = Math.max(-.5, Math.min(.5, steer)); } this.lean.rotation.set(pitch * .6, 0, -lean * .15); this.lean.position.y = Math.sin(this.t * 2.1) * .012 * Math.min(1, d * 20); }
+  draw() { if (this.art) { this.art.turn(this.g.rotation.y); this.art.spin(this.mv || 0); } if (this.fig) ride(this.fig, this.lean, .88, .3, .16, [.3, 1.05, .78], [.18, .42, .7]); }
+  pose(x, y, z, yaw, steer = 0, lean = 0, pitch = 0) { const p = this.g.position, d = Math.min(1, Math.hypot(x - p.x, z - p.z)); p.set(x, y, z); this.g.rotation.y = Math.round(yaw * 32 / Math.PI) * Math.PI / 32; this.mv = d; this.roll += d / this.r; this.t += d; for (const k of this.ax) k.rotation.x = this.roll; if (this.ax[1]) { this.ax[1].rotation.order = 'YXZ'; this.ax[1].rotation.y = Math.max(-.5, Math.min(.5, steer)); } this.lean.rotation.set(pitch * .6, 0, -lean * .15); this.lean.position.y = Math.sin(this.t * 2.1) * .012 * Math.min(1, d * 20); }
 }
 // hai mẫu ô tô vẽ sẵn, tên hư cấu
 export const OTO = [{ id: 'vf', name: 'Kiến Vàng', len: 1.62, w: .84, z: 1.12, paints: ['#c9a23a', '#dfe3e6', '#4f8f6a', '#b8423a', '#5f8fc0', '#e08a4a'] }, { id: 'vios', name: 'Vi Vu', len: 2.2, w: .87, z: 1.02, paints: ['#a9adb3', '#a81f2a', '#26282f', '#e6e8ea', '#2f5f9c', '#7a5a44'] }];
