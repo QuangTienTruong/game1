@@ -11,13 +11,21 @@ const doc = im => { const c = document.createElement('canvas'), g = c.getContext
 const xeA = doc(xeIm);
 
 // Lấy trung bình màu trong phạm vi một điểm ảnh của game, nên thu nhỏ hay xoay vẫn giữ nét vẽ.
+// Bánh xe: tâm và bán kính tính theo điểm chạm đất; trong vòng vành thì vẽ nan quay đè lên nan tĩnh của hình gốc.
 // Độ đục trong tấm hình là mã: 1 giữ nguyên màu, .67 là nước sơn (đổi màu được), .33 là chân chống (ẩn khi chạy)
-const TAP = /* glsl */`uniform sampler2D map; uniform vec3 paint; uniform float ref,park; varying vec2 u;
+const TAP = /* glsl */`uniform sampler2D map; uniform vec3 paint; uniform float ref,park,quay,nhoe; uniform vec4 bx[2]; uniform vec4 tr; varying vec2 u;
   vec4 tap(vec2 q){ vec4 c=texture2D(map,q); if(c.a<.2) return vec4(0.); if(c.a<.5) return park>.5?vec4(c.rgb,1.):vec4(0.); if(c.a<.8&&ref>0.){ float k=dot(c.rgb,vec3(.3,.59,.11))/ref; float pl=dot(paint,vec3(.3,.59,.11)); c.rgb=k<1.?paint*mix(k,1.,pl<.2?.35:0.):mix(paint,vec3(1.),clamp((k-1.)*(pl<.2?.3:.5)*(ref>.6?1.6:.75),0.,.85)); } return vec4(c.rgb,1.); }
-  vec4 pick(){ vec2 a=dFdx(u),b=dFdy(u); vec4 s=vec4(0.); for(int i=0;i<9;i++){ s+=tap(u+a*(mod(float(i),3.)-1.)/3.+b*(floor(float(i)/3.)-1.)/3.); } return s; }`;
+  vec4 lan(vec2 q, vec4 c){ if(quay<-90.||c.a<.5) return c; if(texture2D(map,q).a<.8) return c;
+    for(int i=0;i<2;i++){ vec4 b=bx[i]; if(b.z<=0.) continue; vec2 d=(q-b.xy)*vec2(1024.,1168.)*2.; float a=d.x/tr.x, h=(a*tr.y-d.y)/tr.z; float r=length(vec2(a,h))/b.z; if(r>1.03) continue; if(b.w>0.&&abs(h+.01)<.075&&a>-.075) continue;
+      float g=atan(h,a)+quay, k=dot(c.rgb,vec3(.3,.59,.11));
+      if(r>.80){ if(k<.32) c.rgb*=mix(step(.5,fract(g*2.5465))*.75+.72,1.1,nhoe*.6); }
+      else if(r>.70) { if(fract(g*.31831)<.22) c.rgb=mix(c.rgb,vec3(.95),.55); }
+      else if(r>.26){ float f=abs(fract(g*tr.w/6.2832)-.5)*2., e=smoothstep(.50,.62,f+.10*(r-.45)); vec3 s=mix(vec3(.10,.10,.12),vec3(.80,.82,.86),e); s=mix(s,vec3(.36,.37,.40)+.10*e,nhoe); c.rgb=mix(c.rgb,s,.86); } }
+    return c; }
+  vec4 pick(){ vec2 a=dFdx(u),b=dFdy(u); vec4 s=vec4(0.); for(int i=0;i<9;i++){ vec2 q=u+a*(mod(float(i),3.)-1.)/3.+b*(floor(float(i)/3.)-1.)/3.; s+=lan(q,tap(q)); } return s; }`;
 const VS = 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }';
 export function artMat(tex, paint = null, ref = 0) {
-  const uniforms = { map: { value: tex }, paint: { value: new THREE.Vector3() }, ref: { value: paint ? ref : 0 }, park: { value: 1 }, uLight: U.uLight, uNight: U.uNight };
+  const uniforms = { map: { value: tex }, paint: { value: new THREE.Vector3() }, ref: { value: paint ? ref : 0 }, park: { value: 1 }, quay: { value: -99 }, nhoe: { value: 0 }, bx: { value: [new THREE.Vector4(), new THREE.Vector4()] }, tr: { value: new THREE.Vector4(1, 0, 1, 5) }, uLight: U.uLight, uNight: U.uNight };
   if (paint) { const n = parseInt(paint.slice(1), 16); uniforms.paint.value.set((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); }
   const m = new THREE.ShaderMaterial({ uniforms, side: THREE.DoubleSide, vertexShader: VS, fragmentShader: `uniform vec3 uLight; uniform float uNight; ${TAP}
     void main(){ vec4 s=pick(); if(s.a<4.5) discard; vec3 c=s.rgb/s.a; c=mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c)); float l=dot(uLight,vec3(.3,.59,.11)); gl_FragColor=vec4(c*mix(vec3(l),uLight,.35+.65*uNight)*1.12,.515); }` });
@@ -50,14 +58,17 @@ function sheet(name, i) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeBoundingSphere(); g.boundingSphere.radius *= 1.3; const o = { g, s: Math.sign(Z[0]), ref: e.ref }; tam.set(key, o); return o;
 }
 const mats = new Map(), V3 = new THREE.Vector3();
-const paintMat = (name, i, c, pk) => { const k = name + i + c + pk; if (!mats.has(k)) { const m = artMat(xeT, c, XE2D[name + i].ref); m.uniforms.park.value = pk; mats.set(k, m); } return mats.get(k); };
+// b.w = 1: bánh sau có ống bô hoặc hộp số che ngang, chừa phần đó ra
+function banh(U, name, i) { const e = XE2D[name + i], car = !!e.X, wb = { vf: 2.07, vios: 2.55 }[name] || 1.22, zx = (e.F[0] - e.R[0]) / wb, zy = (e.F[1] - e.R[1]) / wb, V = e.V || Math.abs(zx) * wb * 1.004, [W, H] = TAM; [e.F, e.R].forEach((p, n) => { const gan = n === i, r = car ? (gan ? .33 : .31) : gan ? .27 : .238, x = p[0], y = p[1] - V * r; U.bx.value[n].set((e.at[0] + x / 2) / W, (e.at[1] + y / 2) / H, r, n && !car ? 1 : 0); }); U.tr.value.set(zx, zy, V, car ? 5 : name === 'wave' || name === 'sirius' ? 9 : 5); }
+const paintMat = (name, i, c, pk) => { const k = name + i + c + pk; if (!mats.has(k)) { const m = artMat(xeT, c, XE2D[name + i].ref); m.uniforms.park.value = pk; banh(m.uniforms, name, i); mats.set(k, m); } return mats.get(k); };
 export const coHinh = name => !!XE2D[name + 0];
 // xe vẽ sẵn: tự chọn góc nhìn trước hay sau và lật gương theo hướng xe đang quay
 export class ArtCar {
-  constructor() { this.m = new THREE.Mesh(); this.m.castShadow = true; this.i = -1; this.pk = 1; this.b = new THREE.Mesh(); this.b.scale.x = -1; this.b.visible = false; this.m.add(this.b); } // b: nửa bên kia, chỉ hiện khi nhìn dọc thân xe
+  constructor() { this.m = new THREE.Mesh(); this.m.castShadow = true; this.i = -1; this.pk = 1; this.a = 0; this.nh = 0; this.b = new THREE.Mesh(); this.b.scale.x = -1; this.b.visible = false; this.m.add(this.b); const t = this; this.m.onBeforeRender = this.b.onBeforeRender = function (r, s, c, g, mt) { if (!mt.uniforms?.quay) return; mt.uniforms.quay.value = t.a; mt.uniforms.nhoe.value = t.nh; mt.uniformsNeedUpdate = true; }; } // b: nửa bên kia, chỉ hiện khi nhìn dọc thân xe
   set(name, paint, goc) { this.name = name; this.paint = goc ? null : paint; this.i = -1; this.turn(0); }
   park(on) { on = on ? 1 : 0; if (on !== this.pk) { this.pk = on; this.i = -1; } }
-  spin() { }
+  // mv: quãng đường vừa đi. Góc quay riêng từng xe dù nhiều xe dùng chung một chất liệu
+  spin(mv) { const v = Math.min(mv / .3, .36); if (mv > .0005) this.a = (this.a + v) % 62.8318; this.nh = this.nh + ((mv > .0005 ? Math.min(1, mv / .32) * .62 : 0) - this.nh) * .1; }
   turn(yaw) {
     const x = Math.sin(yaw), z = Math.cos(yaw), t = x * TOCAM.x + z * TOCAM.z, r = x * RIGHT.x + z * RIGHT.z, i = t > (this.v === 0 ? -.06 : .06) ? 0 : 1, o = sheet(this.name, i), f = r * o.s > (this.f === 1 ? -.06 : .06) ? 1 : -1;
     if (i !== this.i || f !== this.f || this.i < 0) { this.i = this.v = i; this.f = f; const m = this.m; m.geometry = o.g; m.scale.x = f; m.material = paintMat(this.name, i, this.paint, this.pk); m.customDepthMaterial = m.material.userData.depth; this.b.geometry = o.g; this.b.material = m.material; this.b.position.z = i ? .03 : -.03; }

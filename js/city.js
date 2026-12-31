@@ -11,7 +11,7 @@ import * as LM from './landmarks.js';
 import * as TT from './tet.js';
 import * as MD from './modern.js';
 import { QUAY, CHAN } from './quayca.js';
-import { D, S, BOUNDS, nodes, segs, pos, locate, kind, deckAt, onBridge, VH, addRail, addBox, addPost, findNode, samples, hitAt } from './net.js';
+import { D, S, BOUNDS, nodes, segs, pos, locate, kind, deckAt, onBridge, VH, addRail, addBox, addPost, findNode, samples, hitAt, kindBo, CAU } from './net.js';
 
 let cur, R = rng(1); // khối đang dựng và bộ số ngẫu nhiên của nó
 const at = () => cur; export const rr = () => R(), pick = a => a[Math.floor(R() * a.length)];
@@ -312,14 +312,21 @@ export function planCity() {
   // 2. nhà mặt tiền hai bên đường
   for (const g of segs) for (let s = g.cutA + 5; s < g.L - g.cutB - 4;) {
     pos(g, s, 0, q); const u = urban(q.x, q.z), fx = -q.rx, fz = -q.rz, vis = fx + fz, w = 4.4 + Q() * 2.6; const main = g.k >= 3 ? 1.15 : 1;
-    if (Q() > u * main + .1) { s += 5 + Q() * 8; continue; }
+    if (Q() > u * main * 1.2 + .15) { s += 4 + Q() * 6; continue; }
     const back = vis < .2, d = back ? 7 : 9 + Q() * 2, o = g.half + (back ? VH + 2.9 : VH + .3); pos(g, s + w / 2, o + d / 2, q); const ry = Math.atan2(-q.rx, -q.rz);
-    if ((!back || Q() < .7) && free(q.x, q.z, w, d, ry)) { const fl = back ? 1 : u > .9 ? 3 + Math.floor(Q() * 2.8) : 2 + Math.floor(Q() * 2.4), tw = !back && g.k >= 3 && w > 5.8 && Q() < .22 ? 6 + Math.floor(Q() * 4) : 0; pos(g, s + w / 2, o, q); put({ k: 'house', x: q.x, z: q.z, w, d, ry, fl, o: { plain: back, tower: tw, ...(tw ? { sign: [['HOTEL', '#8a1f24', '#ffe9b0'], ['OFFICE', '#1f2a36', '#ffffff'], ['NGÂN HÀNG', '#1f5f9c', '#ffffff'], ['CĂN HỘ', '#2f6f4a', '#ffffff']][Math.floor(Q() * 4)] } : {}) } }); pos(g, s + w / 2, o + d / 2, q); take(q.x, q.z, w, d, ry); addBox(q.x, q.z, w, d, ry); s += w + (Q() < .12 ? 2.5 : .05); } else s += 2.5;
+    if ((!back || Q() < .93) && free(q.x, q.z, w, d, ry)) { const fl = back ? 1 : u > .9 ? 3 + Math.floor(Q() * 2.8) : 2 + Math.floor(Q() * 2.4), tw = !back && g.k >= 3 && w > 5.8 && Q() < .22 ? 6 + Math.floor(Q() * 4) : 0; pos(g, s + w / 2, o, q); put({ k: 'house', x: q.x, z: q.z, w, d, ry, fl, o: { plain: back, tower: tw, ...(tw ? { sign: [['HOTEL', '#8a1f24', '#ffe9b0'], ['OFFICE', '#1f2a36', '#ffffff'], ['NGÂN HÀNG', '#1f5f9c', '#ffffff'], ['CĂN HỘ', '#2f6f4a', '#ffffff']][Math.floor(Q() * 4)] } : {}) } }); pos(g, s + w / 2, o + d / 2, q); take(q.x, q.z, w, d, ry); addBox(q.x, q.z, w, d, ry); s += w + (Q() < .06 ? 2.2 : .05); } else s += 1.4;
+  }
+  // 2b. các dãy nhà trong hẻm, xếp song song phía sau nhà mặt tiền
+  for (let r = 0; r < 7; r++) for (const g of segs) for (let s = g.cutA + 4 + Q() * 3; s < g.L - g.cutB - 3;) {
+    const w = 4.4 + Q() * 2.8, d = 7 + Q() * 1.6; pos(g, s + w / 2, g.half + VH + 12.6 + r * 10 + d / 2, q); const X = q.x, Z = q.z, u = urban(X, Z); if (X < BOUNDS[0] + 8 || X > BOUNDS[2] - 8 || Z < BOUNDS[1] + 8 || Z > BOUNDS[3] - 8 || kind(X, Z) !== 0) { s += 3; continue; }
+    if (Q() > (u === 1 ? .95 : u >= .7 ? .82 - r * .05 : .34 - r * .07)) { s += w + 2 + Q() * 4; continue; }
+    let ry = Math.atan2(-q.rx, -q.rz); if (Math.sin(ry) + Math.cos(ry) < 0) ry += Math.PI; if (!free(X, Z, w + .3, d + 1.2, ry)) { s += 1.6; continue; }
+    const cao = Q(); put({ k: 'house', x: X + Math.sin(ry) * d / 2, z: Z + Math.cos(ry) * d / 2, w, d, ry, fl: cao < .42 ? 1 : cao < .86 ? 2 : 3, o: cao > .84 ? {} : { plain: true } }); take(X, Z, w, d, ry); addBox(X, Z, w, d, ry); s += w + (Q() < .16 ? 1.8 + Q() * 2 : .08);
   }
   // 3. bên trong khối phố: hẻm nhà, vườn dừa, vườn cây, ruộng
   for (let x = BOUNDS[0] + 6; x < BOUNDS[2] - 6; x += 10.5) for (let z = BOUNDS[1] + 6; z < BOUNDS[3] - 6; z += 10.5) {
     const X = x + (Q() - .5) * 3, Z = z + (Q() - .5) * 3; if (kind(X, Z) !== 0) continue; const i = oi(X, Z); if (i < 0 || occ[i]) continue; const u = urban(X, Z), l = locate(X, Z, 0, 0, 2), near = l ? l.d : 99, r = Q();
-    if (r < (u === 1 ? .84 : u * .62) && near < (u === 1 ? 170 : 75)) { let ry = l ? Math.atan2(l.q.rx, l.q.rz) : 0; for (let k = 0; k < 4 && Math.sin(ry) + Math.cos(ry) < .9; k++) ry += Math.PI / 2; const w = 5 + Q() * 3, d = 6.5 + Q() * 2; if (free(X, Z, w, d, ry)) { put({ k: 'house', x: X + Math.sin(ry) * d / 2, z: Z + Math.cos(ry) * d / 2, w, d, ry, fl: 1 + (Q() < .55 * u ? 1 : 0), o: { plain: true } }); take(X, Z, w, d, ry, 1); addBox(X, Z, w, d, ry); continue; } }
+    if (r < (u === 1 ? .88 : u * .8) && near < (u === 1 ? 170 : 95)) { let ry = l ? Math.atan2(l.q.rx, l.q.rz) : 0; for (let k = 0; k < 4 && Math.sin(ry) + Math.cos(ry) < .9; k++) ry += Math.PI / 2; const w = 5 + Q() * 3, d = 6.5 + Q() * 2; if (free(X, Z, w, d, ry)) { put({ k: 'house', x: X + Math.sin(ry) * d / 2, z: Z + Math.cos(ry) * d / 2, w, d, ry, fl: 1 + (Q() < .55 * u ? 1 : 0), o: { plain: true } }); take(X, Z, w, d, ry, 1); addBox(X, Z, w, d, ry); continue; } }
     if (u < .6 && r > .72 && near > 24) { if (free(X, Z, 13, 13, .2)) { put({ k: 'field', x: X, z: Z, c: r > .86 ? '#9ab04a' : '#7fa044', pond: r > .96 }); take(X, Z, 13, 13, .2); continue; } }
     if (free(X, Z, 2.4, 2.4, 0)) { const t = u < .6 ? (near > 34 && Q() < .5 ? 'palm' : Q() < .16 ? 'me' : 'round') : Q() < .14 ? (Q() < .5 ? 'me' : 'sua') : 'round'; put({ k: 'tree', x: X, z: Z, t, s: .9 + Q() * .4 }); addPost(X, Z, .3); if (u < .6 && Q() < .6) { const a = X + 4, b = Z + 3; if (free(a, b, 2, 2, 0)) { put({ k: 'tree', x: a, z: b, t, s: .85 + Q() * .3 }); addPost(a, b, .3); } } }
   }
@@ -349,9 +356,11 @@ export function planCity() {
     for (let i = 0; i < n; i++) {
       const [x0, z0] = V[i], [x1, z1] = V[(i + 1) % n], [nx, nz, L] = N[i], m0 = mit(i), m1 = mit((i + 1) % n), c = Math.max(1, Math.round(L / 2.4));
       for (let j = 0; j < c; j++) {
-        const t = (j + .5) / c, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t; if (oi(x, z) < 0) continue; let k = 0, s = 0; for (const e of [-1, 1]) { const w = kind(x + nx * e * 1.6, z + nz * e * 1.6); if ((w === 3 || w === 0) && kind(x - nx * e * 1.6, z - nz * e * 1.6) === 2) { k = w; s = e; } }
+        const t = (j + .5) / c, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t; if (oi(x, z) < 0) continue; let k = 0, s = 0; for (const e of [-1, 1]) { const w = kindBo(x + nx * e * 1.6, z + nz * e * 1.6); if ((w === 3 || w === 0) && kindBo(x - nx * e * 1.6, z - nz * e * 1.6) === 2) { k = w; s = e; } }
         if (kind(x, z) === 1 || !s || SP.on(x, z, 1.5)) continue; { const l = locate(x, z); if (l && l.d < l.g.half + VH + 1.9 && l.s > l.g.boxA - .2 && l.s < l.g.L - l.g.boxB + .2 && onBridge(l.g, l.s)) continue; }
-        if (k === 3) { const at = (q, m) => [x0 + (x1 - x0) * q + m[0] * s * .3, z0 + (z1 - z0) * q + m[1] * s * .3], A = at(j / c, j ? [nx, nz] : m0), B = at((j + 1) / c, j < c - 1 ? [nx, nz] : m1), X = (A[0] + B[0]) / 2, Z = (A[1] + B[1]) / 2, l = Math.hypot(B[0] - A[0], B[1] - A[1]); if (l < .2) continue; addRail(...A, ...B); put({ k: 'rail', d: deckAt(X + nx * s * .55, Z + nz * s * .55), x: X, z: Z, l, ry: Math.atan2(-(B[1] - A[1]), B[0] - A[0]) }); }
+        if (k === 3) { const at = (q, m) => [x0 + (x1 - x0) * q + m[0] * s * .3, z0 + (z1 - z0) * q + m[1] * s * .3], A = at(j / c, j ? [nx, nz] : m0), B = at((j + 1) / c, j < c - 1 ? [nx, nz] : m1), X = (A[0] + B[0]) / 2, Z = (A[1] + B[1]) / 2, l = Math.hypot(B[0] - A[0], B[1] - A[1]); if (l < .2) continue;
+          const cua = CAU.ra.find(([gx, gz]) => Math.abs(Z - gz) < 1.2 && Math.abs(X - gx) < CAU.w + l / 2), doan = cua ? [[0, ((A[0] < B[0] ? cua[0] - CAU.w : cua[0] + CAU.w) - A[0]) / (B[0] - A[0])], [((A[0] < B[0] ? cua[0] + CAU.w : cua[0] - CAU.w) - A[0]) / (B[0] - A[0]), 1]] : [[0, 1]]; // chừa lối xuống cầu tàu
+          for (const [u, v] of doan) { if ((v - u) * l < .12) continue; const a = [A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u], b = [A[0] + (B[0] - A[0]) * v, A[1] + (B[1] - A[1]) * v], x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2; addRail(...a, ...b); put({ k: 'rail', d: deckAt(X + nx * s * .55, Z + nz * s * .55), x, z, l: (v - u) * l, ry: Math.atan2(-(B[1] - A[1]), B[0] - A[0]) }); } }
         else if (Q() < .4) put({ k: 'tree', x: x - nx * s * .5, z: z - nz * s * .5, t: 'nipa', s: 1 });
       }
     }

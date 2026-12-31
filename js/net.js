@@ -48,15 +48,20 @@ export function locate(x, z, hx = 0, hz = 0, R = 1) {
   return { g, s, off, d: Math.hypot(x - q.x, z - q.z), q };
 }
 
+// cầu tàu du lịch: thân cầu nằm dọc bờ (z), hai cầu dẫn nối ra từ lối mở ở lan can bờ sông. ra: [x, z của lan can bờ]; len: chỗ bắc ván lên tàu
+export const CAU = { x0: 159, x1: 197.2, z: 84.6, h: 1.5, w: 1.3, ra: [[165, 70.3], [184.8, 73.4]], go: 168.3 };
 /* ---------- ảnh phân loại mặt đất: 0 đất, 1 đường, 2 nước, 3 vỉa hè ---------- */
 const PX = 1.6, W = Math.ceil((BOUNDS[2] - BOUNDS[0]) * PX), H = Math.ceil((BOUNDS[3] - BOUNDS[1]) * PX);
 export function drawPolys(c, list) { for (const poly of list) { c.beginPath(); for (const r of poly) { for (let i = 0; i < r.length; i += 2) i ? c.lineTo(r[i], r[i + 1]) : c.moveTo(r[0], r[1]); c.closePath(); } c.fill('evenodd'); } }
 const kinds = (() => {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d', { willReadFrequently: true }); c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.scale(PX, PX); c.translate(-BOUNDS[0], -BOUNDS[1]);
   c.fillStyle = '#00f'; drawPolys(c, D.water); c.fillStyle = '#0f0'; drawPolys(c, D.walk); c.fillStyle = '#0f6'; drawPolys(c, D.deck); drawPolys(c, D.spand); c.fillStyle = '#f00'; drawPolys(c, D.road); drawPolys(c, D.spanr);
-  const d = c.getImageData(0, 0, W, H).data, k = new Uint8Array(W * H); for (let i = 0; i < k.length; i++) { const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2]; k[i] = r > 127 ? 1 : b > 127 ? 2 : g > 100 ? 3 : 0; if (k[i] === 3 && b > 60) k[i] = 7; } return k;
+  const d = c.getImageData(0, 0, W, H).data, k = new Uint8Array(W * H); for (let i = 0; i < k.length; i++) { const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2]; k[i] = r > 127 ? 1 : b > 127 ? 2 : g > 100 ? 3 : 0; if (k[i] === 3 && b > 60) k[i] = 7; }
+  for (const [x0, z0, x1, z1] of [[CAU.x0, CAU.z - CAU.h, CAU.x1, CAU.z + CAU.h], ...CAU.ra.map(([x, z]) => [x - CAU.w, z - 1, x + CAU.w, CAU.z])]) for (let j = Math.floor((z0 - .2 - BOUNDS[1]) * PX); j <= (z1 + .2 - BOUNDS[1]) * PX; j++) for (let i = Math.floor((x0 - .2 - BOUNDS[0]) * PX); i <= (x1 + .2 - BOUNDS[0]) * PX; i++) if (k[j * W + i] === 2) k[j * W + i] = 11; // cầu tàu: đi bộ được
+  return k;
 })();
-export const kind = (x, z) => kind8(x, z) & 3, deckAt = (x, z) => kind8(x, z) === 7; // 7: vỉa hè trên mặt nước
+export const kind = (x, z) => kind8(x, z) & 3, kindBo = (x, z) => { const k = kind8(x, z); return k === 11 ? 2 : k & 3; }, // kindBo: coi như chưa có cầu tàu
+   deckAt = (x, z) => kind8(x, z) === 7; // 7: vỉa hè trên mặt nước
 function kind8(x, z) { const i = Math.floor((x - BOUNDS[0]) * PX), j = Math.floor((z - BOUNDS[1]) * PX); return i < 0 || j < 0 || i >= W || j >= H ? 0 : kinds[j * W + i]; }
 export const onRoad = (x, z) => kind(x, z) === 1;
 export function streetAt(x, z) { for (const n of nodes) if (n.round && Math.hypot(n.x - x, n.z - z) < n.round.r + 14) return n.name; const l = locate(x, z); return l && l.d < l.g.half + VH + 3.5 ? 'Đường ' + l.g.name.replace(/^Đường /, '').replace(/^huyện/, 'huyện') : 'Khu dân cư'; }
