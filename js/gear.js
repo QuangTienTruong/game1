@@ -3,6 +3,7 @@
 
 import { fixCa } from './ca.js';
 import { fixCho } from './doan.js';
+import { fixTro } from './tro.js';
 export const SLOTS = [['top', 'Áo'], ['pants', 'Quần'], ['shoes', 'Giày'], ['hat', 'Nón'], ['helmet', 'Nón bảo hiểm'], ['bag', 'Balo'], ['phone', 'Điện thoại'], ['eyes', 'Kính'], ['face', 'Khẩu trang'], ['neck', 'Cổ'], ['hands', 'Tay']];
 export const SLOT = { ...Object.fromEntries(SLOTS), tet: 'Đồ Tết' };
 // hai nhãn thể thao hư cấu: Hai Sọc (sọc dọc tay áo, ống quần) và Sóng (dấu lượn sóng)
@@ -141,7 +142,7 @@ export const salonCost = (a, b) => SALON.reduce((s, g) => s + ((a[g.k] || '') !=
 /* ---------- balo và hồ sơ ---------- */
 export const POCKET = 6, MAXPT = 12;
 export function fixGear(p) { // bổ sung dữ liệu mới cho bản lưu cũ, bỏ món không còn bán
-  fixCa(p); fixCho(p);
+  fixCa(p); fixCho(p); fixTro(p);
   p.inv = (Array.isArray(p.inv) ? p.inv : []).filter(x => x && ITEMS[x.id]); p.eq = p.eq && typeof p.eq === 'object' ? p.eq : {}; for (const k in p.eq) if (!p.eq[k] || !ITEMS[p.eq[k].id]) delete p.eq[k];
   p.body = p.body && typeof p.body === 'object' ? p.body : {}; p.rec = Array.isArray(p.rec) ? p.rec : []; for (const k of ['xp', 'km', 'earned', 'fined', 'late']) p[k] = +p[k] || 0; p.day = p.day || 1; p.pt = Number.isFinite(p.pt) ? p.pt : MAXPT; p.nick = String(p.nick || '').slice(0, 16);
   if (!(p.gift >= 2)) { p.gift = 2; p.money = Math.max(0, +p.money || 0) + 1e7; } return p; // vốn mua sắm ban đầu; bản lưu cũ cũng được tặng một lần
