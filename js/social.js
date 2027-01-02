@@ -35,7 +35,7 @@ export class Social {
   nearest(R = 5) { const P = this.c.P; let b = null, d = R; for (const u of this.c.crowd.shown) { const e = Math.hypot(u.x - P.x, u.z - P.z); if (e < d) { d = e; b = u; } } return b; }
   why(u, k) { // lý do chưa mời được
     if (this.c.room.st !== 'on') return 'Phòng chung chưa nối'; if (this.S) return 'Bạn đang bận với ' + this.c.name(this.u || {}); if (u.act?.p === 'on') return this.c.name(u) + ' đang bận, thử lại sau nha';
-    if (ACTS[k].near && Math.hypot(u.x - this.c.P.x, u.z - this.c.P.z) > 7) return 'Lại gần ' + this.c.name(u) + ' hơn đã'; return this.c.busy(!!ACTS[k].near);
+    if (ACTS[k].near && Math.hypot(u.x - this.c.P.x, u.z - this.c.P.z) > 7) return 'Lại gần ' + this.c.name(u) + ' hơn đã'; return this.c.busy(!!ACTS[k].near, k);
   }
   menu(u = this.nearest()) {
     if (!u) { this.c.say('Chưa có ai đứng gần đây', '', 2); return; } this.menuFor = u; const el = $('soc');
@@ -60,12 +60,12 @@ export class Social {
     }
   }
   answer(yes) {
-    const i = this.inv; if (!i) return; const { u, a } = i; if (yes) { const w = ACTS[a.k].near && Math.hypot(u.x - this.c.P.x, u.z - this.c.P.z) > 12 ? 'Hai người đứng xa quá' : this.c.busy(!!ACTS[a.k].near); if (w) { this.c.say(w, 'bad', 2.4); return; } }
+    const i = this.inv; if (!i) return; const { u, a } = i; if (yes) { const w = ACTS[a.k].near && Math.hypot(u.x - this.c.P.x, u.z - this.c.P.z) > 12 ? 'Hai người đứng xa quá' : this.c.busy(!!ACTS[a.k].near, a.k); if (w) { this.c.say(w, 'bad', 2.4); return; } }
     this.inv = null; if (!yes) { this.no.set(u.id, { n: a.n, t: this.t + 12 }); if (!this.S) this.reply(u, a, 'no'); this.bar(); return; }
     this.S = { k: a.k, n: a.n, id: u.id, p: 'on', lead: false, t: 0 }; this.wipe = 0; this.begin();
   }
   begin() {
-    const S = this.S; Object.assign(S, { t: 0, tt: 0, met: false, log: [], r: 0, hp: HP, pn: 0, bl: false, cd: 0, wind: false, seen: this.u?.act?.j || 0, foe: HP }); this.shut(); this.score = [0, 0]; this.sel.clear();
+    const S = this.S; Object.assign(S, { t: 0, tt: 0, met: false, log: [], r: 0, ld: -1, hp: HP, pn: 0, bl: false, cd: 0, wind: false, seen: this.u?.act?.j || 0, foe: HP }); this.shut(); this.score = [0, 0]; this.sel.clear();
     if (this.lai) this.c.getOn(); else if (ACTS[S.k].near) this.c.dismount(); S.m = 0; if (CHO(S.k)) this.c.say(this.lai ? 'Chờ ' + this.c.name(this.u) + ' lên yên sau' : 'Lên xe ' + this.c.name(this.u) + ' nào', '', 2.6); this.send(); this.bar(); if (this.board) this.draw(); if (S.k === 'dau') this.c.say('Đấu võ vui! ' + (matchMedia('(pointer:coarse)').matches ? 'Bấm Đấm, giữ Đỡ để né' : 'Space đấm, giữ X để đỡ'), '', 3.4); if (S.k === 'tay') this.c.say(S.lead ? 'Bạn dẫn đường, cứ đi đi' : this.c.name(this.u) + ' dắt bạn đi', '', 2.6);
   }
   leave(quiet) { const S = this.S; if (!S) return; if (S.p === 'ask') { this.S = null; this.c.room.a = null; this.c.room.t = 0; this.bar(); return; } const xe = CHO(S.k); if (xe) this.drop(quiet); S.p = 'end'; this.send(); this.wipe = 3; this.S = null; if (!quiet && !xe) this.c.say(S.k === 'tay' ? 'Đã buông tay' : 'Đã nghỉ', '', 1.8); this.bar(); }
@@ -107,7 +107,7 @@ export class Social {
       if (hits > 0 && S.hp > 0) { const X = P.x - u.x, Z = P.z - u.z, d = Math.hypot(X, Z) || 1; if (d < REACH) { if (S.bl) { this.c.snd.punch(.4); this.c.float(P, 'Đỡ!', '', .7); } else { S.hp = Math.max(0, S.hp - hits); this.fxHit(P); const x = P.x + X / d * .4, z = P.z + Z / d * .4; if (this.c.free(x, z)) { P.x = x; P.z = z; } if (!S.hp) { P.ko = 3; S.p = 'end'; this.send(); this.wipe = 3; this.S = null; this.c.snd.bad(); this.c.say('Bạn thua rồi, làm lại ván khác nha', '', 3.2); } else this.send(); } } }
       this.bar(); return;
     }
-    if (GAME[S.k]) { const L = a.g ? a.g.split('.') : []; S.theirR = a.r; S.theirN = L.length; if (a.r === S.r) { const s = this.state(); if (L.length === S.log.length + 1 && !s.end && s.turn !== this.me01() && S.log.every((m, i) => m === L[i]) && GAME[S.k].play(L, S.n, S.r)) { S.log = L; this.c.snd.card(); this.send(); this.after(); } } this.draw(); }
+    if (GAME[S.k]) { const L = a.g ? a.g.split('.') : []; S.theirR = a.r; S.theirN = L.length; if (a.r === S.r) { const s = this.state(); if (L.length === S.log.length + 1 && !s.end && s.turn !== this.me01() && S.log.every((m, i) => m === L[i]) && GAME[S.k].play(L, S.n, S.r, S.ld)) { S.log = L; this.c.snd.card(); this.send(); this.after(); } } this.draw(); }
   }
   fxHit(o) { this.c.snd.punch(1); this.c.float(o, ['BỐP!', 'BỤP!', 'BINH!'][Math.floor(Math.random() * 3)], 'p', .8); for (let i = 0; i < 7; i++) { const a = i * .9; this.c.part.add({ x: o.x, y: 1.6 + (o.up ? o.y : 0), z: o.z, vx: Math.cos(a) * 2, vy: 1.4, vz: Math.sin(a) * 2, g: 5, s: .09, t: .45, col: i % 2 ? '#ffd24a' : '#fff6df' }); } }
   tick(dt) {
@@ -162,10 +162,11 @@ export class Social {
 
   /* ---------- bàn caro, bài ---------- */
   me01() { return this.S.lead ? 0 : 1; }
-  state() { return GAME[this.S.k].play(this.S.log, this.S.n, this.S.r); }
-  play(m) { const S = this.S, s = this.state(); if (s.end || s.turn !== this.me01() || S.theirR !== undefined && S.theirR < S.r) return false; const L = [...S.log, m]; if (!GAME[S.k].play(L, S.n, S.r)) return false; S.log = L; this.sel.clear(); this.c.snd.card(); this.send(); this.after(); this.draw(); return true; }
+  state() { return GAME[this.S.k].play(this.S.log, this.S.n, this.S.r, this.S.ld); }
+  play(m) { const S = this.S, s = this.state(); if (s.end || s.turn !== this.me01() || S.theirR !== undefined && S.theirR < S.r) return false; const L = [...S.log, m]; if (!GAME[S.k].play(L, S.n, S.r, S.ld)) return false; S.log = L; this.sel.clear(); this.c.snd.card(); this.send(); this.after(); this.draw(); return true; }
   after() { const s = this.state(); if (!s.end) return; if (s.win >= 0) this.score[s.win === this.me01() ? 0 : 1]++; s.win === this.me01() ? this.c.snd.good() : this.c.snd.bad(); }
-  again() { const S = this.S; S.r++; S.log = []; this.sel.clear(); this.send(); this.draw(); }
+  again() { const S = this.S; S.ld = this.state().win; S.r++; // ván sau người về nhất đi trước
+    S.log = []; this.sel.clear(); this.send(); this.draw(); }
   draw() {
     const S = this.S, el = $('gm'); if (!this.board) { el.hidden = true; return; } const s = this.state(), me = this.me01(), foe = this.c.name(this.u || {}), wait = S.theirR !== undefined && S.theirR < S.r, mine = !s.end && !wait && s.turn === me;
     const st = s.end ? (s.win < 0 ? 'Hòa' : s.win === me ? 'Bạn thắng!' : foe + ' thắng') : wait ? 'Chờ ' + foe + ' vào ván mới' : mine ? 'Tới lượt bạn' : 'Tới lượt ' + foe;
@@ -175,8 +176,8 @@ export class Social {
   vCaro(s, mine, me) { return [h('div', { className: 'caro', style: `grid-template-columns:repeat(${N},1fr)` }, Array.from(s.b, (v, i) => { const e = h('button', { className: (v < 0 ? '' : v === me ? 'x' : 'o') + (i === s.last ? ' last' : '') + (s.line?.includes(i) ? ' win' : ''), disabled: v >= 0 || !mine, on: () => this.play(caro.move(i)), 'aria-label': `Hàng ${Math.floor(i / N) + 1}, cột ${i % N + 1}` + (v < 0 ? '' : v === me ? ', quân bạn' : ', quân đối thủ') }, v < 0 ? '' : v === me ? '×' : '○'); e.dataset.i = i; return e; }))]; }
   vBai(s, mine, me, foe) {
     const RK = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'], SU = ['♠', '♣', '♦', '♥'], SN = ['bích', 'chuồn', 'rô', 'cơ'], card = (v, on) => { const e = h(on ? 'button' : 'span', { className: 'cd' + ((v & 3) > 1 ? ' r' : '') + (this.sel.has(v) ? ' up' : ''), ...(on ? { on, 'aria-label': RK[v >> 2] + ' ' + SN[v & 3], 'aria-pressed': String(this.sel.has(v)) } : {}) }, h('b', {}, RK[v >> 2]), h('i', {}, SU[v & 3])); if (on) e.dataset.i = v; return e; };
-    const hand = s.h[me], c = [...this.sel].filter(v => hand.includes(v)), k = c.length ? combo(c) : null, ok = mine && k && beats(s.last, k) && (!s.first || c.includes(s.low));
-    return [h('div', { className: 'foe' }, Array.from({ length: s.h[1 - me].length }, () => h('i', {})), h('small', {}, `${foe} còn ${s.h[1 - me].length} lá`)), h('div', { className: 'tbl' }, s.cards.length ? s.cards.map(v => card(v)) : h('small', {}, s.first ? (mine ? 'Bạn đi trước, phải có lá nhỏ nhất: ' + RK[s.low >> 2] + ' ' + SN[s.low & 3] : foe + ' đi trước') : s.pass ? (mine ? foe + ' bỏ lượt, bạn đánh gì cũng được' : 'Bạn bỏ lượt') : '')),
+    const hand = s.h[me], c = [...this.sel].filter(v => hand.includes(v)), k = c.length ? combo(c) : null, ok = mine && k && beats(s.last, k) && (!s.first || !s.dau || c.includes(s.low));
+    return [h('div', { className: 'foe' }, Array.from({ length: s.h[1 - me].length }, () => h('i', {})), h('small', {}, `${foe} còn ${s.h[1 - me].length} lá`)), h('div', { className: 'tbl' }, s.cards.length ? s.cards.map(v => card(v)) : h('small', {}, s.first && !s.dau ? (mine ? 'Bạn về nhất ván trước nên đi trước, đánh gì cũng được' : foe + ' về nhất ván trước nên đi trước') : s.first ? (mine ? 'Bạn đi trước, phải có lá nhỏ nhất: ' + RK[s.low >> 2] + ' ' + SN[s.low & 3] : foe + ' đi trước') : s.pass ? (mine ? foe + ' bỏ lượt, bạn đánh gì cũng được' : 'Bạn bỏ lượt') : '')),
       h('div', { className: 'hand' }, hand.map(v => card(v, () => { this.sel.has(v) ? this.sel.delete(v) : this.sel.add(v); this.draw(); }))), s.end ? null : h('div', { className: 'acts' }, h('button', { className: 'gold', disabled: !ok, on: () => this.play(bai.move(c)) }, 'Đánh'), h('button', { className: 'alt', disabled: !mine || !s.last, on: () => this.play('-') }, 'Bỏ lượt'))].filter(Boolean);
   }
   key(code, down) { // trả về true nếu phím đã được dùng

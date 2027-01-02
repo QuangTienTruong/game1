@@ -57,7 +57,7 @@ vec3 pat(vec3 c, float m, vec3 wp, vec3 n){
   vec2 uv = abs(n.y)>.6 ? wp.xz : (abs(n.x)>abs(n.z) ? wp.zy : wp.xy);
   vec2 t = floor(uv*32.+.01)/32.;
   float r = h21(t*7.13+3.1);
-  if(wp.y<-.86&&(m<13.5||m>14.5)&&abs(n.y)<.7){ float x=wp.x+wp.z*.7, y=-1.13+.045*sin(x*1.3+uTime*1.5)+.035*sin(x*3.1-uTime*2.2); if(wp.y<y) return vec3(.93,.91,.82); c*=wp.y<y+.16?.55:.78; } // mép nước vỗ vào bờ, cọc
+  if(wp.y<-.86&&wp.x<1300.&&(m<13.5||m>14.5)&&abs(n.y)<.7){ float x=wp.x+wp.z*.7, y=-1.13+.045*sin(x*1.3+uTime*1.5)+.035*sin(x*3.1-uTime*2.2); if(wp.y<y) return vec3(.93,.91,.82); c*=wp.y<y+.16?.55:.78; } // mép nước vỗ vào bờ, cọc
   if(m<.5||(m>18.5&&m<19.5)) return c*(.96+.08*r);
   if(m<1.5){ // ngói
     vec2 k=vec2(abs(n.x)>.4&&abs(n.y)>.3?wp.z:wp.x, wp.y*1.6); if(abs(n.y)>.95) k=wp.xz;
