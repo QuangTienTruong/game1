@@ -2,12 +2,14 @@
 // nên sau này máy chủ nhiều người chơi có thể dùng lại nguyên tệp này để kiểm tra giao dịch.
 
 import { fixCa } from './ca.js';
+import { fixCho } from './doan.js';
 export const SLOTS = [['top', 'Áo'], ['pants', 'Quần'], ['shoes', 'Giày'], ['hat', 'Nón'], ['helmet', 'Nón bảo hiểm'], ['bag', 'Balo'], ['phone', 'Điện thoại'], ['eyes', 'Kính'], ['face', 'Khẩu trang'], ['neck', 'Cổ'], ['hands', 'Tay']];
 export const SLOT = { ...Object.fromEntries(SLOTS), tet: 'Đồ Tết' };
 // hai nhãn thể thao hư cấu: Hai Sọc (sọc dọc tay áo, ống quần) và Sóng (dấu lượn sóng)
 const HS = 'Hai Sọc', SG = 'Sóng', CB = 'Cô Ba', TT = 'Hàng Tết', L = '#f7f5ee', K = '#22222a';
 const I = (id, slot, name, brand, price, st, colors, look, o = {}) => ({ id, slot, name, brand, price, st, colors, look, size: 1, ...o });
 const lite = c => { const n = parseInt(c.slice(1), 16); return ((n >> 16) * .3 + ((n >> 8) & 255) * .59 + (n & 255) * .11) > 150; }, ink = c => lite(c) ? K : L;
+const NT = 'Nàng Thơ', QO = 'Quý Ông', P8 = 'Phố 86', GS = 'Gót Son', V1 = { kho: 'nangtho' }, V2 = { kho: 'quyong' }, V3 = { kho: 'pho86' }, V4 = { kho: 'gotson' };
 const LIST = [
   I('tet-gam', 'top', 'Áo dài gấm chữ thọ', TT, 260000, 12, ['#c4282f', '#1f4f9c', '#c98a1c', '#1f7f5a', '#6a3a8c', '#22222a'], c => ({ shirt: c, sleeve: true, aodai: true, gam: lite(c) ? '#8c2f1c' : '#f0c23c' })),
   I('tet-mai', 'top', 'Áo dài thêu hoa mai', TT, 240000, 12, ['#d8323a', '#f7f0e0', '#e79ab4', '#7fc4b0', '#f0b8a0', '#5a7fd0'], c => ({ shirt: c, sleeve: true, aodai: true, hoa: lite(c) ? '#e8a01c' : '#ffd83c' })),
@@ -58,15 +60,71 @@ const LIST = [
   I('c2', 'neck', 'Khăn rằn', CB, 20000, 2, ['#26262c'], () => ({ khan: true })),
   I('t1', 'hands', 'Đồng hồ đeo tay', 'Tiệm vàng', 90000, 6, ['#f0c23c', '#cdd2da', '#22222a'], c => ({ watch: c })),
   I('t2', 'hands', 'Găng tay chạy xe', SG, 25000, 2, ['#22222a', '#c4282f', '#8b8f98'], c => ({ gloves: c })),
+  /* hàng trung tâm thương mại VUI!: kho là tên gian hàng, chỉ bán trong đó */
+  // gian Nàng Thơ: đầm, áo nữ, váy
+  I('nt-dahoi', 'top', 'Đầm dạ hội kim sa', NT, 890000, 22, ['#8c1f3a', '#1b2f6a', '#22222a', '#c9a23a', '#1f6a52'], c => ({ shirt: c, dam: 1, tay0: true, kim: lite(c) ? '#fff6d0' : '#ffe9a8', skL: 20, skW: 4.2 }), V1),
+  I('nt-congchua', 'top', 'Đầm công chúa xòe', NT, 760000, 20, ['#f0a8c4', '#a8c8f0', '#f7f0e0', '#c8a8e4', '#ffd98a'], c => ({ shirt: c, dam: 1, tay0: true, vien: '#ffffff', noco: '#e8608a', skL: 15, skW: 7 }), V1),
+  I('nt-hoanhi', 'top', 'Đầm suông hoa nhí', NT, 320000, 11, ['#f6ecd8', '#3f7a5a', '#e7a0b8', '#2f4f8c'], c => ({ shirt: c, dam: 1, hoa: lite(c) ? '#d8425a' : '#ffe27a', skL: 15, skW: 3 }), V1),
+  I('nt-chambi', 'top', 'Đầm chấm bi cổ điển', NT, 350000, 12, ['#c4282f', '#22222a', '#f7f5ee', '#1f4f9c'], c => ({ shirt: c, dam: 1, bi: lite(c) ? '#c4282f' : '#ffffff', belt: lite(c) ? '#c4282f' : '#22222a', skL: 11, skW: 5 }), V1),
+  I('nt-lua', 'top', 'Đầm lụa hai dây', NT, 480000, 14, ['#c9a88a', '#7a2a3c', '#9fb8a0', '#3a3f5c'], c => ({ shirt: c, dam: 1, tay0: true, skL: 17, skW: 1.6 }), V1),
+  I('nt-blazer', 'top', 'Blazer công sở', NT, 420000, 13, ['#e8e0d0', '#22222a', '#c8788a', '#5a7f9c', '#9a7a5a'], c => ({ shirt: c, sleeve: true, ve: lite(c) ? '#3a3440' : '#ffffff' }), V1),
+  I('nt-voan', 'top', 'Sơ mi voan thắt nơ', NT, 210000, 9, ['#fbf6ec', '#f3c0cc', '#b8d4ec', '#22222a'], c => ({ shirt: c, sleeve: true, noco: lite(c) ? '#22222a' : '#f7f5ee', vien: null }), V1),
+  I('nt-colo', 'top', 'Áo len cổ lọ', NT, 230000, 9, ['#d9c3a0', '#8c2f3a', '#22222a', '#6f8c74', '#f4efe4'], c => ({ shirt: c, sleeve: true, colo: true }), V1),
+  I('nt-long', 'top', 'Áo khoác viền lông', NT, 690000, 18, ['#8c5a3a', '#22222a', '#e6dccb', '#7a3a5c'], c => ({ shirt: c, sleeve: true, vien: lite(c) ? '#ffffff' : '#f0e4d0', zip: '#ffd24a' }), V1),
+  I('nt-xep', 'pants', 'Chân váy xếp ly dài', NT, 260000, 9, ['#3a3440', '#c9a88a', '#7f9c84', '#b04a5a'], c => ({ pants: c, shorts: true, skirt: c, skL: 17, skW: 3.6 }), V1),
+  I('nt-caro', 'pants', 'Váy caro học đường', NT, 190000, 8, ['#8c2f3a', '#3a4f7c', '#4a4038'], c => ({ pants: c, shorts: true, skirt: c, pcaro: '#f0dcb0', skL: 10, skW: 4 }), V1),
+  I('nt-butchi', 'pants', 'Váy bút chì', NT, 180000, 7, ['#22222a', '#7a2a3c', '#c9b48a'], c => ({ pants: c, shorts: true, skirt: c, tron: true, skL: 13, skW: .2 }), V1),
+  I('nt-ong', 'pants', 'Quần ống suông rộng', NT, 240000, 8, ['#f4efe4', '#22222a', '#a87a5a', '#5a7f9c'], c => ({ pants: c, lua: true }), V1),
+  I('nt-no', 'hat', 'Nơ cài tóc', NT, 70000, 5, ['#e2452b', '#f0a8c4', '#22222a', '#ffffff'], c => ({ no: c }), V1),
+  I('nt-beret', 'hat', 'Mũ nồi', NT, 120000, 7, ['#8c2f3a', '#22222a', '#c9a88a', '#4a5f8c'], c => ({ beret: c }), V1),
+  I('nt-vanh', 'hat', 'Nón cói rộng vành', NT, 150000, 8, ['#e6cf96', '#f4efe4', '#8a6a4a'], c => ({ vanh: c, day: '#c8321f' }), V1),
+  I('nt-vm', 'hat', 'Vương miện đính đá', NT, 980000, 25, ['#ffcf3c', '#dfe6ee'], c => ({ vm: c }), V1),
+  // gian Quý Ông: vest, sơ mi, áo khoác nam
+  I('qo-vest', 'top', 'Vest hai nút, cà vạt', QO, 850000, 20, ['#2a3350', '#22222a', '#6a6f78', '#7a5a3c', '#e8e0d0'], c => ({ shirt: c, sleeve: true, ve: '#ffffff', tie: lite(c) ? '#1f4f9c' : '#b3202a' }), V2),
+  I('qo-tux', 'top', 'Tuxedo nơ đen', QO, 990000, 24, ['#1c1b22', '#f7f5ee', '#5a1f2c'], c => ({ shirt: c, sleeve: true, ve: lite(c) ? '#2a2a32' : '#ffffff', noco: lite(c) ? '#c4282f' : '#0f0f14' }), V2),
+  I('qo-gile', 'top', 'Gi lê và sơ mi trắng', QO, 460000, 14, ['#4a4038', '#2a3350', '#5f6a5a'], c => ({ shirt: c, sleeve: true, tayC: '#f7f5ee', ve: '#f7f5ee', tie: '#c98a1c' }), V2),
+  I('qo-mangto', 'top', 'Áo măng tô dài', QO, 780000, 18, ['#b9946a', '#22222a', '#6a6f78', '#3f4f3c'], c => ({ shirt: c, sleeve: true, coat: true, under: '#f4efe4', collar: c }), V2),
+  I('qo-da', 'top', 'Áo khoác da', QO, 650000, 17, ['#26232a', '#5a3828', '#7a2a2c'], c => ({ shirt: c, sleeve: true, under: '#e8e2d2', collar: c, zip: '#dfe3e8' }), V2),
+  I('qo-polo', 'top', 'Polo dệt phối màu', QO, 220000, 9, ['#f4efe4', '#1f4f6a', '#8c2f3a', '#d9a441'], c => ({ shirt: c, collar: ink(c), phoi: lite(c) ? '#2a3350' : '#f4efe4' }), V2),
+  I('qo-soc', 'top', 'Sơ mi kẻ sọc', QO, 190000, 8, ['#f7f5ee', '#b8d4ec', '#f3d0c0'], c => ({ shirt: c, sleeve: true, ke: '#3f6fa8', collar: '#ffffff' }), V2),
+  I('qo-tay', 'pants', 'Quần tây xếp ly', QO, 240000, 8, ['#2a3350', '#22222a', '#6a6f78', '#7a5a3c', '#e8e0d0'], c => ({ pants: c }), V2),
+  I('qo-caro', 'pants', 'Quần tây caro', QO, 290000, 10, ['#6a5a48', '#3a4050', '#8c8478'], c => ({ pants: c, pcaro: '#d8c8a8' }), V2),
+  I('qo-phot', 'hat', 'Nón phớt', QO, 210000, 10, ['#4a4038', '#22222a', '#c9b48a', '#6a6f78'], c => ({ phot: c, day: lite(c) ? '#22222a' : '#c9b48a' }), V2),
+  I('qo-cap', 'hands', 'Cặp da doanh nhân', QO, 320000, 11, ['#6a4228', '#22222a', '#8c2f3a'], c => ({ carry: c }), V2),
+  // gian Phố 86: đồ đường phố
+  I('p8-bomber', 'top', 'Áo bomber tay phối', P8, 390000, 14, ['#22222a', '#3f5a3c', '#8c1f2c', '#2a3f7c'], c => ({ shirt: c, sleeve: true, tayC: '#e6b23a', zip: '#ffffff', collar: '#e6b23a', mark: ['tet', '#ffd24a'] }), V3),
+  I('p8-bongchay', 'top', 'Áo bóng chày', P8, 340000, 12, ['#8c1f2c', '#1f4f9c', '#1f6a4a', '#5a3a8c'], c => ({ shirt: c, sleeve: true, tayC: '#f4efe4', buttons: '#ffffff', collar: '#ffffff' }), V3),
+  I('p8-loang', 'top', 'Hoodie loang màu', P8, 310000, 13, ['#7a5ab0', '#e8703a', '#2f9a9c'], c => ({ shirt: c, sleeve: true, hood: c, loang: { '#7a5ab0': ['#5a7fd0', '#7a5ab0', '#e76a9c', '#f7b0c8'], '#e8703a': ['#c4282f', '#e8703a', '#f0b323', '#ffe08a'], '#2f9a9c': ['#1f5a8c', '#2f9a9c', '#7fd0b4', '#e8f4c8'] }[c] }), V3),
+  I('p8-lua', 'top', 'Áo thun in lửa', P8, 160000, 9, ['#22222a', '#f7f5ee', '#3a3f5c'], c => ({ shirt: c, lua: '#e8502a' }), V3),
+  I('p8-caro', 'top', 'Sơ mi flannel caro', P8, 210000, 9, ['#a82a2f', '#2f6a4a', '#2f4f8c', '#c98a3a'], c => ({ shirt: c, sleeve: true, caro: '#f0dcb0', collar: c }), V3),
+  I('p8-bongro', 'top', 'Áo bóng rổ số 86', P8, 150000, 8, ['#e8702a', '#1f4f9c', '#22222a', '#f7f5ee', '#6a3a8c'], c => ({ shirt: c, tay0: true, so: ink(c) }), V3),
+  I('p8-rach', 'pants', 'Quần jean rách gối', P8, 230000, 9, ['#6f8cb4', '#33343c', '#a8bcd4'], c => ({ pants: c, rach: true }), V3),
+  I('p8-tui', 'pants', 'Jogger sọc phản quang', P8, 260000, 10, ['#33343c', '#5a6a4a', '#b9a47a'], c => ({ pants: c, pst: '#d8ff4a', pockets: true }), V3),
+  I('p8-snap', 'hat', 'Nón snapback', P8, 130000, 8, ['#22222a', '#e8702a', '#6a3a8c', '#1f8a6a'], c => ({ cap: c, band: '#ffd24a', brim: '#ffd24a' }), V3),
+  I('p8-giay', 'shoes', 'Sneaker cổ cao', P8, 340000, 13, ['#c4282f', '#1f4f9c', '#22222a', '#f7f5ee', '#1f8a6a'], c => ({ shoes: c, sole: '#ffffff', coc: true, fat: true }), { ...V3, size: 2, speed: .2 }),
+  // gian Gót Son: giày, túi, phụ kiện
+  I('gs-caogot', 'shoes', 'Giày cao gót', GS, 420000, 15, ['#c4282f', '#22222a', '#e8c0a8', '#dfe3e8', '#c9a23a'], c => ({ shoes: c, got: true }), { ...V4, size: 2 }),
+  I('gs-tay', 'shoes', 'Giày tây da bóng', GS, 460000, 14, ['#22222a', '#5a3018', '#7a2a2c'], c => ({ shoes: c, sole: '#17171c' }), { ...V4, size: 2, speed: .06 }),
+  I('gs-botcao', 'shoes', 'Bốt cao gối', GS, 590000, 17, ['#22222a', '#7a4a2c', '#f4efe4'], c => ({ shoes: c, cao: true, got: true }), { ...V4, size: 2, speed: .05 }),
+  I('gs-xich', 'bag', 'Túi đeo dây xích', GS, 520000, 15, ['#22222a', '#c4282f', '#e8dcc8', '#e79ab4'], c => ({ satchel: c }), { ...V4, size: 1, cap: 12 }),
+  I('gs-balo', 'bag', 'Balo da thời trang', GS, 640000, 14, ['#7a4a2c', '#22222a', '#b04a5a'], c => ({ bag: c, bagS: .95, bagM: '#ffd24a' }), { ...V4, size: 2, cap: 20 }),
+  I('gs-xach', 'hands', 'Túi xách quai cầm', GS, 750000, 18, ['#c98a5a', '#22222a', '#c4282f', '#f0e4d0'], c => ({ carry: c }), V4),
+  I('gs-ngoc', 'neck', 'Chuỗi ngọc trai', GS, 480000, 14, ['#f7f3ea', '#e8c8d0'], c => ({ chain: c }), V4),
+  I('gs-kinh', 'eyes', 'Kính mát gọng to', GS, 260000, 10, ['#22222a'], () => ({ glasses: 'dark' }), V4),
+  I('gs-dh', 'hands', 'Đồng hồ đính đá', GS, 890000, 20, ['#dfe6ee', '#ffcf3c'], c => ({ watch: c }), V4),
+  I('thu-bong', 'hands', 'Gấu bông gắp được', 'Khu vui chơi', 60000, 10, ['#c98a5a', '#f0a8c4', '#8fc4e8', '#f7f0e0'], c => ({ gau: c }), { kho: 'gap' }),
 ];
-const HINH = { 'tet-gam': 'aodai', 'tet-mai': 'aodai', 'tet-khan': 'khan', 'tet-man': 'man', 'tet-kieng': 'kieng', 'tet-lixi': 'lixi', 'tet-canh': 'canh', 'tet-guoc': 'guoc', 'cb-dep': 'guoc', 'cb-la': 'nonla' }; for (const i of LIST) i.ic = HINH[i.id] || i.slot;
+const HINH = { 'tet-gam': 'aodai', 'tet-mai': 'aodai', 'tet-khan': 'khan', 'tet-man': 'man', 'tet-kieng': 'kieng', 'tet-lixi': 'lixi', 'tet-canh': 'canh', 'tet-guoc': 'guoc', 'cb-dep': 'guoc', 'cb-la': 'nonla', 'qo-vest': 'vest', 'qo-tux': 'vest', 'qo-gile': 'vest', 'nt-blazer': 'vest', 'qo-mangto': 'vest', 'qo-da': 'vest', 'nt-vanh': 'nonla', 'nt-no': 'nobuoc', 'nt-vm': 'vuongmien', 'nt-beret': 'beret', 'qo-phot': 'phot', 'gs-caogot': 'caogot', 'gs-botcao': 'botcao', 'gs-xich': 'tuixach', 'gs-xach': 'tuixach', 'qo-cap': 'tuixach', 'thu-bong': 'gau' };
+for (const i of LIST) i.ic = HINH[i.id] || (i.look(i.colors[0]).dam ? 'dam' : i.look(i.colors[0]).skirt ? 'vay' : i.slot);
 export const ITEMS = Object.fromEntries(LIST.map(i => [i.id, i]));
 export const SHOPS = {
   quanao: { name: 'Quần áo', slots: ['tet', 'top', 'pants', 'shoes', 'hat'] },
   phukien: { name: 'Phụ kiện', slots: ['bag', 'phone', 'shoes', 'helmet', 'hat', 'eyes', 'face', 'neck', 'hands'] },
   lamdep: { name: 'Làm đẹp' }, cauca: { name: 'Tiệm câu', slots: ['can'] }, vuaca: { name: 'Vựa cá', slots: ['ca'] },
+  nangtho: { name: 'Nàng Thơ', slots: ['top', 'pants', 'hat'], kho: 'nangtho' }, quyong: { name: 'Quý Ông', slots: ['top', 'pants', 'hat', 'hands'], kho: 'quyong' }, pho86: { name: 'Phố 86', slots: ['top', 'pants', 'shoes', 'hat'], kho: 'pho86' }, gotson: { name: 'Gót Son', slots: ['shoes', 'bag', 'hands', 'neck', 'eyes'], kho: 'gotson' },
+  rau: { name: 'Rau Vườn Nhà', slots: ['rau'] }, trai: { name: 'Trái Cây Miệt Vườn', slots: ['trai'] }, an: { name: 'Bếp Cái Bè', slots: ['mon', 'nau'] }, nuoc: { name: 'Nước Mía Cô Tư', slots: ['nuoc'] }, bap: { name: 'Quầy bắp nước', slots: ['bap'] },
 };
-export const stock = slot => LIST.filter(i => slot === 'tet' ? i.id.startsWith('tet-') : i.slot === slot);
+export const stock = (slot, kho) => LIST.filter(i => i.kho === kho && (slot === 'tet' ? i.id.startsWith('tet-') : i.slot === slot));
 
 /* ---------- tiệm làm đẹp ---------- */
 export const SALON = [
@@ -83,7 +141,7 @@ export const salonCost = (a, b) => SALON.reduce((s, g) => s + ((a[g.k] || '') !=
 /* ---------- balo và hồ sơ ---------- */
 export const POCKET = 6, MAXPT = 12;
 export function fixGear(p) { // bổ sung dữ liệu mới cho bản lưu cũ, bỏ món không còn bán
-  fixCa(p);
+  fixCa(p); fixCho(p);
   p.inv = (Array.isArray(p.inv) ? p.inv : []).filter(x => x && ITEMS[x.id]); p.eq = p.eq && typeof p.eq === 'object' ? p.eq : {}; for (const k in p.eq) if (!p.eq[k] || !ITEMS[p.eq[k].id]) delete p.eq[k];
   p.body = p.body && typeof p.body === 'object' ? p.body : {}; p.rec = Array.isArray(p.rec) ? p.rec : []; for (const k of ['xp', 'km', 'earned', 'fined', 'late']) p[k] = +p[k] || 0; p.day = p.day || 1; p.pt = Number.isFinite(p.pt) ? p.pt : MAXPT; p.nick = String(p.nick || '').slice(0, 16);
   if (!(p.gift >= 2)) { p.gift = 2; p.money = Math.max(0, +p.money || 0) + 1e7; } return p; // vốn mua sắm ban đầu; bản lưu cũ cũng được tặng một lần

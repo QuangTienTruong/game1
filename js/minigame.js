@@ -32,12 +32,13 @@ export function beats(p, c) {
   if (p.t === 'thong' && p.n === 6) return c.t === 'tu' || c.t === 'thong' && c.n > 6; if (p.t === 'tu') return c.t === 'thong' && c.n >= 8; return p.t === 'thong' && c.t === 'thong' && c.n > p.n;
 }
 export const bai = {
-  play(log, seed, round) {
-    const h = deal(seed, round), low = Math.min(h[0][0], h[1][0]), s = { h, low, turn: h[0][0] === low ? 0 : 1, last: null, cards: [], by: -1, pass: false, win: -1, end: false, first: true };
+  // nhat: người về nhất ván trước được đi trước và đánh gì cũng được; ván đầu thì ai cầm lá nhỏ nhất đi trước và phải đánh lá đó
+  play(log, seed, round, nhat = -1) {
+    const h = deal(seed, round), low = Math.min(h[0][0], h[1][0]), dau = nhat !== 0 && nhat !== 1, s = { h, low, dau, turn: !dau ? nhat : h[0][0] === low ? 0 : 1, last: null, cards: [], by: -1, pass: false, win: -1, end: false, first: true };
     for (const m of log) {
       if (s.end) return null; const w = s.turn;
       if (m === '-') { if (!s.last) return null; s.last = null; s.cards = []; s.pass = true; s.turn = 1 - w; continue; }
-      const c = [...m].map(v => A52.indexOf(v)), k = combo(c); if (!k || c.some(v => !h[w].includes(v)) || !beats(s.last, k) || (s.first && !c.includes(low))) return null;
+      const c = [...m].map(v => A52.indexOf(v)), k = combo(c); if (!k || c.some(v => !h[w].includes(v)) || !beats(s.last, k) || (dau && s.first && !c.includes(low))) return null;
       h[w] = h[w].filter(v => !c.includes(v)); s.last = k; s.cards = [...c].sort((x, y) => x - y); s.by = w; s.pass = false; s.first = false; s.turn = 1 - w; if (!h[w].length) { s.win = w; s.end = true; }
     } return s;
   },

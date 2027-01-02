@@ -457,6 +457,12 @@ function buildChunk(k) {
   for (const [id, c, m] of b.xe || []) g.add(xeDau(id, c, MODELS.find(k => k.id === id).paints[0] === c, m));
   if (b.sp) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(b.sp, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(b.sn, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(b.su, 2)); const m = new THREE.Mesh(q, matM); m.receiveShadow = true; g.add(m); } group.add(g); live.set(k, g);
 }
+// dựng một khối riêng ngoài lưới phố (bên trong trung tâm thương mại)
+export function dungRieng(b) {
+  const g = new THREE.Group(), m = new THREE.Mesh(b.build(), matS); m.castShadow = m.receiveShadow = true; g.add(m);
+  if (b.sp) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(b.sp, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(b.sn, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(b.su, 2)); const m = new THREE.Mesh(q, matM); m.receiveShadow = true; g.add(m); }
+  if (tex) tex.needsUpdate = true; return g;
+}
 // giữ các ô trong tầm nhìn, dựng tối đa vài ô mỗi khung hình
 export function stream(x, z, all, Rk = 104) {
   const a = Math.floor(x / CH), c = Math.floor(z / CH), n = Math.ceil(Rk / CH) + 1; let best = null, bd = 1e9;
@@ -481,5 +487,5 @@ export function initCity(scene, ms, mapMat) {
   // cầu Rạch Miễu dây văng vươn ra sông Tiền
   for (let i = 0; i < 4; i++) { const c = new Builder(), n = Math.ceil(BR.big.length / 4), L = BR.big.slice().sort((p, q) => p.z - q.z).slice(i * n, i * n + n); BR.deckAll(c, L, { sign: (...a) => sign(...a) }); const m = new THREE.Mesh(c.build(), ms); m.castShadow = m.receiveShadow = true; scene.add(m); } { const c = new Builder(); BR.fixed(c); const m = new THREE.Mesh(c.build(), ms); m.castShadow = m.receiveShadow = true; scene.add(m); }
   for (const [n, x, z] of [...SP.SPANS.map(p => { const q = pos(p.g, (p.w0 + p.w1) / 2, 0, {}); return [p.name, q.x / S, q.z / S]; }), ['Cầu Hùng Vương', 520, -1348], ['Cầu Thạnh Trị', 16, -1138], ['Cầu Vĩ', 1178, -1242], ['Cầu Đạo Thạnh', -1326, -2738]]) labels.push({ name: n, x: x * S, z: z * S, t: 'bridge' });
-  const m = new THREE.Mesh(b.build(), ms); m.receiveShadow = true; m.frustumCulled = false; scene.add(m);
+  const m = new THREE.Mesh(b.build(), ms); m.receiveShadow = true; m.frustumCulled = false; scene.add(m); scene.userData.nen = m;
 }
