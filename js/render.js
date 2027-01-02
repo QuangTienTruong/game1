@@ -119,6 +119,11 @@ vec3 pat(vec3 c, float m, vec3 wp, vec3 n){
       o=mix(o,o*.42,uNight); glow+=mix(vec3(1.,.72,.36),vec3(.78,.88,1.),step(.72,wm))*uNight*on*(.55+.3*wm)*(.8+.2*step(.5,fract(uv.x*1.4))); return o; }
     if(m<31.5){ // tấm ốp phẳng, mạch rất mảnh
       vec2 f=fract(vec2(uv.x/1.5,wp.y/1.55)); float e=abs(n.y)>.6?1.:step(.022,f.x)*step(.022,f.y); return c*mix(.84,1.,e)*(.97+.05*h21(floor(vec2(uv.x/1.5,wp.y/1.55))))*(.99+.02*r)*mix(.92,1.,smoothstep(0.,.6,wp.y)); }
+    if(m<32.5){} else if(m<33.5){ // sàn đá đánh bóng: tấm lớn, mạch mảnh, vân chìm
+      vec2 k=wp.xz/vec2(2.5,2.5), i=floor(k), f=fract(k); float j=step(.012,f.x)*step(.012,f.y), q=h21(i+5.); vec2 w=wp.xz*mix(vec2(.34,.9),vec2(.9,.34),step(.5,q))+q*40.; float a=vn(w+vn(w*1.7)*1.3), b=abs(vn(w*.7+vn(w*2.1)*.8+9.)-.5);
+      return c*(.975+.05*q)*(.965+.07*a)*(b<.012?1.-.1*step(.35,a):1.)*mix(.8,1.,j); }
+    else if(m<34.5){ vec2 k=floor(wp.xz*12.); return c*(.9+.12*h21(k)+.06*mod(k.x+k.y,2.)); } // thảm dệt
+    else { float f=fract((uv.x+uv.y*0.)*2.6); return c*(f<.14?.55:f<.24?1.12:f>.9?.8:.97+.05*r)*mix(.88,1.,smoothstep(0.,1.2,wp.y)); } // lam gỗ dọc
     float a=vn(uv*1.7+vn(uv*3.)*1.5), v=abs(vn(uv*vec2(.9,1.6)+vn(uv*2.2))-.5); return c*(.9+.14*a)*(v<.018?1.22:1.)*(.98+.04*r); }
   if(m>25.5){
     if(m<26.5){ float h=dot(wp.xz,vec2(.045,.03))-uTime*.09; vec3 k=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.); float d=step(.3,fract((wp.x+wp.z)*1.6)); glow+=k*k*(.35+1.25*d)*uNight; return mix(c*.8,k*.25,uNight); } // dải đèn đổi màu chạy dọc bờ kè
@@ -165,7 +170,7 @@ export function makeMat({ dyn = false, map = null, transparent = false } = {}) {
         }`}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance+=glow${map ? '+diffuseColor.rgb*(.08+uNight*.62)' : ''};`)
       .replace('#include <opaque_fragment>', `${dyn ? `{ vec3 bc=diffuseColor.rgb; float t=dot(normalize(vWN),vec3(-.2318,.8764,.4222)); // nắng cố định từ phía trên bên trái màn hình, đúng bốn bậc màu như tranh pixel
-          vec3 c=t>.9?mix(bc*1.22,vec3(1.,.97,.86),.10):t>.5?bc:t>.02?bc*vec3(.70,.70,.78):bc*vec3(.46,.45,.56); if(vMat>16.5&&vMat<17.5) c=bc; { float ll=dot(uLight,vec3(.3,.59,.11)); outgoingLight=c*mix(vec3(ll),uLight,.35+.65*uNight)*1.08; } outgoingLight+=vec3(0.)+totalEmissiveRadiance; }` : ''}\n#include <opaque_fragment>\n gl_FragColor.a=${dyn ? '(vMat>16.5&&vMat<17.5)?1.:.6+.38*fract(dot(floor(diffuseColor.rgb*90.),vec3(.113,.317,.571)))' : map ? '.4' : '(pud>.5||vMat>22.5&&vMat<23.5)?.45:(vMat>9.5&&vMat<15.5||vMat>19.5&&vMat<21.5)?0.:(vMat>2.5&&vMat<3.5||vMat>17.5&&vMat<18.5)?.1:(vMat>16.5&&vMat<17.5)?.05:.2+.1*fract(dot(floor(vColor.rgb*40.),vec3(.37,.61,.83)))'};`);
+          vec3 c=t>.9?mix(bc*1.22,vec3(1.,.97,.86),.10):t>.5?bc:t>.02?bc*vec3(.70,.70,.78):bc*vec3(.46,.45,.56); if(vMat>16.5&&vMat<17.5) c=bc; { float ll=dot(uLight,vec3(.3,.59,.11)); outgoingLight=c*mix(vec3(ll),uLight,.35+.65*uNight)*1.08; } outgoingLight+=vec3(0.)+totalEmissiveRadiance; }` : ''}\n#include <opaque_fragment>\n gl_FragColor.a=${dyn ? '(vMat>16.5&&vMat<17.5)?1.:.6+.38*fract(dot(floor(diffuseColor.rgb*90.),vec3(.113,.317,.571)))' : map ? '.4' : '(pud>.5||vMat>22.5&&vMat<23.5)?.45:(vMat>32.5&&vMat<33.5)?.38:(vMat>9.5&&vMat<15.5||vMat>19.5&&vMat<21.5)?0.:(vMat>2.5&&vMat<3.5||vMat>17.5&&vMat<18.5)?.1:(vMat>16.5&&vMat<17.5)?.05:.2+.1*fract(dot(floor(vColor.rgb*40.),vec3(.37,.61,.83)))'};`);
   };
   mat.userData.dyn = dyn; mat.customProgramCacheKey = () => `mytho${dyn}${!!map}`;
   return mat;
@@ -209,6 +214,8 @@ export class View {
             vec2 sp=floor(gl_FragCoord.xy); vec3 rf=uSky*(sin(sp.y*.23+sin(sp.x*.045+uTime*.4)*2.2+uTime*.5)>.93?.8:.6); float wob=floor(sin(gl_FragCoord.y*.85+uTime*3.)*(.55+uRain)+.5), got=0.;
             for(int i=1;i<=34;i++){ float s=float(i)*.085*(1.+float(i)*.055), k=floor(s*.866*ppm+.5); vec2 q=u+vec2(wob,k)*px; if(q.y>1.) break; vec4 h=texture2D(tC,q); float z=texture2D(tD,q).r*419., rz=d+.5*s; if(z<rz-.04&&z>rz-1.1-s*.3&&h.a<.5&&!(h.a>.43&&h.a<.47)&&h.a>.04){ rf=h.rgb; got=1.; break; } }
             c.rgb=mix(c.rgb,rf,got>.5?.7:.46); }
+          if(c.a>.37&&c.a<.39){ // sàn bóng trong nhà: soi mờ đồ vật đứng trên, càng cao càng nhạt
+            for(int i=1;i<=22;i++){ float s=float(i)*.1*(1.+float(i)*.07), k=floor(s*.866*ppm+.5); vec2 q=u+vec2(0.,k)*px; if(q.y>1.) break; vec4 h=texture2D(tC,q); float z=texture2D(tD,q).r*419., rz=d+.5*s; if(z<rz-.04&&z>rz-1.1-s*.35&&!(h.a>.37&&h.a<.39)){ c.rgb=mix(c.rgb,h.rgb,.34*exp(-s*.34)); break; } } }
           vec3 o=c.rgb*tint; if(inner>.5) o=o*.1+vec3(.004,.003,.008); else if(part>.5) o*=.3; if(soft>1.5) o*=.2; else if(soft>.5) o*=.5; if(edge>.5) o=vec3(.012,.010,.02);
           bool art=c.a>.505&&c.a<.53; if(!art) o=o/(1.+max(max(o.r,o.g),o.b)*.22)*1.27;
           o=mix(o*12.92,1.055*pow(max(o,0.),vec3(1./2.4))-.055,step(.0031,o));
